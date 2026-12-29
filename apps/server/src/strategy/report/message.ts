@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import type { DAAAllocation } from '#strategy/allocation/daa';
+import type { HAAAllocation } from '#strategy/allocation/haa';
 import type { VAAAllocation } from '#strategy/allocation/vaa';
 import type { MomentumScoreSummary } from '#strategy/strategy.types';
 import { describeTicker } from '#strategy/tickers';
@@ -7,13 +8,13 @@ import { describeTicker } from '#strategy/tickers';
 const formatToday = (today: Date) => format(today, 'yy년 MM월 dd일');
 
 // Every outline ends at the same base month-end
-const baseDate = (summary: MomentumScoreSummary[]) =>
+export const baseDate = (summary: MomentumScoreSummary[]) =>
   summary
     .flatMap((group) => group.tickers)
     .map((ticker) => ticker.outline[0]?.to)
     .find((date) => date !== undefined);
 
-// Each ticker once (DAA lists VWO and LQD in two groups), best score first
+// Each ticker once (DAA lists VWO and LQD in two groups, HAA lists IEF in two), best score first
 const scoresOfAllTickers = (summary: MomentumScoreSummary[]) =>
   summary
     .flatMap((group) => group.tickers)
@@ -80,6 +81,40 @@ export const daaMessage = (
       .join(', ')}`,
     '',
     'All DAA tickers 모멘텀 스코어 정보',
+    '',
+    ...scoresOfAllTickers(summary).map(
+      (ticker) =>
+        `${ticker.name}[${ticker.description}]: ${ticker.momentumScore}`,
+    ),
+  ]);
+
+export const haaMessage = (
+  summary: MomentumScoreSummary[],
+  haa: HAAAllocation,
+  today: Date,
+) =>
+  toMessage([
+    '[HAA Strategy]',
+    `날짜: ${formatToday(today)}`,
+    `기준일: ${baseDate(summary)} (월말 종가)`,
+    '',
+    `카나리아 자산 ${haa.canary.name}의 모멘텀 스코어는 ${haa.canary.momentumScore}로 ${
+      haa.isDefensive
+        ? '0 이하입니다. 전액 안전 자산으로 갑니다.'
+        : 'Plus입니다. 공격 자산으로 갑니다.'
+    }`,
+    `공격 자산 중 모멘텀 스코어 상위 ${haa.offenseTickers.length}개 종목: ${
+      haa.offenseTickers.length
+        ? haa.offenseTickers.join(',')
+        : '구매 종목 없음'
+    }`,
+    `상위 종목 중 모멘텀 스코어가 0 이하라 안전 자산으로 바꾼 종목 수: ${haa.replacedCount}`,
+    `안전 자산(모멘텀 스코어가 더 높은 쪽): ${haa.cashTicker.name}`,
+    `종목별 매수 금액 비율: ${haa.allocations
+      .map(({ name, ratio }) => `${name} ${ratio}%`)
+      .join(', ')}`,
+    '',
+    'All HAA tickers 모멘텀 스코어 정보',
     '',
     ...scoresOfAllTickers(summary).map(
       (ticker) =>

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'bun:test';
-import { AxiosError, AxiosHeaders } from 'axios';
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import axios, { AxiosError, AxiosHeaders } from 'axios';
+import type { ConfigService } from '#config/config.service';
 import {
+  EquiblesClient,
   EquiblesError,
   isTransientEquiblesError,
   toEquiblesError,
@@ -66,5 +68,73 @@ describe('isTransientEquiblesError', () => {
     expect(isTransientEquiblesError(new Error('NO_HISTORICAL_DATA'))).toBe(
       false,
     );
+  });
+});
+
+describe('EquiblesClient.getHistoricalPrices', () => {
+  afterEach(() => mock.restore());
+
+  const row = (date: string) => ({ date, adjustedClose: 1 });
+
+  // axios 인스턴스 대신 쓰는 가짜. 페이지마다 응답을 차례로 준다
+  const fakeAxios = (pages: { data: unknown[]; hasMore: boolean }[]) => {
+    const get = mock(async (_url: string, _config: unknown) => {
+      const { data, hasMore } = pages[get.mock.calls.length - 1];
+      return { data: { data, meta: { hasMore } } };
+    });
+    spyOn(axios, 'create').mockReturnValue({
+      get,
+      interceptors: { request: { use: () => 0 } },
+    } as never);
+    return get;
+  };
+
+  const client = new EquiblesClient({
+    get: () => 'unused',
+  } as unknown as ConfigService);
+
+  it('hasMore가 참이면 offset을 500씩 늘려 다음 페이지를 이어 받는다', async () => {
+    const get = fakeAxios([
+      { data: [row('2026-12-02')], hasMore: true },
+      { data: [row('2024-12-02')], hasMore: false },
+    ]);
+
+    const prices = await client.getHistoricalPrices('SPY');
+
+    expect(prices.map(({ date }) => date)).toEqual([
+      '2026-12-02',
+      '2024-12-02',
+    ]);
+    expect(get.mock.calls.map(([, config]) => config)).toEqual([
+      { params: expect.objectContaining({ limit: 500, offset: 0 }) },
+      { params: expect.objectContaining({ limit: 500, offset: 500 }) },
+    ]);
+  });
+
+  it('startDate는 76개월 전이다', async () => {
+    const get = fakeAxios([{ data: [], hasMore: false }]);
+
+    await client.getHistoricalPrices('SPY');
+
+    const [[, config]] = get.mock.calls as [
+      string,
+      { params: { startDate: string } },
+    ][];
+    expect(config.params.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const months =
+      (new Date().getFullYear() - Number(config.params.startDate.slice(0, 4))) *
+        12 +
+      (new Date().getMonth() + 1 - Number(config.params.startDate.slice(5, 7)));
+    expect(months).toBe(76);
+  });
+
+  it('hasMore가 계속 참이어도 다섯 페이지에서 멈춘다', async () => {
+    const get = fakeAxios(
+      Array.from({ length: 7 }, () => ({ data: [row('x')], hasMore: true })),
+    );
+
+    await client.getHistoricalPrices('SPY');
+
+    expect(get).toHaveBeenCalledTimes(5);
   });
 });

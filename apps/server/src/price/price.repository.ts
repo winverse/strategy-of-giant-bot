@@ -12,4 +12,14 @@ export class PriceRepository {
   create(input: Prisma.TickersCreateInput): Promise<Tickers> {
     return this.prisma.tickers.create({ data: input });
   }
+  // Swap the day's row for a longer fetch, leaving one row per ticker per day
+  async replace(input: Prisma.TickersCreateInput): Promise<Tickers> {
+    const [, created] = await this.prisma.$transaction([
+      this.prisma.tickers.deleteMany({
+        where: { ticker: input.ticker, date: input.date },
+      }),
+      this.prisma.tickers.create({ data: input }),
+    ]);
+    return created;
+  }
 }

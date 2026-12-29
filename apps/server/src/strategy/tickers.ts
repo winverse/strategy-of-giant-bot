@@ -18,6 +18,9 @@ export const tickerDescriptions = {
   GSG: '원자재',
   GLD: '금',
   HYG: '이자가 높은 부실 채권을 매입',
+  TIP: '물가연동 국채(TIPS)',
+  BIL: '미국 초단기(1~3개월) 국채',
+  DBC: '원자재',
 } as const;
 
 export type Ticker = keyof typeof tickerDescriptions;
@@ -48,5 +51,11 @@ export const tickersByStrategy: Record<Strategy, Record<string, Ticker[]>> = {
       'LQD',
     ],
     defense: ['SHY', 'IEF', 'LQD'],
+  },
+  HAA: {
+    canary: ['TIP'],
+    offense: ['SPY', 'IWM', 'VEA', 'VWO', 'VNQ', 'DBC', 'IEF', 'TLT'],
+    // Listed with cash (BIL) first, so a tie picks cash
+    defense: ['BIL', 'IEF'],
   },
 };

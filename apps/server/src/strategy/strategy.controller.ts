@@ -17,6 +17,34 @@ export class StrategyController {
     return await this.strategyService.getReport(strategy);
   }
 
+  @Get('/allocations')
+  async getAllocation(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getAllocation(strategy);
+  }
+
+  @Get('/history')
+  async getHistory(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getHistory(strategy);
+  }
+
+  @Get('/performance')
+  async getPerformance(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getPerformance(strategy);
+  }
+
+  @Get('/portfolio')
+  async getPortfolio(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getPortfolio(strategy);
+  }
+
+  @Get('/candles')
+  async getCandles(
+    @Query('ticker') ticker: unknown,
+    @Query('interval') interval: unknown,
+  ) {
+    return await this.strategyService.getCandles(ticker, interval);
+  }
+
   @Post('/')
   async sendReports() {
     await this.strategyService.sendReports();

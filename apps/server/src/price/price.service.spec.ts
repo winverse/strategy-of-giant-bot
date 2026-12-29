@@ -1,8 +1,10 @@
-import { describe, expect, it, mock } from 'bun:test';
+import { describe, expect, it, mock, setSystemTime } from 'bun:test';
+import { eachDayOfInterval, format, isWeekend } from 'date-fns';
+import { today } from '#common/utils/date';
 import { InternalServerErrorException } from '@nestjs/common';
 import { EquiblesClient, EquiblesError } from '#price/equibles.client';
 import { PriceRepository } from '#price/price.repository';
-import { PriceService } from '#price/price.service';
+import { coversWindow, PriceService } from '#price/price.service';
 import { rawPrices } from '#test/fixtures/prices';
 
 type Row = { ticker: string; date: string; raw: unknown };
@@ -18,6 +20,13 @@ const createRepository = () => {
     }),
     create: mock(async (row: Row) => {
       rows.push(row);
+      return row;
+    }),
+    replace: mock(async (row: Row) => {
+      const index = rows.findIndex(
+        ({ ticker, date }) => ticker === row.ticker && date === row.date,
+      );
+      rows.splice(index, 1, row);
       return row;
     }),
   };
@@ -87,5 +96,69 @@ describe('PriceService.getPrices', () => {
 
     expect(await service.getPrices('GSG')).toEqual(rawPrices);
     expect(client.getHistoricalPrices).toHaveBeenCalledTimes(2);
+  });
+});
+
+// 평일 가격, 최신 날짜가 먼저
+const weekdays = (start: Date, end: Date) =>
+  eachDayOfInterval({ start, end })
+    .filter((date) => !isWeekend(date))
+    .map((date) => ({ ...rawPrices[0], date: format(date, 'yyyy-MM-dd') }))
+    .reverse();
+
+describe('PriceService.getPrices 캐시 기간', () => {
+  const now = new Date(2026, 11, 3, 9);
+  // 76개월 전은 2020-08-03(월)
+  const long = weekdays(new Date(2020, 7, 3), new Date(2026, 11, 2));
+  const short = weekdays(new Date(2025, 9, 1), new Date(2026, 11, 2));
+
+  it('76개월 창의 첫 거래일부터 있으면 덮는다고 보고, 14개월만 있으면 아니다', () => {
+    expect(coversWindow(long, now)).toBe(true);
+    expect(coversWindow(short, now)).toBe(false);
+    expect(coversWindow([], now)).toBe(false);
+  });
+
+  it('오늘 캐시가 14개월뿐이면 한 번 다시 받아 같은 줄을 바꾸고, 그다음은 캐시를 쓴다', async () => {
+    setSystemTime(now);
+    try {
+      const { service, repository, client } = createService(async () => long);
+      repository.rows.push({ ticker: 'SPY', date: today(), raw: short });
+
+      expect(await service.getPrices('SPY')).toEqual(long);
+      expect(await service.getPrices('SPY')).toEqual(long);
+
+      expect(client.getHistoricalPrices).toHaveBeenCalledTimes(1);
+      expect(repository.replace).toHaveBeenCalledTimes(1);
+      expect(repository.rows).toHaveLength(1);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  it('다시 받아도 짧은 종목(상장이 늦은 종목)은 같은 날 또 받지 않는다', async () => {
+    setSystemTime(now);
+    try {
+      const { service, client } = createService(async () => short);
+
+      await service.getPrices('NEW');
+      await service.getPrices('NEW');
+
+      expect(client.getHistoricalPrices).toHaveBeenCalledTimes(1);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  it('오늘 캐시가 76개월을 덮으면 Equibles를 부르지 않는다', async () => {
+    setSystemTime(now);
+    try {
+      const { service, repository, client } = createService(async () => long);
+      repository.rows.push({ ticker: 'SPY', date: today(), raw: long });
+
+      expect(await service.getPrices('SPY')).toEqual(long);
+      expect(client.getHistoricalPrices).not.toHaveBeenCalled();
+    } finally {
+      setSystemTime();
+    }
   });
 });

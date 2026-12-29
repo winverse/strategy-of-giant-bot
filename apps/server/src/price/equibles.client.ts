@@ -7,6 +7,20 @@ import type {
   RawHistoricalPrice,
 } from '#price/price.types';
 
+// History the dashboard reads: the strategy's simulated 5-year return needs the
+// allocation at the month-end before the window (about 61 month-ends back), and
+// each of those scores looks back 13 months; plus two months of margin
+export const priceWindowMonths = 76;
+
+export const priceWindowStart = (now: Date) =>
+  subMonths(now, priceWindowMonths);
+
+// Equibles caps limit at 500 and pages with offset and meta.hasMore
+const pageSize = 500;
+// 76 months of trading days (about 1,600 rows) fit in four pages; a fifth is
+// a safety margin
+const maxPages = 5;
+
 // An Equibles failure without the axios request attached: an AxiosError carries
 // the request config and headers, so logging it would print the API key.
 export class EquiblesError extends Error {
@@ -53,21 +67,29 @@ export class EquiblesClient {
   public async getHistoricalPrices(
     ticker: string,
   ): Promise<RawHistoricalPrice[]> {
-    // 12 months of month-end prices, with a margin for holidays
-    const startDate = format(subMonths(new Date(), 14), 'yyyy-MM-dd');
+    const startDate = format(priceWindowStart(new Date()), 'yyyy-MM-dd');
+    const prices: RawHistoricalPrice[] = [];
 
     try {
-      const { data } = await this.client().get<GetHistoricalPriceData>(
-        `/v1/stocks/${ticker}/prices`,
-        {
-          params: {
-            startDate,
-            limit: 500,
+      // Newest first, at most 500 rows a page: about 76 months is four pages
+      for (let page = 0; page < maxPages; page++) {
+        const { data } = await this.client().get<GetHistoricalPriceData>(
+          `/v1/stocks/${ticker}/prices`,
+          {
+            params: {
+              startDate,
+              limit: pageSize,
+              offset: page * pageSize,
+            },
           },
-        },
-      );
+        );
 
-      return data?.data ?? [];
+        prices.push(...(data?.data ?? []));
+
+        if (!data?.meta?.hasMore) break;
+      }
+
+      return prices;
     } catch (error) {
       throw toEquiblesError(ticker, error);
     }
