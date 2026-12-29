@@ -22,6 +22,18 @@
 - 공격형 비중은 12개 공격 자산 중 모멘텀스코어 상위 자산에 똑같이 나눕니다(100%: 상위 6개, 50%: 상위 3개).
 - 나머지 비중은 안전 자산 중 모멘텀 스코어가 가장 높은 자산을 삽니다.
 
+## [HAA Strategy](https://indexswingtrader.blogspot.com/2023/02/introducing-hybrid-asset-allocation-haa.html)
+
+하이브리드 자산배분(Keller & Keuning, 2023, [AllocateSmartly 설명](https://allocatesmartly.com/hybrid-asset-allocation/))은 책보다 나중에 나온 전략이라 책에는 없습니다.
+
+- 카나리아: TIP(물가연동 국채)
+- 공격 자산: SPY(S&P500), IWM(러셀 2000), VEA(선진국), VWO(개도국), VNQ(리츠), DBC(원자재), IEF(미국 중기채), TLT(미국 장기채)
+- 안전(현금) 자산: BIL(미국 초단기 국채), IEF(미국 중기채)
+- 카나리아의 모멘텀 스코어가 0 이하이면 전액을 안전 자산 중 모멘텀 스코어가 더 높은 자산에 넣습니다.
+- 0보다 크면 공격 자산 중 모멘텀 스코어 상위 4개를 25%씩 삽니다.
+- 상위 4개 중 모멘텀 스코어가 0 이하인 자산의 25%는 안전 자산 중 모멘텀 스코어가 더 높은 자산으로 보냅니다.
+- HAA는 위의 가중 점수가 아니라 1, 3, 6, 12개월 수익률의 단순 평균(13612U)으로 모멘텀을 계산합니다.
+
 ## [Momentum score](https://ycharts.com/glossary/terms/momentum_fractile)
 
 ```
@@ -29,7 +41,7 @@
 ```
 > Where p0 = the asset’s price at today’s close, p1 = the asset’s price at the close of the previous trading day and so on. 21, 63, 126 and 252 days correspond to 1, 3, 6 and 12 months.
 
-배당을 반영한 월말 종가로 계산하고, 매월 말에 리밸런싱합니다.
+배당을 반영한 월말 종가로 계산하고, 매월 말에 리밸런싱합니다. VAA와 DAA는 위의 가중 점수를, HAA는 위 HAA 항목의 13612U 평균을 씁니다.
 
 # Run in Telegram
 

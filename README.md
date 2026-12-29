@@ -22,6 +22,18 @@ Of the strategies introduced in the book, this project uses [VAA](https://alloca
 - Split the offensive allocation equally among the top offensive assets by momentum score (100%: top 6, 50%: top 3).
 - Put the rest in the defensive asset with the highest momentum score.
 
+## [HAA Strategy](https://indexswingtrader.blogspot.com/2023/02/introducing-hybrid-asset-allocation-haa.html)
+
+Hybrid Asset Allocation (Keller & Keuning, 2023, [also on AllocateSmartly](https://allocatesmartly.com/hybrid-asset-allocation/)) came out after the book, so it is not in it.
+
+- Canary asset: TIP (TIPS, inflation-protected Treasuries)
+- Offensive assets: SPY (S&P 500), IWM (Russell 2000), VEA (developed markets), VWO (emerging markets), VNQ (REITs), DBC (commodities), IEF (intermediate-term Treasuries), TLT (long-term Treasuries)
+- Defensive (cash) assets: BIL (US 1-3 month T-bills), IEF (intermediate-term Treasuries)
+- If the canary's momentum score is 0 or below, put everything in the defensive asset with the higher momentum score.
+- Otherwise buy the top 4 offensive assets by momentum score, 25% each.
+- A top-4 asset with a momentum score of 0 or below gives its 25% to the defensive asset with the higher momentum score.
+- HAA scores momentum as the plain average of the 1, 3, 6 and 12 month returns (13612U), not the weighted score below.
+
 ## [Momentum score](https://ycharts.com/glossary/terms/momentum_fractile)
 
 ```
@@ -29,7 +41,7 @@ Of the strategies introduced in the book, this project uses [VAA](https://alloca
 ```
 > Where p0 = the asset’s price at today’s close, p1 = the asset’s price at the close of the previous trading day and so on. 21, 63, 126 and 252 days correspond to 1, 3, 6 and 12 months.
 
-This project uses month-end, dividend-adjusted closing prices, and rebalances at the end of every month.
+This project uses month-end, dividend-adjusted closing prices, and rebalances at the end of every month. VAA and DAA use the weighted score above; HAA uses the 13612U average described in its section.
 
 # Run in Telegram
 
@@ -69,7 +81,7 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 
 `apps/server/src` is grouped by domain.
 
-- `strategy/`: momentum scores, VAA/DAA allocation, the Telegram report, HTTP routes and the schedule
+- `strategy/`: momentum scores, VAA/DAA/HAA allocation, the Telegram report, HTTP routes and the schedule
 - `price/`: Equibles prices and their daily cache
 - `config/`, `database/`, `logger/`, `telegram/`, `common/`: code that every domain shares
 
