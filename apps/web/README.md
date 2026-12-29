@@ -17,7 +17,7 @@ It reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`,
 `GET /api/v1/assets/history`, `GET /api/v1/assets/performance`,
 `GET /api/v1/assets/portfolio` and `GET /api/v1/assets/candles` on the Next
 server side (no CORS, the browser never calls the API). Charts use TradingView
-Lightweight Charts 5.2.1 (Apache-2.0, attribution in the page footer). Data
+Lightweight Charts 5.4.0 (Apache-2.0, attribution in the page footer). Data
 credit: Equibles (https://equibles.com).
 
 `GIANTS_API_URL` sets the API origin (default `http://localhost:5002`, the

@@ -54,7 +54,7 @@ describe('toAllocationView DAA', () => {
   const offense = { SPY: 18.2, GSG: 185.9, TLT: 61, VNQ: 48.5, GLD: 3, HYG: 2 };
   const defense = { SHY: 16.8, IEF: 31.9 };
 
-  it('카나리아가 둘 다 Plus면 공격 모드, 6개 종목 비중은 텔레그램과 같다', () => {
+  it('카나리아가 둘 다 Plus면 공격 모드, 6개 종목 비중은 리포트 글과 같다', () => {
     const view = toAllocationView(
       'DAA',
       summaryOf({ canary: { BND: 1, VWO: 2 }, offense, defense }),

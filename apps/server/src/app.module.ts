@@ -7,7 +7,6 @@ import { ConfigModule } from '#config/config.module';
 import { configuration } from '#config/configuration';
 import { LoggerModule } from '#logger/logger.module';
 import { StrategyModule } from '#strategy/strategy.module';
-import { TelegramModule } from '#telegram/telegram.module';
 
 @Module({
   imports: [
@@ -15,7 +14,6 @@ import { TelegramModule } from '#telegram/telegram.module';
     ScheduleModule.forRoot(),
     ConfigModule,
     LoggerModule,
-    TelegramModule,
     StrategyModule,
   ],
   providers: [

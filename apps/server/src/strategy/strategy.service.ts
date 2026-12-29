@@ -39,7 +39,6 @@ import type {
   TickerCandles,
 } from '#strategy/strategy.types';
 import { describeTicker, tickersByStrategy } from '#strategy/tickers';
-import { TelegramService } from '#telegram/telegram.service';
 
 const strategies: Strategy[] = ['VAA', 'DAA', 'HAA'];
 
@@ -54,10 +53,7 @@ const reportTable: Record<
 
 @Injectable()
 export class StrategyService {
-  constructor(
-    private readonly priceService: PriceService,
-    private readonly telegramService: TelegramService,
-  ) {}
+  constructor(private readonly priceService: PriceService) {}
   // Accept 'vaa' or 'VAA'; a missing, repeated (?strategy=A&strategy=B arrives
   // as an array) or unknown strategy is a bad request (400)
   private toStrategy(strategy?: unknown): Strategy {
@@ -216,13 +212,6 @@ export class StrategyService {
     for (const strategy of strategies) {
       await sleep(1000);
       await this.getMomentumScores(strategy);
-    }
-  }
-  @Cron('0 1 6 * * 1-5') // Monday to Friday at 06:01am
-  async sendReports() {
-    for (const strategy of strategies) {
-      const report = await this.getReport(strategy);
-      await this.telegramService.sendMessage('reading', report);
     }
   }
 }

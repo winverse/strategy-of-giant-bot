@@ -43,10 +43,6 @@ Hybrid Asset Allocation (Keller & Keuning, 2023, [also on AllocateSmartly](https
 
 This project uses month-end, dividend-adjusted closing prices, and rebalances at the end of every month. VAA and DAA use the weighted score above; HAA uses the 13612U average described in its section.
 
-# Run in Telegram
-
-![example.png](https://i.imgur.com/V0Dx3jo.png)
-
 # Stack
 
 ## Frontend
@@ -55,7 +51,7 @@ This project uses month-end, dividend-adjusted closing prices, and rebalances at
 
 ## Backend
  - NestJS 12 on Fastify 5
- - Prisma 7 (PostgreSQL)
+ - Prisma 8 (PostgreSQL)
 
 ## Data
  - [Equibles](https://equibles.com): stock market data API
@@ -81,9 +77,9 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 
 `apps/server/src` is grouped by domain.
 
-- `strategy/`: momentum scores, VAA/DAA/HAA allocation, the Telegram report, HTTP routes and the schedule
+- `strategy/`: momentum scores, VAA/DAA/HAA allocation, the text report, HTTP routes and the schedule
 - `price/`: Equibles prices and their daily cache
-- `config/`, `database/`, `logger/`, `telegram/`, `common/`: code that every domain shares
+- `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 
 Rules:
 
@@ -96,7 +92,7 @@ Rules:
 - [X] Fetch data for each ticker
 - [X] Organize data for each ticker (outline)
 - [X] Calculate momentum scores from the outline
-- [X] Build the Telegram report from momentum scores
+- [X] Build the text report from momentum scores
 - [ ] Docker
 - [ ] Deploy to AWS
 - [ ] Plan the frontend

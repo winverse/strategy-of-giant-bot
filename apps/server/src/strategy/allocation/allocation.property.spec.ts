@@ -2,7 +2,7 @@
 // 생성한 모멘텀 점수로 실제 배분 함수와 메시지 함수를 돌리고, 모든 판단을
 // README.md의 전략 규칙과 맞춰 본다.
 import { describe, it } from 'bun:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { MomentumScoreSummary, Strategy } from '#strategy/strategy.types';
 import { tickersByStrategy } from '#strategy/tickers';
 
@@ -106,11 +106,11 @@ describe('배분 규칙 (속성 검사)', () => {
           message.includes(
             `${anyNegative ? '안전' : '공격'}자산 중 구매 종목은 ${picked.name} 이며`,
           ),
-          'V4: 텔레그램 메시지에 같은 종목과 그룹이 나온다',
+          'V4: 리포트 글에 같은 종목과 그룹이 나온다',
           detail,
         );
       }),
-      { numRuns: NUM_RUNS, includeErrorInReport: true },
+      { numRuns: NUM_RUNS },
     );
   });
 
@@ -181,7 +181,7 @@ describe('배분 규칙 (속성 검사)', () => {
           detail,
         );
       }),
-      { numRuns: NUM_RUNS, includeErrorInReport: true },
+      { numRuns: NUM_RUNS },
     );
   });
 
@@ -256,11 +256,11 @@ describe('배분 규칙 (속성 검사)', () => {
             message.includes(`${a.name} ${a.ratio}%`),
           ) &&
             message.includes(`${canary}의 모멘텀 스코어는 ${scores[canary]}`),
-          'H6: 텔레그램 메시지에 같은 카나리아 점수와 종목별 비중이 나온다',
+          'H6: 리포트 글에 같은 카나리아 점수와 종목별 비중이 나온다',
           detail,
         );
       }),
-      { numRuns: NUM_RUNS, includeErrorInReport: true },
+      { numRuns: NUM_RUNS },
     );
   });
 });

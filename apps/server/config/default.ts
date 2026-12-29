@@ -3,11 +3,6 @@ export const config = {
     environment: 'development',
     port: 5002,
   },
-  telegram: {
-    token: '',
-    reading: '',
-    error: '',
-  },
   database: {
     provider: '',
     host: '',

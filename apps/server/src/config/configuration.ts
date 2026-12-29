@@ -9,11 +9,6 @@ function configValidator(config: Config) {
         .required(),
       port: Joi.number().required(),
     }),
-    telegram: Joi.object().keys({
-      token: Joi.string().required(),
-      reading: Joi.string().required(),
-      error: Joi.string().required(),
-    }),
     database: Joi.object().keys({
       provider: Joi.string().required(),
       host: Joi.string().required(),

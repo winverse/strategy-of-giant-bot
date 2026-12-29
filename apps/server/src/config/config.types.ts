@@ -3,12 +3,6 @@ export interface AppConfig {
   readonly port: number;
 }
 
-export interface TelegramConfig {
-  readonly token: string;
-  readonly reading: string;
-  readonly error: string;
-}
-
 export interface DatabaseConfig {
   readonly provider: string;
   readonly host: string;
@@ -20,7 +14,6 @@ export interface DatabaseConfig {
 
 export interface Config {
   app: AppConfig;
-  telegram: TelegramConfig;
   database: DatabaseConfig;
   financeApiKey: string;
 }

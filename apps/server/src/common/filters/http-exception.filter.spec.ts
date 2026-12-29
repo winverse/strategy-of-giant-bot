@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { HttpExceptionFilter } from '#common/filters/http-exception.filter';
 import type { LoggerService } from '#logger/logger.service';
-import type { TelegramService } from '#telegram/telegram.service';
 
 const CAUSE = "undefined is not an object (evaluating 'base.adjustedClose')";
 
@@ -23,11 +22,8 @@ const createHost = () => {
   return { host, reply };
 };
 
-const errorChat = { sendMessage: mock() };
-const filter = new HttpExceptionFilter(
-  { error: mock() } as unknown as LoggerService,
-  errorChat as unknown as TelegramService,
-);
+const logger = { error: mock() };
+const filter = new HttpExceptionFilter(logger as unknown as LoggerService);
 
 // bun test는 NODE_ENV=test로 돈다. 운영 환경 사례만 잠시 바꾼다
 const testEnv = process.env.NODE_ENV;
@@ -40,7 +36,7 @@ describe('HttpExceptionFilter', () => {
 
   afterEach(() => {
     process.env.NODE_ENV = testEnv;
-    errorChat.sendMessage.mockClear();
+    logger.error.mockClear();
   });
 
   it('개발 환경: 일반 오류를 감싼 500은 원래 오류 문구를 JSON으로 답한다', () => {
@@ -56,11 +52,12 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
-  it('운영 환경: 500은 원인을 숨기고, 오류 알림에는 원래 문구를 남긴다', () => {
+  it('운영 환경: 500은 원인을 숨기고, 로그에는 원래 오류를 남긴다', () => {
     asProduction();
     const { host, reply } = createHost();
 
-    filter.catch(new InternalServerErrorException(new TypeError(CAUSE)), host);
+    const exception = new InternalServerErrorException(new TypeError(CAUSE));
+    filter.catch(exception, host);
 
     expect(reply.status).toHaveBeenCalledWith(500);
     expect(reply.send).toHaveBeenCalledWith({
@@ -68,7 +65,7 @@ describe('HttpExceptionFilter', () => {
       message: 'Internal server error',
       error: undefined,
     });
-    expect(errorChat.sendMessage.mock.calls[0]?.[1]).toContain(CAUSE);
+    expect(logger.error).toHaveBeenCalledWith(exception);
   });
 
   it.each([

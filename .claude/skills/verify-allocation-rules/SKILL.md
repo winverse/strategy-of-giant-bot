@@ -1,19 +1,19 @@
 ---
 name: verify-allocation-rules
-description: Check that the VAA, DAA and HAA buy decisions in giants-strategy-bot follow the strategy rules for every generated set of momentum scores, not just the hand-picked spec cases. Use before and after any change to apps/server/src/strategy/allocation/ (vaa.ts, daa.ts, haa.ts, select.ts), src/strategy/report/message.ts, tickersByStrategy in src/strategy/tickers.ts, twoDecimalPoint in src/common/utils/number.ts, or the strategy rules in README.md, and whenever the Telegram report's "what to buy" looks wrong.
+description: Check that the VAA, DAA and HAA buy decisions in giants-strategy-bot follow the strategy rules for every generated set of momentum scores, not just the hand-picked spec cases. Use before and after any change to apps/server/src/strategy/allocation/ (vaa.ts, daa.ts, haa.ts, select.ts), src/strategy/report/message.ts, tickersByStrategy in src/strategy/tickers.ts, twoDecimalPoint in src/common/utils/number.ts, or the strategy rules in README.md, and whenever the report's "what to buy" looks wrong.
 ---
 
 # Verify the VAA/DAA/HAA allocation rules
 
 ## What is verified, in plain words
 
-**Property.** For any finite momentum scores, the report buys exactly what the README's strategy rules say. VAA buys the single best offense ticker, or the best defense ticker once any offense score is below 0. DAA puts 50% into offense for each canary scoring above 0, splits that equally over the top 6/3/0 offense tickers, and puts the rest into the single best defense ticker. HAA looks at its canary TIP: at 0 or below it puts 100% into the better of BIL and IEF. Above 0 it buys the top 4 of its 8 offense tickers at 25% each, and each of those scoring 0 or below hands its 25% to the better of BIL and IEF. The weights add up to 100%, and the Telegram message prints those same picks.
+**Property.** For any finite momentum scores, the report buys exactly what the README's strategy rules say. VAA buys the single best offense ticker, or the best defense ticker once any offense score is below 0. DAA puts 50% into offense for each canary scoring above 0, splits that equally over the top 6/3/0 offense tickers, and puts the rest into the single best defense ticker. HAA looks at its canary TIP: at 0 or below it puts 100% into the better of BIL and IEF. Above 0 it buys the top 4 of its 8 offense tickers at 25% each, and each of those scoring 0 or below hands its 25% to the better of BIL and IEF. The weights add up to 100%, and the report text prints those same picks.
 
-**Harm if broken.** The bot posts the monthly buy list to Telegram, and the user rebalances real money on it. A wrong comparison (`>=` instead of `>`), a wrong count, or the wrong group silently buys the wrong assets for a month.
+**Harm if broken.** The report and the dashboard state the monthly buy list, and the user rebalances real money on it. A wrong comparison (`>=` instead of `>`), a wrong count, or the wrong group silently buys the wrong assets for a month.
 
 ## Tool and why
 
-TypeScript has no verifier that runs on the code itself, so this is **property-based testing of the real code**, not a proof. [fast-check](https://fast-check.dev) `4.10.2` (pinned exactly as a dev dependency in `apps/server/package.json`) generates momentum scores and runs the real `allocateVAA`/`allocateDAA`/`allocateHAA` and `vaaMessage`/`daaMessage`/`haaMessage` functions on each set. The test then checks every decision against the rules above. On a failure, fast-check shrinks the input to a minimal counterexample.
+TypeScript has no verifier that runs on the code itself, so this is **property-based testing of the real code**, not a proof. [fast-check](https://fast-check.dev) `5.0.1` (pinned exactly as a dev dependency in `apps/server/package.json`) generates momentum scores and runs the real `allocateVAA`/`allocateDAA`/`allocateHAA` and `vaaMessage`/`daaMessage`/`haaMessage` functions on each set. The test then checks every decision against the rules above. On a failure, fast-check shrinks the input to a minimal counterexample.
 
 The score generator is biased toward the cases that break this kind of code: exact `0`, ties between tickers, and negatives. It mixes integers in `[-3, 3]` with two-decimal values in `[-300, 300]`. Each ticker gets one score shared across its groups, as in production (DAA's `VWO` is canary and offense, `LQD` is offense and defense; HAA's `IEF` is offense and defense). Ticker universes come from the real `tickersByStrategy`.
 
@@ -67,7 +67,7 @@ A failure prints the rule (`V1:` … `D6:`), a JSON detail with `scores` and the
 - **Covered:** `allocateVAA`, `allocateDAA`, `allocateHAA`, `vaaMessage`, `daaMessage` and `haaMessage`, called directly with generated summaries. It uses the real `tickersByStrategy` universes and the real `twoDecimalPoint`.
 - **Bounded:** this is sampling, not exhaustion. 20,000 generated cases per strategy per run, weighted to zeros and ties. A pass means no counterexample was found in that sample.
 - **Assumed:** every momentum score is a finite number, and a ticker listed in two groups carries the same score in both. `PriceService` keeps both true. Lookups of the same ticker on the same day share one fetch and one cached row, so both group entries are scored from the same prices. `validPrices` (`src/price/valid-prices.ts`, applied in `PriceService` before anything is cached or returned) keeps the scores finite: it drops price rows without a finite `adjustedClose` and fails when none remain (see `valid-prices.spec.ts`). Before that guard, a `NaN` score was possible, and it slips past VAA's crash guard because `NaN < 0` is false (checked: offense `SPY = NaN` → VAA buys SPY). This spec still does not generate `NaN`.
-- **Not covered:** how scores are computed (`src/strategy/momentum/`, including HAA's 13612U average; see `month-end.spec.ts` and `score.spec.ts`), Equibles fetching, the Prisma cache, strategy casing (`StrategyService`; see `test/strategy.e2e.spec.ts`), and Telegram delivery. Drive those with the `verify-giants-api` skill.
+- **Not covered:** how scores are computed (`src/strategy/momentum/`, including HAA's 13612U average; see `month-end.spec.ts` and `score.spec.ts`), Equibles fetching, the Prisma cache, and strategy casing (`StrategyService`; see `test/strategy.e2e.spec.ts`). Drive those with the `verify-giants-api` skill.
 
 ## Coverage record
 

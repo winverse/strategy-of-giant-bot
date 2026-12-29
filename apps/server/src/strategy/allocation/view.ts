@@ -84,7 +84,7 @@ const haaParts = (summary: MomentumScoreSummary[]): Parts => {
 const partsTable: Record<Strategy, (summary: MomentumScoreSummary[]) => Parts> =
   { VAA: vaaParts, DAA: daaParts, HAA: haaParts };
 
-// The same allocation the Telegram report states, as data. Ratios are the
+// The same allocation the text report states, as data. Ratios are the
 // report's own, so DAA's six 16.67% picks sum to 100.02
 export const toAllocationView = (
   strategy: Strategy,

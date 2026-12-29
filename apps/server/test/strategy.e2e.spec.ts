@@ -13,8 +13,8 @@ import {
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '#database/prisma.service';
+import { PriceRepository } from '#price/price.repository';
 import { EquiblesClient } from '#price/equibles.client';
-import { TelegramService } from '#telegram/telegram.service';
 import { rawPrices } from '#test/fixtures/prices';
 import { AppModule } from '../src/app.module';
 import { setupApp } from '../src/app.setup';
@@ -22,18 +22,14 @@ import { setupApp } from '../src/app.setup';
 type CachedPrice = { ticker: string; date: string; raw: unknown };
 
 // DB 대신 쓰는 메모리 테이블
-const createFakePrisma = () => {
+const createFakeRepository = () => {
   const rows: CachedPrice[] = [];
   return {
-    tickers: {
-      findFirst: async ({ where }: { where: CachedPrice }) =>
-        rows.find(
-          (row) => row.ticker === where.ticker && row.date === where.date,
-        ) ?? null,
-      create: async ({ data }: { data: CachedPrice }) => {
-        rows.push(data);
-        return data;
-      },
+    find: async (ticker: string, date: string) =>
+      rows.find((row) => row.ticker === ticker && row.date === date) ?? null,
+    create: async (row: CachedPrice) => {
+      rows.push(row);
+      return row;
     },
   };
 };
@@ -41,9 +37,6 @@ const createFakePrisma = () => {
 describe('/api/v1/assets (HTTP)', () => {
   const equibles = {
     getHistoricalPrices: mock(async (_ticker: string) => rawPrices),
-  };
-  const telegram = {
-    sendMessage: mock(async (_room: string, _message: string) => {}),
   };
   let app: NestFastifyApplication;
 
@@ -55,11 +48,11 @@ describe('/api/v1/assets (HTTP)', () => {
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue(createFakePrisma())
+      .useValue({})
+      .overrideProvider(PriceRepository)
+      .useValue(createFakeRepository())
       .overrideProvider(EquiblesClient)
       .useValue(equibles)
-      .overrideProvider(TelegramService)
-      .useValue(telegram)
       .compile();
 
     app = setupApp(
@@ -99,7 +92,7 @@ describe('/api/v1/assets (HTTP)', () => {
     ]);
   });
 
-  it('GET reports: 텔레그램에 보낼 글을 그대로 돌려준다', async () => {
+  it('GET reports: 리포트 글을 그대로 돌려준다', async () => {
     const res = await get('/api/v1/assets/reports?strategy=DAA');
 
     expect(res.statusCode).toBe(200);
@@ -350,20 +343,10 @@ describe('/api/v1/assets (HTTP)', () => {
     expect(equibles.getHistoricalPrices.mock.calls.length).toBe(calls);
   });
 
-  it('POST: VAA, DAA, HAA 리포트를 reading 방에 차례로 보낸다', async () => {
+  it('POST: 리포트 발송 경로는 없다 (404)', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/v1/assets' });
 
-    expect(res.statusCode).toBe(201);
-    expect(
-      telegram.sendMessage.mock.calls.map(([room, message]) => [
-        room,
-        message.split('\n')[0],
-      ]),
-    ).toEqual([
-      ['reading', '[VAA Strategy]'],
-      ['reading', '[DAA Strategy]'],
-      ['reading', '[HAA Strategy]'],
-    ]);
+    expect(res.statusCode).toBe(404);
   });
 
   it('세 전략을 모두 돌려도 종목마다 Equibles를 한 번만 부른다 (하루 20건)', () => {

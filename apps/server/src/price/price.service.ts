@@ -75,7 +75,7 @@ export class PriceService {
         isTransientEquiblesError,
       );
 
-      const row = { date, ticker, raw: prices as any };
+      const row = { date, ticker, raw: prices };
       if (cached) {
         await this.priceRepository.replace(row);
       } else {

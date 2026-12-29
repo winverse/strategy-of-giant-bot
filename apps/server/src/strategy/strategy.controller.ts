@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { StrategyService } from '#strategy/strategy.service';
 
 @Controller({
@@ -43,10 +43,5 @@ export class StrategyController {
     @Query('interval') interval: unknown,
   ) {
     return await this.strategyService.getCandles(ticker, interval);
-  }
-
-  @Post('/')
-  async sendReports() {
-    await this.strategyService.sendReports();
   }
 }

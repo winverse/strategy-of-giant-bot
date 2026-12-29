@@ -1,6 +1,6 @@
 # Allocations
 
-The allocations route returns this month's "what to buy" decision for one strategy as JSON, so the web dashboard can draw it. It states the same decision as the Telegram report, with the same ratios: the mode (`offense`, `defense` or `mixed`), the canary tickers with their scores, and the holdings with their ratio. It also carries the base month-end date the scores use.
+The allocations route returns this month's "what to buy" decision for one strategy as JSON, so the web dashboard can draw it. It states the same decision as the text report, with the same ratios: the mode (`offense`, `defense` or `mixed`), the canary tickers with their scores, and the holdings with their ratio. It also carries the base month-end date the scores use.
 
 ## Sub-features
 

@@ -1,6 +1,6 @@
 # Strategy report
 
-The strategy report is the Korean text the bot posts to Telegram. For VAA it names the one ticker to buy. For DAA it gives the offense share, the top offense tickers, the defense ticker, and a per-ticker weight line. For HAA it gives the canary (TIP) score, the top 4 offense tickers, how many were swapped for cash, the cash ticker (BIL or IEF), and a per-ticker weight line. Each report lists every ticker's momentum score, based on last month's final trading day.
+The strategy report is the Korean "what to buy" text for one strategy. For VAA it names the one ticker to buy. For DAA it gives the offense share, the top offense tickers, the defense ticker, and a per-ticker weight line. For HAA it gives the canary (TIP) score, the top 4 offense tickers, how many were swapped for cash, the cash ticker (BIL or IEF), and a per-ticker weight line. Each report lists every ticker's momentum score, based on last month's final trading day.
 
 ## Sub-features
 
@@ -12,8 +12,7 @@ The strategy report is the Korean text the bot posts to Telegram. For VAA it nam
 
 ## How to get to it (user POV)
 
-- Read the Telegram post sent on weekdays at 06:01 (see `telegram-dispatch.md`, not drivable here).
-- Call `GET /api/v1/assets/reports?strategy=VAA` `?strategy=DAA` or `?strategy=HAA`. It returns the same text without sending it.
+- Call `GET /api/v1/assets/reports?strategy=VAA` `?strategy=DAA` or `?strategy=HAA`. It returns the text.
 
 ## Driving it with verify-giants-api
 

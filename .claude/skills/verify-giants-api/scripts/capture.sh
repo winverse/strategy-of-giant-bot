@@ -20,12 +20,6 @@ case "$kind" in
   http)
     method="${3:?METHOD required}"
     path="${4:?path required}"
-    # POST /api/v1/assets sends both reports to Telegram. This instance only has
-    # placeholder Telegram credentials, so the send can't be proven here; never fire it.
-    if [ "$method" = "POST" ] && [[ "$path" == /api/v1/assets* ]]; then
-      echo "capture: refusing POST $path (Telegram send; see features/telegram-dispatch.md)" >&2
-      exit 2
-    fi
     url="$API_URL$path"
     {
       echo "$method $url"

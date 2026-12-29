@@ -43,10 +43,6 @@
 
 배당을 반영한 월말 종가로 계산하고, 매월 말에 리밸런싱합니다. VAA와 DAA는 위의 가중 점수를, HAA는 위 HAA 항목의 13612U 평균을 씁니다.
 
-# Run in Telegram
-
-![example.png](https://i.imgur.com/V0Dx3jo.png)
-
 # Stack
 
 ## Frontend
@@ -55,7 +51,7 @@
 
 ## Backend
  - NestJS 12 on Fastify 5
- - Prisma 7 (PostgreSQL)
+ - Prisma 8 (PostgreSQL)
 
 ## Data
  - [Equibles](https://equibles.com): stock market data API
@@ -81,9 +77,9 @@ bun run check      # Biome
 
 `apps/server/src`는 도메인별로 나눈다.
 
-- `strategy/`: 모멘텀 점수, VAA·DAA 배분, 텔레그램 리포트, HTTP 경로, 예약 작업
+- `strategy/`: 모멘텀 점수, VAA·DAA·HAA 배분, 리포트 글, HTTP 경로, 예약 작업
 - `price/`: Equibles 가격과 하루 단위 캐시
-- `config/`, `database/`, `logger/`, `telegram/`, `common/`: 모든 도메인이 같이 쓰는 코드
+- `config/`, `database/`, `logger/`, `common/`: 모든 도메인이 같이 쓰는 코드
 
 규칙:
 
@@ -96,7 +92,7 @@ bun run check      # Biome
 - [X] Ticker별 데이터 불러오기
 - [X] Ticker별 데이터 정리(outline)
 - [X] Outline 기반 모멘텀 스코어 계산하기
-- [X] 모멘텀 스코어 기반 텔레그램에 보낼 Report 만들기
+- [X] 모멘텀 스코어 기반 Report 만들기
 - [ ] Docker
 - [ ] AWS 배포
 - [ ] 프론트엔드 구상하기

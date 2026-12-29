@@ -1,4 +1,5 @@
-export interface RawHistoricalPrice {
+// A type, not an interface: only a type fits the JSON column's input type
+export type RawHistoricalPrice = {
   date: string;
   open: number;
   high: number;
@@ -6,7 +7,7 @@ export interface RawHistoricalPrice {
   close: number;
   adjustedClose: number; // Adjusted for splits and dividends
   volume: number;
-}
+};
 
 // {
 //   date: '2026-11-09',
