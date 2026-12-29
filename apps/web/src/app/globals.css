@@ -36,6 +36,8 @@
   /* Ink */
   --color-ink: oklch(0.24 0.02 260); /* #1a2029, 16.5:1 */
   --color-sub: oklch(0.5 0.02 260); /* #5d646f, 6.0:1 */
+  /* The start month picked on the home screen, and nothing else */
+  --color-start: #006557; /* 7.0:1 */
   /* Up / down text (4.5:1 or more on white; L 0.57 vs 0.36) */
   --color-up-text: oklch(0.57 0.21 25); /* #d72630, 5.0:1 */
   --color-down-text: oklch(0.36 0.16 262); /* #03328f, 11.3:1 */

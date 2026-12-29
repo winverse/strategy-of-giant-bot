@@ -14,6 +14,8 @@ const groupVariants = cva('min-w-0', {
         'grid w-full auto-cols-fr grid-flow-col gap-1 rounded-md bg-page p-1 md:w-60',
       // Filter chips
       chip: 'flex gap-1.5',
+      // Underlined tabs
+      tab: 'flex gap-6 border-b border-line',
     },
   },
 });
@@ -26,6 +28,7 @@ const itemVariants = cva(
         segment:
           'rounded-thumb text-15 data-pressed:bg-panel data-pressed:font-bold data-pressed:text-ink data-pressed:shadow-thumb',
         chip: 'rounded-full bg-page px-3.5 text-14 whitespace-nowrap data-pressed:bg-ink data-pressed:text-panel data-pressed:hover:text-panel',
+        tab: '-mb-px h-11 min-w-11 border-b-3 border-transparent text-16 font-normal data-pressed:border-ink data-pressed:font-bold data-pressed:text-ink',
       },
     },
   },

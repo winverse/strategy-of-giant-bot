@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import { Signed } from '@/components/ui';
 import type { Portfolio } from '@/lib/api';
 import { formatShortDate } from '@/lib/format';
@@ -14,22 +13,9 @@ const windows = [
 // The strategy's own simulated return over 1 week, 1 month and 1, 3 and 5
 // years, each with the close it starts from. A window the prices do not reach
 // shows "데이터 부족" instead of a number.
-export function StrategyReturns({
-  portfolio,
-  size = 'home',
-}: {
-  portfolio: Portfolio;
-  size?: 'home' | 'page';
-}) {
+export function StrategyReturns({ portfolio }: { portfolio: Portfolio }) {
   return (
-    <dl
-      className={cn(
-        'grid gap-y-3 gap-x-2',
-        size === 'page'
-          ? 'grid-cols-3 md:grid-cols-5'
-          : 'grid-cols-3 md:grid-cols-5 lg:grid-cols-3',
-      )}
-    >
+    <dl className="grid gap-y-3 gap-x-2 grid-cols-3 md:grid-cols-5">
       {windows.map(({ key, label }) => {
         const window = portfolio.trailing[key];
         return (
@@ -38,10 +24,7 @@ export function StrategyReturns({
             <dd>
               <Signed
                 value={window?.rateOfReturn}
-                className={cn(
-                  'block font-bold tracking-tighter leading-tight',
-                  size === 'page' ? 'text-24 md:text-32' : 'text-21 md:text-24',
-                )}
+                className="block text-24 md:text-32 font-bold tracking-tighter leading-tight"
               />
               <span className="text-12 text-sub">
                 {window ? `${formatShortDate(window.from)}부터` : '데이터 부족'}

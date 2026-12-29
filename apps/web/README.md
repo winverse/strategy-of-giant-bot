@@ -2,17 +2,22 @@
 
 Next.js 16 (App Router, React Compiler, Cache Components) with Tailwind CSS 4
 and Base UI.
-Two screens, light theme only, mobile first. The home screen (`/`) shows this
-month's VAA, DAA and HAA allocations with each strategy's simulated return over
-1 week, 1 month and 1, 3 and 5 years, and a watchlist of the 20 tickers with
-price and daily change. A ticker (`/ticker/[ticker]`) opens a large day, week
-or month candlestick chart (raw prices, volume below), its recent returns and
-its momentum score in each strategy. A strategy (`/strategy/[strategy]`) holds
-the analysis: the simulated value curve (1, 3 or 5 years, rebalances dotted),
-this month's scores, canary scores, monthly allocation and score grids, recent
-returns and per-ticker total return with drawdown. Every chart opens large with
-zoom, pan and reset. Up is red and down is blue, always with a sign and a
-second cue (hollow up candles, position).
+Light theme only, mobile first. [DESIGN.md](DESIGN.md) holds the design values
+and rules; read it before changing a screen.
+
+The home screen (`/`) answers which of VAA, DAA and HAA did better. Drag the
+start month and the headline, the chart and the ranking of every start month
+follow, for return, deepest drop or longest time below a peak. The numbers are
+worked out in `src/lib/compare.ts` from the simulated portfolios. It opens on
+March 2023, the first full month after HAA was published.
+
+The other two screens still have the older look and will be replaced. A
+strategy (`/strategy/[strategy]`) holds the simulated value curve, this month's
+allocation and scores, monthly grids, recent returns and per-ticker total
+return. A ticker (`/ticker/[ticker]`) opens a day, week or month candlestick
+chart with its recent returns and momentum scores. Their charts open large with
+zoom, pan and reset. Up is red and down is blue, always with a sign and a second
+cue (hollow up candles, position).
 
 It reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`,
 `GET /api/v1/assets/history`, `GET /api/v1/assets/performance`,
@@ -27,6 +32,7 @@ server's dev port). Put it in `apps/web/.env.local` when the server runs elsewhe
 ```sh
 bun run dev        # from the repo root: turbo runs this with the server
 bun run --filter web dev
+bun run --filter web test
 ```
 
 Styling:
@@ -36,5 +42,5 @@ Styling:
 - `cn()` in `src/lib/utils.ts` joins classes (clsx, tailwind-merge). A new scale
   name in the theme goes there too. Variants use `cva`.
 - Interactive parts are Base UI (`@base-ui/react`), which has behaviour and no
-  looks: `Button`, `ChoiceGroup` (segments and chips) and `chart/Sheet` (the
+  looks: `Button`, `ChoiceGroup` (segments, chips and tabs) and `chart/Sheet` (the
   enlarged chart). Use these before writing a raw `<button>` or `<dialog>`.

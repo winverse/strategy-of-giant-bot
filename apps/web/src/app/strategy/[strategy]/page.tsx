@@ -282,7 +282,7 @@ async function Content({ strategy }: { strategy: Strategy }) {
             : undefined
         }
       >
-        <StrategyReturns portfolio={portfolio} size="page" />
+        <StrategyReturns portfolio={portfolio} />
         <PortfolioChart portfolio={portfolio} />
         <p className={caption}>
           {portfolioRule} 시장 지수와의 비교는 아직 없어요.
