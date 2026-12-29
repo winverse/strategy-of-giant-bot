@@ -14,9 +14,9 @@ first full month after HAA was published.
 The month screen (`/month`) draws what each strategy holds this month and how
 much of it is offense or defense (`src/lib/month.ts`).
 
-The strategy screen (`/strategy/[strategy]`) shows whether it was like that every
-year: a bar per calendar year, and the picked year as a line beside the other two
-strategies with its deepest drop marked (`src/lib/years.ts`).
+The strategy screen (`/strategy/[strategy]`) draws one strategy like a stock: its
+return over a month up to the whole series, or any calendar year, with a line to
+touch for any day (`src/lib/period.ts`).
 
 The ticker screen (`/ticker/[ticker]`) still has the older look and will be
 replaced. It opens a day, week or month candlestick chart with its recent

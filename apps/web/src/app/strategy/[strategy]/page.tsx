@@ -4,17 +4,15 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Icon } from '@/components/Icon';
-import { LineSample, strategyOrder } from '@/components/marks';
+import { strategyOrder } from '@/components/marks';
 import { Footnote, Loading, Screen } from '@/components/screen';
-import { StrategyYears } from '@/components/StrategyYears';
+import { StrategyChart } from '@/components/StrategyChart';
 import { getPortfolio, isStrategy, type Strategy } from '@/lib/api';
-import { compareTracks } from '@/lib/compare';
-import { yearResults } from '@/lib/years';
 
 export const generateMetadata = async ({
   params,
 }: PageProps<'/strategy/[strategy]'>): Promise<Metadata> => ({
-  title: `${(await params).strategy.toUpperCase()} 해마다`,
+  title: `${(await params).strategy.toUpperCase()} 수익`,
 });
 
 function Tabs({ current }: { current: Strategy }) {
@@ -28,7 +26,6 @@ function Tabs({ current }: { current: Strategy }) {
           aria-current={strategy === current ? 'page' : undefined}
           className="-mb-px flex h-11 flex-1 items-center justify-center gap-1.5 border-b-2 border-transparent text-16 text-sub aria-[current=page]:border-ink aria-[current=page]:font-bold aria-[current=page]:text-ink"
         >
-          <LineSample strategy={strategy} strong={strategy === current} />
           {strategy}
         </Link>
       ))}
@@ -36,35 +33,18 @@ function Tabs({ current }: { current: Strategy }) {
   );
 }
 
-async function Years({ strategy }: { strategy: Strategy }) {
-  const results = await Promise.all(strategyOrder.map(getPortfolio));
-  const failed = results.flatMap((result, i) =>
-    result.ok ? [] : [`${strategyOrder[i]}: ${result.message}`],
-  );
-  if (failed.length > 0) return <ErrorNote message={failed.join(' ')} />;
-
-  // The days all three have, as on the home screen
-  const { dates, tracks } = compareTracks(
-    results.flatMap((result, i) =>
-      result.ok
-        ? [{ strategy: strategyOrder[i], points: result.data.series }]
-        : [],
-    ),
-  );
-  const all = tracks.map((track) => ({
-    strategy: track.strategy,
-    years: yearResults(
-      dates.map((date, i) => ({ date, value: track.values[i] })),
-    ),
-  }));
-  if (all.some(({ years }) => years.length === 0)) {
-    return <ErrorNote message="해를 넘긴 가격이 아직 없어요." />;
+async function Chart({ strategy }: { strategy: Strategy }) {
+  const result = await getPortfolio(strategy);
+  if (!result.ok) return <ErrorNote message={result.message} />;
+  const { series, asOf } = result.data;
+  if (series.length < 2) {
+    return <ErrorNote message="그릴 가격이 아직 없어요." />;
   }
 
   return (
     <>
-      <StrategyYears strategy={strategy} all={all} />
-      <Footnote asOf={dates[dates.length - 1]} simulated />
+      <StrategyChart key={strategy} strategy={strategy} points={series} />
+      <Footnote asOf={asOf} simulated />
     </>
   );
 }
@@ -85,10 +65,10 @@ export default function Page({ params }: PageProps<'/strategy/[strategy]'>) {
           if (!isStrategy(upper)) notFound();
           return (
             <>
-              <h1 className="sr-only">{upper} 해마다 수익</h1>
+              <h1 className="sr-only">{upper} 수익 수익</h1>
               <Tabs current={upper} />
               <Suspense fallback={<Loading />}>
-                <Years strategy={upper} />
+                <Chart strategy={upper} />
               </Suspense>
             </>
           );

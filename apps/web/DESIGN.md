@@ -6,7 +6,7 @@ The home, strategy and month screens follow this file. The ticker screen still h
 
 One person opens this app to compare three monthly ETF strategies and has not chosen one yet. Every screen answers one question with a chart, the way a brokerage screen does. Words only name things: a strategy, a date, a figure. No sentence explains what the chart shows.
 
-The form comes from the relative-return chart of a Korean brokerage terminal: every line starts from the same day, and the reader moves that day. The start month is the idea that holds the home screen together.
+Two forms, both from Korean brokerage apps. The home screen compares: three lines from one day the reader moves. A strategy screen reads like a stock in the Toss app: one big figure, one line across the whole width without axes, its highest and lowest named at the point, and the periods underneath.
 
 Screens, in the order the questions come up:
 
@@ -24,18 +24,22 @@ Named by use. Values live in `src/app/globals.css`.
 | Token | Value | Use |
 | --- | --- | --- |
 | `panel` | `#ffffff` | the page |
-| `page` | `#f2f3f6` | the time before HAA was published |
-| `ink` | `#1a2029` | text, the leading strategy |
-| `sub` | `#5d646f` | secondary text, the other strategies |
-| `line` | `#e3e5e8` | dividers |
+| `page` | `#f2f4f6` | a picked period; on the home, the time before HAA was published |
+| `ink` | `#191f28` | text, the leading strategy |
+| `sub` | `#6b7684` | secondary text, the other strategies |
+| `line` | `#e5e8eb` | dividers |
+| `axis` | `#b0b8c1` | zero lines |
+| `early` | `#8b95a1` | results from before publication |
+| `up-mark`, `up-text` | `#f04452`, `#d22030` | a gain: shapes, figures |
+| `down-mark`, `down-text` | `#3182f6`, `#1b64da` | a loss: shapes, figures |
 | `start` | `#006557` | the chosen start month, and nothing else |
 
 - A strategy never gets a colour. Its name, its place and its line style (HAA solid, DAA dashed, VAA dotted) identify it.
-- Red is up and blue is down in Korea. Keep both for price changes, always with a sign. Bars use `up-mark` and `down-mark`; their figures stay `ink`.
+- Red is up and blue is down in Korea. Keep both for price changes, always with a sign. The greys, red and blue are the published Toss Design System palette.
 
 ## Typography
 
-Pretendard, five sizes at most: 24 bold for the title, 18 for figures, 16 for everything else, 14 for axes and notes. Nothing below 14. Show what matters by weight and colour before size.
+Pretendard, five sizes at most: 32 bold for a strategy's return, 24 bold for the title, 18 for figures, 16 for everything else, 14 for axes and notes. Nothing below 14. Show what matters by weight and colour before size.
 
 ## Layout
 
@@ -52,15 +56,15 @@ Flat. Sections are divided by one hairline. No cards, shadows or gradients. Only
 - `ChoiceGroup` with `variant="tab"`: what to compare. 44px high.
 - `Slider` (Base UI): the start month. A 44px target around a 22px dot, one month per arrow key, 12 per Page key.
 - Strategy name: an underlined link, at least 44px high with its figure.
-- Year lines: 208px, the picked year from 0%, its own strategy in `ink` and the other two in `sub`. A `down-mark` bracket runs from the peak to the low of the deepest drop, with the figure.
-- Year bars: one bar a year on one scale for all three strategies, figure at its end; tapping picks the year. Filled when finished, hollow while it runs.
+- `StrategyChart`: 260px high and as wide as the screen, 2px line in the colour of the period's result, dotted line at its start. Touching or arrow keys move to a day; the big figure and the date follow. Grey before publication.
+- Periods: 44px high, the picked one on `page`. Year bars underneath pick a year the same way. Filled when finished, hollow while it runs, grey before publication.
 - Holdings bar: 48px high, one segment per holding with its ticker inside. Offense is filled `ink`, defense is hollow with a `sub` edge; the key sits once beside the month, and shares are written only when a strategy holds both.
-- `LineSample`, `dashes`, `spreadLabels`, `weekly` in `src/components/marks.tsx`: how a strategy is drawn. Tabs and labels carry the line sample, so there is no separate legend.
+- `LineSample`, `dashes`, `spreadLabels`, `weekly` in `src/components/marks.tsx`: how a strategy is drawn. Labels carry the line sample, so there is no separate legend.
 - `Screen`, `Loading`, `Footnote` in `src/components/screen.tsx`: the frame every new screen uses.
 
 ## Do's and Don'ts
 
-- Do show it before saying it: a drop is a bracket on the line, a comparison is three lines on one plot, an unfinished year is a hollow bar. If a chart needs a sentence, change the chart.
+- Do show it before saying it: a comparison is three lines on one plot, an unfinished year is a hollow bar. If a chart needs a sentence, change the chart.
 - Do keep visible text to names, dates, figures and the one-line footnote. Give screen readers the same facts in `aria-label` or `sr-only`.
 - Do count strategies only from the month after HAA was published. Earlier months stay visible in grey.
 - Do leave out the first year of the window in yearly results; the prices do not cover all of it.
