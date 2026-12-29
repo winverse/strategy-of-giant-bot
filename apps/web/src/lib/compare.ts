@@ -105,13 +105,6 @@ const rank = (outcome: Outcome, measure: Measure) =>
     ? -outcome.recovery
     : Number(outcome[measure].toFixed(2));
 
-// Closer than this and the headline says "조금"
-const closeBy: Record<Measure, number> = {
-  return: 2,
-  drawdown: 2,
-  recovery: 30,
-};
-
 export const compareOutcomes = (outcomes: Outcome[], measure: Measure) => {
   const ranked = outcomes.toSorted(
     (a, b) => rank(b, measure) - rank(a, measure),
@@ -120,14 +113,6 @@ export const compareOutcomes = (outcomes: Outcome[], measure: Measure) => {
   const leaders = ranked
     .filter((outcome) => rank(outcome, measure) === best)
     .map(({ strategy }) => strategy);
-  const next = ranked[leaders.length];
 
-  return {
-    ranked,
-    leaders,
-    close:
-      leaders.length === 1 &&
-      next !== undefined &&
-      best - rank(next, measure) < closeBy[measure],
-  };
+  return { ranked, leaders };
 };

@@ -1,17 +1,17 @@
 # Design
 
-The home and month screens follow this file. The strategy and ticker screens still have the older look (grey page, rounded white panels) and move over one at a time.
+The home, strategy and month screens follow this file. The ticker screen still has the older look (grey page, rounded white panels) and moves over later.
 
 ## Overview
 
-One person opens this app to compare three monthly ETF strategies and has not chosen one yet. Every screen answers one question in one sentence; the chart below is the proof, and details wait behind a tap.
+One person opens this app to compare three monthly ETF strategies and has not chosen one yet. Every screen answers one question with a chart, the way a brokerage screen does. Words only name things: a strategy, a date, a figure. No sentence explains what the chart shows.
 
 The form comes from the relative-return chart of a Korean brokerage terminal: every line starts from the same day, and the reader moves that day. The start month is the idea that holds the home screen together.
 
 Screens, in the order the questions come up:
 
 1. Home: which strategy did better? (built)
-2. A strategy: was it like that every year? (planned)
+2. A strategy: was it like that every year? (built, `/strategy/HAA`)
 3. A month: why did it choose that? (planned)
 4. This month: what does each strategy hold now? (built, `/month`)
 
@@ -31,11 +31,11 @@ Named by use. Values live in `src/app/globals.css`.
 | `start` | `#006557` | the chosen start month, and nothing else |
 
 - A strategy never gets a colour. Its name, its place and its line style (HAA solid, DAA dashed, VAA dotted) identify it.
-- Red is up and blue is down in Korea. Keep both for price changes, always with a sign.
+- Red is up and blue is down in Korea. Keep both for price changes, always with a sign. Bars use `up-mark` and `down-mark`; their figures stay `ink`.
 
 ## Typography
 
-Pretendard, five sizes at most: 24 bold for the answer, 18 for figures, 16 for everything else, 14 for axes and notes. Nothing below 14. Show what matters by weight and colour before size.
+Pretendard, five sizes at most: 24 bold for the title, 18 for figures, 16 for everything else, 14 for axes and notes. Nothing below 14. Show what matters by weight and colour before size.
 
 ## Layout
 
@@ -52,16 +52,20 @@ Flat. Sections are divided by one hairline. No cards, shadows or gradients. Only
 - `ChoiceGroup` with `variant="tab"`: what to compare. 44px high.
 - `Slider` (Base UI): the start month. A 44px target around a 22px dot, one month per arrow key, 12 per Page key.
 - Strategy name: an underlined link, at least 44px high with its figure.
-
-- Holdings bar: 16px high, one segment per holding. Offense is filled `ink`, defense is hollow with a `sub` edge; the label repeats the same mark.
-- `Screen`, `Loading`, `Credit` in `src/components/screen.tsx`: the frame every new screen uses.
+- Year lines: 208px, the picked year from 0%, its own strategy in `ink` and the other two in `sub`. A `down-mark` bracket runs from the peak to the low of the deepest drop, with the figure.
+- Year bars: one bar a year on one scale for all three strategies, figure at its end; tapping picks the year. Filled when finished, hollow while it runs.
+- Holdings bar: 48px high, one segment per holding with its ticker inside. Offense is filled `ink`, defense is hollow with a `sub` edge; the key sits once beside the month, and shares are written only when a strategy holds both.
+- `LineSample`, `dashes`, `spreadLabels`, `weekly` in `src/components/marks.tsx`: how a strategy is drawn. Tabs and labels carry the line sample, so there is no separate legend.
+- `Screen`, `Loading`, `Footnote` in `src/components/screen.tsx`: the frame every new screen uses.
 
 ## Do's and Don'ts
 
-- Do write the headline as a plain answer that matches the ranking below it. Below a 2 point gap (30 days for recovery) say 「조금」; on a tie name both.
+- Do show it before saying it: a drop is a bracket on the line, a comparison is three lines on one plot, an unfinished year is a hollow bar. If a chart needs a sentence, change the chart.
+- Do keep visible text to names, dates, figures and the one-line footnote. Give screen readers the same facts in `aria-label` or `sr-only`.
 - Do count strategies only from the month after HAA was published. Earlier months stay visible in grey.
+- Do leave out the first year of the window in yearly results; the prices do not cover all of it.
 - Do write 「N일째」 when a strategy is still below its peak.
-- Do say that costs are not counted (「비용을 넣지 않은」; 「비용을 뺀」 reads as already deducted) and credit Equibles.
+- Do end each screen with `Footnote`: the date, 「모의 계산, 비용 미반영」 where returns are simulated, and the Equibles credit.
 - Don't rank with a strategy missing; show the error instead.
 - Don't add tables of competing numbers, stat cards, pill badges, decorative icons, entrance animations, or text that explains how to use the screen.
 

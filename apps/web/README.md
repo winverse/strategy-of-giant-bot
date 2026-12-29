@@ -5,29 +5,31 @@ and Base UI.
 Light theme only, mobile first. [DESIGN.md](DESIGN.md) holds the design values
 and rules; read it before changing a screen.
 
-The home screen (`/`) answers which of VAA, DAA and HAA did better. Drag the
-start month and the headline, the chart and the ranking of every start month
-follow, for return, deepest drop or longest time below a peak. The numbers are
-worked out in `src/lib/compare.ts` from the simulated portfolios. It opens on
-March 2023, the first full month after HAA was published.
+The home screen (`/`) shows which of VAA, DAA and HAA did better. Drag the start
+month and the chart and the ranking of every start month follow, for return,
+deepest drop or longest time below a peak. The numbers are worked out in
+`src/lib/compare.ts` from the simulated portfolios. It opens on March 2023, the
+first full month after HAA was published.
 
-The month screen (`/month`) shows what each strategy holds now, how much is offense
-or defense, and the rule's reason in one sentence (`src/lib/month.ts`).
+The month screen (`/month`) draws what each strategy holds this month and how
+much of it is offense or defense (`src/lib/month.ts`).
 
-The other two screens still have the older look and will be replaced. A
-strategy (`/strategy/[strategy]`) holds the simulated value curve, this month's
-allocation and scores, monthly grids, recent returns and per-ticker total
-return. A ticker (`/ticker/[ticker]`) opens a day, week or month candlestick
-chart with its recent returns and momentum scores. Their charts open large with
-zoom, pan and reset. Up is red and down is blue, always with a sign and a second
-cue (hollow up candles, position).
+The strategy screen (`/strategy/[strategy]`) shows whether it was like that every
+year: a bar per calendar year, and the picked year as a line beside the other two
+strategies with its deepest drop marked (`src/lib/years.ts`).
+
+The ticker screen (`/ticker/[ticker]`) still has the older look and will be
+replaced. It opens a day, week or month candlestick chart with its recent
+returns and momentum scores. The chart opens large with zoom, pan and reset. Up
+is red and down is blue, always with a sign and a second cue (hollow up candles,
+position).
 
 It reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`,
-`GET /api/v1/assets/history`, `GET /api/v1/assets/performance`,
-`GET /api/v1/assets/portfolio` and `GET /api/v1/assets/candles` on the Next
-server side (no CORS, the browser never calls the API). Charts use TradingView
-Lightweight Charts 5.4.0 (Apache-2.0, attribution in the page footer). Data
-credit: Equibles (https://equibles.com).
+`GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio` and
+`GET /api/v1/assets/candles` on the Next server side (no CORS, the browser never
+calls the API). Charts use TradingView Lightweight Charts 5.4.0 (Apache-2.0,
+attribution in the ticker page footer). Data credit: Equibles
+(https://equibles.com).
 
 `GIANTS_API_URL` sets the API origin (default `http://localhost:5002`, the
 server's dev port). Put it in `apps/web/.env.local` when the server runs elsewhere.

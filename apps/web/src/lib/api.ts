@@ -41,13 +41,6 @@ export type ScoredTicker = {
 
 export type ScoreGroup = { group: string; tickers: ScoredTicker[] };
 
-// GET /assets/history: the allocation at each of the last 24 month-ends
-export type AllocationMonth = Omit<Allocation, 'strategy'> & {
-  scores: { name: string; group: string; momentumScore: number }[];
-};
-
-export type History = { strategy: Strategy; months: AllocationMonth[] };
-
 // GET /assets/performance: returns from the latest daily close (not the
 // month-end closes the scores use), and a weekly total-return series
 export type TrailingReturn = { from: string; rateOfReturn: number };
@@ -128,14 +121,6 @@ export type Candles = {
   candles: Candle[];
 };
 
-export type StrategyData = {
-  allocation: Allocation;
-  scores: ScoreGroup[];
-  history: History;
-  performance: Performance;
-  portfolio: Portfolio;
-};
-
 export type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 
 export const strategies: Strategy[] = ['VAA', 'DAA', 'HAA'];
@@ -191,8 +176,6 @@ export const getAllocation = (strategy: Strategy) =>
   getJson<Allocation>(`/assets/allocations?strategy=${strategy}`);
 export const getScores = (strategy: Strategy) =>
   getJson<ScoreGroup[]>(`/assets?strategy=${strategy}`);
-export const getHistory = (strategy: Strategy) =>
-  getJson<History>(`/assets/history?strategy=${strategy}`);
 export const getPerformance = (strategy: Strategy) =>
   getJson<Performance>(`/assets/performance?strategy=${strategy}`);
 export const getPortfolio = (strategy: Strategy) =>
@@ -201,28 +184,6 @@ export const getCandles = (ticker: string, interval: Interval) =>
   getJson<Candles>(
     `/assets/candles?ticker=${encodeURIComponent(ticker)}&interval=${interval}`,
   );
-
-// Everything the strategy page draws
-export const getStrategyData = async (
-  strategy: Strategy,
-): Promise<Result<StrategyData>> => {
-  const [allocation, scores, history, performance, portfolio] =
-    await Promise.all([
-      getAllocation(strategy),
-      getScores(strategy),
-      getHistory(strategy),
-      getPerformance(strategy),
-      getPortfolio(strategy),
-    ]);
-
-  return merge<StrategyData>({
-    allocation,
-    scores,
-    history,
-    performance,
-    portfolio,
-  });
-};
 
 export type Overview = {
   allocation: Allocation;

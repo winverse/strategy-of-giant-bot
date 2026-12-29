@@ -1,13 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, it } from 'bun:test';
 import type { Allocation, Mode, Strategy } from '@/lib/api';
-import {
-  monthHeadline,
-  monthReason,
-  nextMonth,
-  sideShares,
-  toParts,
-} from '@/lib/month';
+import { nextMonth, sideShares, toParts } from '@/lib/month';
 
 type Held = [name: string, ratio: number, defenseRatio: number];
 
@@ -66,71 +60,6 @@ describe('공격과 방어 몫', () => {
       ['IEF', 25, 'defense'],
     ]);
     expect(sideShares(parts).map(({ ratio }) => ratio)).toEqual([75, 25]);
-  });
-});
-
-describe('monthHeadline', () => {
-  it('셋이 같으면 한마디로, 다르면 나눠 말한다', () => {
-    expect(
-      monthHeadline([defense('HAA'), defense('DAA'), defense('VAA')]),
-    ).toBe('세 전략 모두 방어입니다');
-    expect(
-      monthHeadline([
-        allocation('HAA', 'offense', [['SPY', 100, 0]]),
-        allocation('DAA', 'mixed', [
-          ['GSG', 50, 0],
-          ['IEF', 50, 50],
-        ]),
-        defense('VAA'),
-      ]),
-    ).toBe('HAA는 공격, DAA는 일부\u00a0방어, VAA는 방어입니다');
-  });
-
-  it('HAA의 상위 네 종목이 모두 방어로 가면 방어라고 말한다', () => {
-    const allCash = allocation('HAA', 'mixed', [['BIL', 100, 100]]);
-
-    expect(monthHeadline([allCash, defense('DAA'), defense('VAA')])).toBe(
-      '세 전략 모두 방어입니다',
-    );
-    expect(monthReason(allCash)).toBe(
-      'TIP이 0점을 넘었지만, 상위 네 종목이 모두 0점 이하라서 방어합니다',
-    );
-  });
-});
-
-describe('monthReason', () => {
-  it('확인한 종목으로 이유를 말한다', () => {
-    expect(
-      monthReason(
-        allocation(
-          'VAA',
-          'defense',
-          [],
-          [
-            ['SPY', true],
-            ['VEA', false],
-            ['VWO', false],
-            ['AGG', true],
-          ],
-        ),
-      ),
-    ).toBe('확인한 4종목 중 VEA·VWO가 0점 아래라서 방어합니다');
-    expect(
-      monthReason(
-        allocation(
-          'DAA',
-          'mixed',
-          [],
-          [
-            ['BND', false],
-            ['VWO', true],
-          ],
-        ),
-      ),
-    ).toBe('VWO만 0점을 넘어 절반은 방어합니다');
-    expect(monthReason(allocation('HAA', 'defense', []))).toBe(
-      'TIP이 0점 이하라서 방어합니다',
-    );
   });
 });
 

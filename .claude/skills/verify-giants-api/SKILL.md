@@ -5,7 +5,7 @@ description: Launch an isolated instance of the giants-strategy-bot API (apps/se
 
 # Verify the giants-strategy-bot API
 
-The user-facing product is the **strategy report**: the server computes VAA/DAA/HAA momentum scores from Equibles month-end prices and writes "what to buy" text. The HTTP API in `apps/server` is the surface you drive. `GET /api/v1/assets/reports` returns that text. `apps/web` is a Next.js dashboard that reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`, `GET /api/v1/assets/history`, `GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio` and `GET /api/v1/assets/candles` on the Next server side; this skill drives the API, not the page.
+The user-facing product is the **strategy report**: the server computes VAA/DAA/HAA momentum scores from Equibles month-end prices and writes "what to buy" text. The HTTP API in `apps/server` is the surface you drive. `GET /api/v1/assets/reports` returns that text. `apps/web` is a Next.js dashboard that reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`, `GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio` and `GET /api/v1/assets/candles` on the Next server side; this skill drives the API, not the page.
 
 All commands run from the repo root. Helpers live in `.claude/skills/verify-giants-api/scripts/` (below, `S=.claude/skills/verify-giants-api/scripts`).
 

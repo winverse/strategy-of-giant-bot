@@ -15,21 +15,6 @@ export const formatSigned = (value: number, digits = 2, suffix = '') => {
 export const formatPercent = (value: number, digits = 2) =>
   formatSigned(value, digits, '%');
 
-// For narrow table cells: no plus sign, a true minus. -49.9 -> "−50".
-// A value that would round to zero keeps one more digit, so -0.4 reads
-// "−0.4" and its sign is never lost.
-export const formatCell = (value: number, digits = 0): string => {
-  const fixed = Math.abs(value).toFixed(digits);
-
-  if (Number(fixed) === 0) {
-    return value !== 0 && digits < 2
-      ? formatCell(value, digits + 1)
-      : (0).toFixed(digits);
-  }
-
-  return `${value < 0 ? MINUS : ''}${fixed}`;
-};
-
 // US dollars as traded: 738.86 -> "$738.86"
 export const formatPrice = (value: number) =>
   `$${value.toLocaleString('en-US', {
@@ -63,20 +48,3 @@ export const formatDate = (date: string, withYear = false) => {
 // "2026-12-02" -> "26.12.02", the short form the axes and tables use
 export const formatShortDate = (date: string) =>
   `${date.slice(2, 4)}.${date.slice(5, 7)}.${date.slice(8, 10)}`;
-
-// For the 12-month grid on a phone, about 22px a cell: whole numbers, and
-// thousands as "k". A non-zero value that rounds to zero keeps its sign as
-// "−0" or "+0".
-export const formatCompact = (value: number): string => {
-  const sign = value < 0 ? MINUS : '';
-  const whole = Math.round(Math.abs(value));
-
-  if (whole === 0) return value === 0 ? '0' : `${sign || '+'}0`;
-  if (whole >= 1000) return `${sign}${Math.round(whole / 1000)}k`;
-
-  return `${sign}${whole}`;
-};
-
-// "2026-12-02" -> "12.02"
-export const formatMonthDay = (date: string) =>
-  `${date.slice(5, 7)}.${date.slice(8, 10)}`;

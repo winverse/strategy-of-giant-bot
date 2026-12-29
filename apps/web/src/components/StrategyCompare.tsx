@@ -4,6 +4,14 @@ import { Slider } from '@base-ui/react/slider';
 import Link from 'next/link';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { ChoiceGroup } from '@/components/ChoiceGroup';
+import {
+  dashes,
+  LineSample,
+  spreadLabels,
+  strategyOrder,
+  strokeOf,
+  weekly,
+} from '@/components/marks';
 import type { Strategy } from '@/lib/api';
 import {
   type Comparison,
@@ -24,23 +32,6 @@ const measures: { value: Measure; label: string }[] = [
   { value: 'recovery', label: '회복 기간' },
 ];
 
-// [clearly ahead, only just ahead]
-const verdicts: Record<Measure, [string, string]> = {
-  return: ['가장 많이 벌었습니다', '조금 더 많이 벌었습니다'],
-  drawdown: ['가장 덜 떨어졌습니다', '조금 덜 떨어졌습니다'],
-  recovery: ['가장 짧게 물렸습니다', '조금 더 짧게 물렸습니다'],
-};
-
-const losses: [string, string] = ['가장 덜 잃었습니다', '조금 덜 잃었습니다'];
-
-// A strategy keeps its place and its line, whoever leads
-const rows: Strategy[] = ['HAA', 'DAA', 'VAA'];
-const dashes: Record<Strategy, string | undefined> = {
-  HAA: undefined,
-  DAA: '7 4',
-  VAA: '1.5 4',
-};
-
 const plotHeight = 208;
 const rowHeight = 60;
 const labelHeight = 48;
@@ -54,9 +45,6 @@ const formatOutcome = (outcome: Outcome, measure: Measure) =>
   measure === 'recovery'
     ? `${outcome.recovery.toLocaleString('ko-KR')}일${outcome.ongoing ? '째' : ''}`
     : formatPercent(outcome[measure]);
-
-const strokeOf = (leads: boolean) =>
-  leads ? 'var(--color-ink)' : 'var(--color-sub)';
 
 export function StrategyCompare({ comparison }: { comparison: Comparison }) {
   const { dates } = comparison;
@@ -72,27 +60,26 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
 
   const last = dates.length - 1;
   const start = starts[picked];
-  const { ranked, leaders, close } = compareOutcomes(outcomes[picked], measure);
+  const { ranked, leaders } = compareOutcomes(outcomes[picked], measure);
   // px for each percent: the deepest drop fills its row and no more
   const drawdownScale =
     (rowHeight - 12) / Math.max(15, ...ranked.map(({ drawdown }) => -drawdown));
-  const unsettled = ranked.some(
-    ({ strategy, ongoing }) => ongoing && leaders.includes(strategy),
-  );
   const x = (index: number) => (index / last) * 100;
   const haaPublished = x(starts[fair]);
 
   const winners = outcomes.map(
     (each) => compareOutcomes(each, measure).leaders,
   );
-  const fairCount = starts.length - fair;
   const wins = (strategy: Strategy) =>
     winners.slice(fair).filter((each) => each.includes(strategy)).length;
-  const mostWins = Math.max(...rows.map(wins));
-  const shared = winners.slice(fair).some((each) => each.length > 1);
+  const mostWins = Math.max(...strategyOrder.map(wins));
 
   const years = dates.flatMap((date, i) =>
-    date.slice(0, 4) !== dates[i - 1]?.slice(0, 4) && x(i) > 6
+    date.slice(0, 4) !== dates[i - 1]?.slice(0, 4) &&
+    x(i) > 6 &&
+    x(i) < 94 &&
+    // Clear of the start line
+    Math.abs(x(i) - x(start)) >= 9
       ? [{ year: date.slice(0, 4), at: x(i) }]
       : [],
   );
@@ -107,26 +94,17 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
         onChange={setMeasure}
       />
 
-      <div aria-live="polite" aria-atomic="true" className="mt-5">
-        <h1 className="text-24 font-bold leading-[32px] tracking-snug min-h-16 max-[359px]:min-h-24">
-          <span className="text-start">{formatMonth(dates[start])}</span>에
-          시작했다면
-          <br />
-          {leaders.join('·')}가{' '}
-          {leaders.length > 1
-            ? '함께 1위입니다'
-            : (measure === 'return' && ranked[0].return < 0
-                ? losses
-                : verdicts[measure])[close ? 1 : 0]}
-        </h1>
-        <p className="mt-1 text-16 text-sub">
-          {measure === 'recovery' && unsettled
-            ? '아직 회복 전이라 순위가 바뀔 수 있습니다'
-            : picked < fair
-              ? 'HAA는 발표 전 성과를 나중에 계산했습니다'
-              : '비용을 넣지 않은 모의 계산'}
-        </p>
-      </div>
+      <h1 className="mt-5 text-24 font-bold leading-[32px] tracking-snug">
+        <span className="text-start">{formatMonth(dates[start])}</span>부터
+      </h1>
+      <p aria-live="polite" className="sr-only">
+        {ranked
+          .map(
+            (outcome) =>
+              `${outcome.strategy} ${formatOutcome(outcome, measure)}`,
+          )
+          .join(', ')}
+      </p>
 
       <div className={cn(grid, 'mt-4')}>
         <div className="relative" style={{ height: plotHeight + 32 }}>
@@ -143,7 +121,7 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
               leaders={leaders}
             />
           ) : (
-            rows.map((strategy, row) => (
+            strategyOrder.map((strategy, row) => (
               <Plot
                 key={strategy}
                 last={last}
@@ -176,7 +154,6 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
                 'absolute bottom-0 -translate-x-1/2 text-14 text-sub',
                 // Too close together on the narrowest phones
                 i % 2 === 1 && 'max-[359px]:hidden',
-                Math.abs(at - x(start)) < 9 && 'invisible',
               )}
               style={{ left: `${at}%` }}
             >
@@ -190,7 +167,7 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
           tops={
             measure === 'return'
               ? returnTops(comparison, start, ranked)
-              : rows.map((_, row) => 22 + row * rowHeight)
+              : strategyOrder.map((_, row) => 22 + row * rowHeight)
           }
           measure={measure}
           leaders={leaders}
@@ -225,17 +202,13 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
             </Slider.Track>
           </Slider.Control>
         </Slider.Root>
-        <span className="absolute right-0 text-14 text-sub">
-          {formatMonth(dates[starts[starts.length - 1]])}까지
-        </span>
       </div>
 
       <h2 className="mt-5 pt-5 border-t border-line text-16 font-bold">
-        {fair > 0 ? 'HAA 발표 뒤 ' : ''}시작한 달 {fairCount}개의 1위
-        {shared && ' (공동 1위 포함)'}
+        시작한 달마다 1위
       </h2>
       <ul className="relative mt-2">
-        {rows.map((strategy) => (
+        {strategyOrder.map((strategy) => (
           <li key={strategy} className={cn(grid, 'h-7 items-end')}>
             <span className="relative h-full border-b border-line">
               <Shade width={haaPublished} height={28} />
@@ -317,7 +290,7 @@ const nudgeMonth = (starts: number[], picked: number, value: number) => {
 };
 
 const byRow = (outcomes: Outcome[]) =>
-  rows.flatMap((strategy) =>
+  strategyOrder.flatMap((strategy) =>
     outcomes.filter((outcome) => outcome.strategy === strategy),
   );
 
@@ -380,45 +353,17 @@ const returnScale = ({ tracks }: Comparison, start: number) => {
     top + ((high - value) / (high - low || 1)) * (plotHeight - top - 4);
 };
 
-// Beside each line's end, pushed apart so the labels never overlap
 const returnTops = (
   comparison: Comparison,
   start: number,
   ranked: Outcome[],
 ) => {
   const y = returnScale(comparison, start);
-  const tops: number[] = [];
-  for (const outcome of ranked) {
-    tops.push(
-      Math.max(y(outcome.return) - 12, (tops.at(-1) ?? -99) + labelHeight),
-    );
-  }
-  // Then back up from the bottom, moving only the ones in the way
-  let limit = plotHeight + 24 - labelHeight;
-  for (let i = tops.length - 1; i >= 0; i--) {
-    tops[i] = Math.min(tops[i], limit);
-    limit = tops[i] - labelHeight;
-  }
-
-  return tops;
-};
-
-// The low and the high of every five days, and the last day: daily steps blur
-// the dashes, and plain sampling would skip a crash
-const weekly = (values: number[], start: number) => {
-  const last = values.length - 1;
-  const days = new Set([start]);
-  for (let from = start; from <= last; from += 5) {
-    let low = from;
-    let high = from;
-    for (let i = from; i < from + 5 && i <= last; i++) {
-      if (values[i] < values[low]) low = i;
-      if (values[i] > values[high]) high = i;
-    }
-    days.add(Math.min(low, high)).add(Math.max(low, high));
-  }
-
-  return [...days.add(last)];
+  return spreadLabels(
+    ranked.map((outcome) => y(outcome.return) - 12),
+    labelHeight,
+    plotHeight + 24,
+  );
 };
 
 function ReturnLines({
@@ -476,7 +421,7 @@ function ReturnLines({
         className="absolute right-0 text-14 text-sub"
         style={{ top: zero + 2 }}
       >
-        본전
+        0%
       </span>
     </>
   );
@@ -533,17 +478,7 @@ function Labels({
             >
               <span className="flex items-center gap-1.5 text-16 leading-[22px]">
                 {measure === 'return' && (
-                  <svg aria-hidden="true" width="24" height="4">
-                    <line
-                      x1="0"
-                      x2="24"
-                      y1="2"
-                      y2="2"
-                      stroke={strokeOf(leads)}
-                      strokeWidth={leads ? 2.5 : 1.5}
-                      strokeDasharray={dashes[strategy]}
-                    />
-                  </svg>
+                  <LineSample strategy={strategy} strong={leads} />
                 )}
                 <span className="underline decoration-axis underline-offset-4">
                   {strategy}

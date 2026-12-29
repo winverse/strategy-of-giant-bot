@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ErrorNote } from '@/components/ErrorNote';
-import { Credit, footnote, Loading, Screen } from '@/components/screen';
+import { Footnote, Loading, Screen } from '@/components/screen';
 import { StrategyCompare } from '@/components/StrategyCompare';
 import { getPortfolio, strategies } from '@/lib/api';
 import { compareTracks, startIndexes } from '@/lib/compare';
-import { formatDate } from '@/lib/format';
 
 // A ranking of two out of three would mislead, so one failure stops the page
 async function Home() {
@@ -32,12 +31,10 @@ async function Home() {
   return (
     <>
       <StrategyCompare comparison={comparison} />
-      <p className={footnote}>
-        수수료, 세금, 체결 오차는 계산에 넣지 않았습니다.
-        <br />
-        {formatDate(comparison.dates[comparison.dates.length - 1], true)} 기준.
-        <Credit />
-      </p>
+      <Footnote
+        asOf={comparison.dates[comparison.dates.length - 1]}
+        simulated
+      />
     </>
   );
 }

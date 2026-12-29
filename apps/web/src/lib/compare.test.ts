@@ -131,7 +131,7 @@ describe('compareOutcomes', () => {
   });
 
   it('값이 같으면 함께 1위다', () => {
-    const { leaders, close } = compareOutcomes(
+    const { leaders } = compareOutcomes(
       [
         outcome('VAA', { recovery: 305 }),
         outcome('DAA', { recovery: 209 }),
@@ -141,7 +141,6 @@ describe('compareOutcomes', () => {
     );
 
     expect(leaders).toEqual(['DAA', 'HAA']);
-    expect(close).toBe(false);
   });
 
   it('화면에 같은 숫자로 보이면 함께 1위, 다르게 보이면 따로다', () => {
@@ -153,16 +152,5 @@ describe('compareOutcomes', () => {
 
     expect(leaders(10.004, 9.998)).toEqual(['VAA', 'DAA']);
     expect(leaders(10.006, 10.004)).toEqual(['VAA']);
-  });
-
-  it('1위와 2위 차이가 작으면 알린다', () => {
-    const near = [
-      outcome('VAA', { return: 10 }),
-      outcome('DAA', { return: 9 }),
-    ];
-    const far = [outcome('VAA', { return: 10 }), outcome('DAA', { return: 8 })];
-
-    expect(compareOutcomes(near, 'return').close).toBe(true);
-    expect(compareOutcomes(far, 'return').close).toBe(false);
   });
 });

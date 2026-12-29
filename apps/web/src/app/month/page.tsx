@@ -3,12 +3,11 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Icon } from '@/components/Icon';
-import { Credit, footnote, Loading, Screen } from '@/components/screen';
-import { type Allocation, getAllocation, type Strategy } from '@/lib/api';
+import { strategyOrder } from '@/components/marks';
+import { Footnote, Loading, Screen } from '@/components/screen';
+import { type Allocation, getAllocation } from '@/lib/api';
 import { formatDate, formatRatio } from '@/lib/format';
 import {
-  monthHeadline,
-  monthReason,
   nextMonth,
   type Side,
   sideLabel,
@@ -19,9 +18,6 @@ import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: '이번 달 종목' };
 
-// The same order as the home screen
-const order: Strategy[] = ['HAA', 'DAA', 'VAA'];
-
 // Offense is filled and defense is hollow, in the bar and in its label
 const sideMark: Record<Side, string> = {
   offense: 'bg-ink border-ink',
@@ -29,9 +25,9 @@ const sideMark: Record<Side, string> = {
 };
 
 async function Month() {
-  const results = await Promise.all(order.map(getAllocation));
+  const results = await Promise.all(strategyOrder.map(getAllocation));
   const failed = results.flatMap((result, i) =>
-    result.ok ? [] : [`${order[i]}: ${result.message}`],
+    result.ok ? [] : [`${strategyOrder[i]}: ${result.message}`],
   );
   if (failed.length > 0) return <ErrorNote message={failed.join(' ')} />;
 
@@ -44,14 +40,19 @@ async function Month() {
 
   return (
     <>
-      <h1 className="mt-5 text-24 font-bold leading-[32px] tracking-snug">
-        {monthHeadline(allocations)}
-      </h1>
-      <p className="mt-1 mb-6 text-16 text-sub">
-        {sameDate && baseDate
-          ? `${formatDate(baseDate)} 종가로 정했고, ${nextMonth(baseDate)}월 말에 다시 정합니다`
-          : '전략마다 정한 날이 다릅니다'}
-      </p>
+      <div className="mt-3 mb-4 flex items-center justify-between">
+        <h1 className="text-24 font-bold leading-[32px] tracking-snug">
+          {sameDate && baseDate ? `${nextMonth(baseDate)}월` : '이번 달'}
+        </h1>
+        <p aria-hidden="true" className="flex gap-3 text-16">
+          {(['offense', 'defense'] as const).map((side) => (
+            <span key={side} className="flex items-center gap-1.5">
+              <span className={cn('size-3 border', sideMark[side])} />
+              {sideLabel[side]}
+            </span>
+          ))}
+        </p>
+      </div>
       {allocations.map((allocation) => (
         <StrategyMonth
           key={allocation.strategy}
@@ -59,11 +60,7 @@ async function Month() {
           dated={!sameDate}
         />
       ))}
-      <p className={cn(footnote, 'mt-0 pt-5 border-t border-line')}>
-        규칙대로 계산한 구성이며 투자 권유가 아닙니다.
-        <br />
-        <Credit />
-      </p>
+      <Footnote asOf={sameDate ? baseDate : null} />
     </>
   );
 }
@@ -80,7 +77,7 @@ function StrategyMonth({
   const sides = sideShares(parts);
 
   return (
-    <section aria-label={strategy} className="border-t border-line pt-3 pb-4">
+    <section aria-label={strategy} className="border-t border-line pt-3 pb-5">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 className="text-18 font-bold">
           <Link
@@ -90,58 +87,41 @@ function StrategyMonth({
             {strategy}
           </Link>
         </h2>
-        <p className="flex gap-3 text-16">
-          {sides.map(({ side, ratio }) => (
-            <span key={side} className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={cn('size-3 border', sideMark[side])}
-              />
-              {sideLabel[side]} {ratio}%
-            </span>
-          ))}
-        </p>
+        {sides.length > 1 && (
+          <p className="text-16">
+            {sides
+              .map(({ side, ratio }) => `${sideLabel[side]} ${ratio}%`)
+              .join(' · ')}
+          </p>
+        )}
       </div>
-      <div aria-hidden="true" className="flex h-4 gap-0.5">
-        {parts.map(({ name, ratio, side }) => (
-          <span
-            key={`${side}-${name}`}
-            className={cn('border', sideMark[side])}
-            style={{ flex: `${ratio} 1 0` }}
-          />
-        ))}
-      </div>
-      <ul className="mt-1 grid grid-cols-2 gap-x-3">
+      <ul className="flex gap-0.5">
         {parts.map(({ name, description, ratio, side }) => (
           <li
             key={`${side}-${name}`}
-            className={cn(parts.length === 1 && 'col-span-2')}
+            className="min-w-11"
+            style={{ flex: `${ratio} 1 0` }}
           >
             <Link
               href={`/ticker/${name}`}
-              className="flex min-h-11 flex-wrap items-center gap-x-2 py-1 text-16 leading-[20px]"
-            >
-              {sides.length > 1 && (
-                <span
-                  aria-hidden="true"
-                  className={cn('size-3 border', sideMark[side])}
-                />
+              className={cn(
+                'flex h-12 items-center justify-center border text-16 underline underline-offset-4',
+                sideMark[side],
+                side === 'offense' && 'text-panel',
               )}
-              <span className="font-bold underline decoration-axis underline-offset-4">
-                {name}
-              </span>
-              <span>{description}</span>
+            >
+              {name}
               <span className="sr-only">
-                {sideLabel[side]} {formatRatio(ratio)}
+                {' '}
+                {description} {sideLabel[side]} {formatRatio(ratio)}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-16 text-sub">
-        {dated && baseDate && `${formatDate(baseDate)} 종가 기준. `}
-        {monthReason(allocation)}
-      </p>
+      {dated && baseDate && (
+        <p className="text-14 text-sub">{formatDate(baseDate)} 기준</p>
+      )}
     </section>
   );
 }
