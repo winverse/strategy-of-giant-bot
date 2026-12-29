@@ -108,11 +108,11 @@ const weekdays = (start: Date, end: Date) =>
 
 describe('PriceService.getPrices 캐시 기간', () => {
   const now = new Date(2026, 11, 3, 9);
-  // 76개월 전은 2020-08-03(월)
-  const long = weekdays(new Date(2020, 7, 3), new Date(2026, 11, 2));
+  // 88개월 전은 2019-08-03(토)
+  const long = weekdays(new Date(2019, 7, 5), new Date(2026, 11, 2));
   const short = weekdays(new Date(2025, 9, 1), new Date(2026, 11, 2));
 
-  it('76개월 창의 첫 거래일부터 있으면 덮는다고 보고, 14개월만 있으면 아니다', () => {
+  it('88개월 창의 첫 거래일부터 있으면 덮는다고 보고, 14개월만 있으면 아니다', () => {
     expect(coversWindow(long, now)).toBe(true);
     expect(coversWindow(short, now)).toBe(false);
     expect(coversWindow([], now)).toBe(false);
@@ -149,7 +149,7 @@ describe('PriceService.getPrices 캐시 기간', () => {
     }
   });
 
-  it('오늘 캐시가 76개월을 덮으면 Equibles를 부르지 않는다', async () => {
+  it('오늘 캐시가 88개월을 덮으면 Equibles를 부르지 않는다', async () => {
     setSystemTime(now);
     try {
       const { service, repository, client } = createService(async () => long);

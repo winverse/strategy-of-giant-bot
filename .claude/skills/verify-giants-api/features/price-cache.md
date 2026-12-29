@@ -1,6 +1,6 @@
 # Price cache
 
-The first request of the day for a ticker fetches about 76 months of daily prices from Equibles, in pages of up to 500 rows (four requests per ticker). It stores them in Postgres as a `Tickers` row with the ticker and today's date, and every later request that day finds that row and reuses the stored prices instead of calling Equibles again. The lookup is by ticker and date; the table has no unique constraint on them. A row for today that does not reach back the full window (stored before the window grew) is fetched again once and replaced.
+The first request of the day for a ticker fetches about 88 months of daily prices from Equibles, in pages of up to 500 rows (four requests per ticker). It stores them in Postgres as a `Tickers` row with the ticker and today's date, and every later request that day finds that row and reuses the stored prices instead of calling Equibles again. The lookup is by ticker and date; the table has no unique constraint on them. A row for today that does not reach back the full window (stored before the window grew) is fetched again once and replaced.
 
 ## Sub-features
 

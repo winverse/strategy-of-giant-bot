@@ -85,7 +85,7 @@ export type Portfolio = {
     // null when the prices do not reach back far enough
     fiveYears: TrailingReturn | null;
   };
-  // Daily value from the 5-year window's start (or the first month-end
+  // Daily value from the close before five whole years (or the first month-end
   // bought), 100 there; the page re-indexes it per period
   series: PortfolioPoint[];
   // The month-end in force at the series start, then each rebalance

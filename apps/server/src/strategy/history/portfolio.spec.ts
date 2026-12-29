@@ -7,6 +7,7 @@ import {
   seriesFrom,
   type Target,
   toTargets,
+  yearsStart,
 } from '#strategy/history/portfolio';
 import type { AllocationMonth } from '#strategy/strategy.types';
 
@@ -175,6 +176,24 @@ describe('portfolioReturns', () => {
     expect(seriesFrom(points, '2026-02-10').map(({ value }) => value)).toEqual([
       100, 95.2381, 104.7619, 95.2381,
     ]);
+  });
+});
+
+describe('yearsStart', () => {
+  const at = (...dates: string[]) => dates.map((date) => ({ date, value: 1 }));
+
+  it('올해 앞의 다섯 해가 온전히 들어가도록 그 전해 마지막 종가를 준다', () => {
+    const dates = ['2020-12-30', '2020-12-31', '2021-01-04', '2021-12-31'];
+
+    expect(yearsStart(at(...dates, '2026-12-28'))).toBe('2020-12-31');
+    // 새해 첫 종가가 나오면 한 해 뒤로 옮긴다
+    expect(yearsStart(at(...dates, '2026-12-31'))).toBe('2020-12-31');
+    expect(yearsStart(at(...dates, '2027-01-04'))).toBe('2021-12-31');
+  });
+
+  it('가격이 거기까지 닿지 않거나 없으면 undefined다', () => {
+    expect(yearsStart(at('2022-01-31', '2026-12-28'))).toBeUndefined();
+    expect(yearsStart([])).toBeUndefined();
   });
 });
 

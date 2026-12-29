@@ -291,7 +291,7 @@ function YearBars({
                 className="absolute inset-x-0 text-center leading-[20px]"
                 style={{ top: down ? zero + height + 2 : zero - height - 22 }}
               >
-                {formatSigned(result)}
+                {formatSigned(result, 1)}
               </span>
             </span>
             <span className="grid h-11 place-items-center">

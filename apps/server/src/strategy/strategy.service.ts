@@ -26,6 +26,7 @@ import {
   simulatePortfolio,
   seriesFrom,
   toTargets,
+  yearsStart,
 } from '#strategy/history/portfolio';
 import { daaMessage, haaMessage, vaaMessage } from '#strategy/report/message';
 import type {
@@ -160,9 +161,9 @@ export class StrategyService {
       );
       const points = simulatePortfolio(toTargets(months), pricesOf, calendar);
       const trailing = portfolioReturns(points);
-      // The chart covers the longest window there is data for; the page
-      // re-indexes it to 100 at the start of the 1, 3 or 5 years it shows
-      const from = trailing.fiveYears?.from ?? points[0]?.date;
+      // Whole calendar years when the prices allow, else all there is; the page
+      // re-indexes it to 100 at the start of what it shows
+      const from = yearsStart(points) ?? points[0]?.date;
 
       return {
         strategy: upperStrategy,

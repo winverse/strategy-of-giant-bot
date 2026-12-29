@@ -3,8 +3,14 @@ import { Suspense } from 'react';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Footnote, Loading, Screen } from '@/components/screen';
 import { StrategyCompare } from '@/components/StrategyCompare';
-import { getPortfolio, strategies } from '@/lib/api';
+import { getPortfolio, type Portfolio, strategies } from '@/lib/api';
 import { compareTracks, startIndexes } from '@/lib/compare';
+
+// The series reaches further back, for the yearly screen
+const lastFiveYears = ({ series, trailing }: Portfolio) => {
+  const from = trailing.fiveYears?.from ?? '';
+  return series.filter(({ date }) => date >= from);
+};
 
 // A ranking of two out of three would mislead, so one failure stops the page
 async function Home() {
@@ -21,7 +27,7 @@ async function Home() {
 
   const comparison = compareTracks(
     entries.flatMap(({ strategy, result }) =>
-      result.ok ? [{ strategy, points: result.data.series }] : [],
+      result.ok ? [{ strategy, points: lastFiveYears(result.data) }] : [],
     ),
   );
   if (startIndexes(comparison.dates).length < 2) {

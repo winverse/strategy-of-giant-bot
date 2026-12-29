@@ -156,6 +156,17 @@ export const portfolioReturns = (points: PortfolioPoint[]) => {
   };
 };
 
+// Where the daily series starts: the last close before the five calendar years
+// that precede the latest one, so a year never drops out half-way through.
+// Undefined when the prices do not reach back that far.
+export const yearsStart = (points: PortfolioPoint[]) => {
+  const latest = points.at(-1);
+  if (!latest) return undefined;
+
+  return pointOnOrBefore(points, `${Number(latest.date.slice(0, 4)) - 6}-12-31`)
+    ?.date;
+};
+
 // The month-end in force at `from` (the last one on or before it) and every
 // one after, with what was bought, and whether that differs from the month
 // before. The first tells what the chart's opening value holds.

@@ -24,8 +24,8 @@ const placeInYear = (date: string) => {
 };
 
 // Calendar years the prices cover from their very start. The first year in the
-// window is left out: the five years rarely begin on a new year, and a part of
-// a year would pass for all of it. Figures are rounded as printed, so a sign
+// window is left out: it holds only the close the next year is measured
+// from, or a part of a year that would pass for all of it. Figures are rounded as printed, so a sign
 // always agrees with its figure.
 export const yearResults = (points: PortfolioPoint[]): YearResult[] => {
   const lastYear = points.at(-1)?.date.slice(0, 4);

@@ -11,8 +11,8 @@ import { PriceRepository } from '#price/price.repository';
 import type { RawHistoricalPrice } from '#price/price.types';
 import { validPrices } from '#price/valid-prices';
 
-// A row cached before the window grew to 76 months starts too late for the
-// 5-year strategy return. The window may start on a weekend or holiday, hence 10 days.
+// A row cached before the window grew to 88 months starts too late for the
+// strategy's yearly returns. The window may start on a weekend or holiday, hence 10 days.
 export const coversWindow = (prices: RawHistoricalPrice[], now: Date) => {
   const oldest = prices[prices.length - 1]?.date;
 

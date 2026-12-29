@@ -7,17 +7,17 @@ import type {
   RawHistoricalPrice,
 } from '#price/price.types';
 
-// History the dashboard reads: the strategy's simulated 5-year return needs the
-// allocation at the month-end before the window (about 61 month-ends back), and
-// each of those scores looks back 13 months; plus two months of margin
-export const priceWindowMonths = 76;
+// History the dashboard reads: five whole calendar years and the current one need
+// the allocation at the December before them (up to 72 month-ends back), and
+// each of those scores looks back 13 months; plus margin
+export const priceWindowMonths = 88;
 
 export const priceWindowStart = (now: Date) =>
   subMonths(now, priceWindowMonths);
 
 // Equibles caps limit at 500 and pages with offset and meta.hasMore
 const pageSize = 500;
-// 76 months of trading days (about 1,600 rows) fit in four pages; a fifth is
+// 88 months of trading days (about 1,850 rows) fit in four pages; a fifth is
 // a safety margin
 const maxPages = 5;
 
@@ -71,7 +71,7 @@ export class EquiblesClient {
     const prices: RawHistoricalPrice[] = [];
 
     try {
-      // Newest first, at most 500 rows a page: about 76 months is four pages
+      // Newest first, at most 500 rows a page: about 88 months is four pages
       for (let page = 0; page < maxPages; page++) {
         const { data } = await this.client().get<GetHistoricalPriceData>(
           `/v1/stocks/${ticker}/prices`,

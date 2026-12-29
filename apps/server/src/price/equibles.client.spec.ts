@@ -111,7 +111,7 @@ describe('EquiblesClient.getHistoricalPrices', () => {
     ]);
   });
 
-  it('startDate는 76개월 전이다', async () => {
+  it('startDate는 88개월 전이다', async () => {
     const get = fakeAxios([{ data: [], hasMore: false }]);
 
     await client.getHistoricalPrices('SPY');
@@ -125,7 +125,7 @@ describe('EquiblesClient.getHistoricalPrices', () => {
       (new Date().getFullYear() - Number(config.params.startDate.slice(0, 4))) *
         12 +
       (new Date().getMonth() + 1 - Number(config.params.startDate.slice(5, 7)));
-    expect(months).toBe(76);
+    expect(months).toBe(88);
   });
 
   it('hasMore가 계속 참이어도 다섯 페이지에서 멈춘다', async () => {

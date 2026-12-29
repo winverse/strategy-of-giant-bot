@@ -164,7 +164,7 @@ export type StrategyPortfolio = {
     // null when the prices do not reach back far enough ("데이터 부족")
     fiveYears: TrailingReturn | null;
   };
-  // Daily value from the 5-year window's start (or the first month-end
+  // Daily value from the close before five whole years (or the first month-end
   // bought, when the prices are shorter), 100 at its first close
   series: PortfolioPoint[];
   // The month-end in force at the series start, then every month-end inside

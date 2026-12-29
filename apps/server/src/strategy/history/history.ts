@@ -33,10 +33,10 @@ export const toSummary = (
 
 export const historyMonths = 24;
 
-// Month-ends the simulated portfolio buys: enough that the 5-year window
-// (60 months back from the latest close) starts after the first purchase,
-// plus one month of margin
-export const portfolioMonths = 62;
+// Month-ends the simulated portfolio buys: enough to reach the December before
+// five whole calendar years (72 back in December, 73 while January has no close
+// yet), plus one month of margin
+export const portfolioMonths = 74;
 
 // The oldest month-end a score as of `today` compares is 13 months back
 // (12 months before the base month-end). Prices that start later would make
