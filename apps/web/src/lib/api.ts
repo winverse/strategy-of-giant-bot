@@ -41,33 +41,7 @@ export type ScoredTicker = {
 
 export type ScoreGroup = { group: string; tickers: ScoredTicker[] };
 
-// GET /assets/performance: returns from the latest daily close (not the
-// month-end closes the scores use), and a weekly total-return series
 export type TrailingReturn = { from: string; rateOfReturn: number };
-
-export type PricePoint = { date: string; index: number; drawdown: number };
-
-export type TickerPerformance = {
-  name: string;
-  description?: string;
-  // close is raw (as traded); change is that close against the row before
-  latest: {
-    date: string;
-    adjustedClose: number;
-    close: number;
-    change: number | null;
-  };
-  trailing: {
-    week: TrailingReturn;
-    month: TrailingReturn;
-    sixMonths: TrailingReturn;
-  };
-  series: PricePoint[];
-  maxDrawdown: { date: string; drawdown: number };
-  scoreDates: string[];
-};
-
-export type Performance = { strategy: Strategy; tickers: TickerPerformance[] };
 
 // GET /assets/portfolio: a simulated portfolio that buys each month-end's
 // allocation at that close and holds it to the next month-end
@@ -167,26 +141,10 @@ const getJson = async <T>(path: string): Promise<Result<T>> => {
   }
 };
 
-const merge = <T extends Record<string, unknown>>(
-  results: {
-    [K in keyof T]: Result<T[K]>;
-  },
-): Result<T> => {
-  const data: Partial<T> = {};
-  for (const key of Object.keys(results) as (keyof T)[]) {
-    const result = results[key];
-    if (!result.ok) return result;
-    data[key] = result.data;
-  }
-  return { ok: true, data: data as T };
-};
-
 export const getAllocation = (strategy: Strategy) =>
   getJson<Allocation>(`/assets/allocations?strategy=${strategy}`);
 export const getScores = (strategy: Strategy) =>
   getJson<ScoreGroup[]>(`/assets?strategy=${strategy}`);
-export const getPerformance = (strategy: Strategy) =>
-  getJson<Performance>(`/assets/performance?strategy=${strategy}`);
 export const getPortfolio = (strategy: Strategy) =>
   getJson<Portfolio>(`/assets/portfolio?strategy=${strategy}`);
 export const getBenchmark = () => getJson<Benchmark>('/assets/benchmark');
@@ -194,27 +152,6 @@ export const getCandles = (ticker: string, interval: Interval) =>
   getJson<Candles>(
     `/assets/candles?ticker=${encodeURIComponent(ticker)}&interval=${interval}`,
   );
-
-export type Overview = {
-  allocation: Allocation;
-  scores: ScoreGroup[];
-  performance: Performance;
-  portfolio: Portfolio;
-};
-
-// What the home and ticker screens need from one strategy
-export const getOverview = async (
-  strategy: Strategy,
-): Promise<Result<Overview>> => {
-  const [allocation, scores, performance, portfolio] = await Promise.all([
-    getAllocation(strategy),
-    getScores(strategy),
-    getPerformance(strategy),
-    getPortfolio(strategy),
-  ]);
-
-  return merge<Overview>({ allocation, scores, performance, portfolio });
-};
 
 export const isStrategy = (value: string): value is Strategy =>
   (strategies as string[]).includes(value);

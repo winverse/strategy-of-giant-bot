@@ -93,3 +93,11 @@ export const thin = (
 
   return { high, low, kept: [...kept].toSorted((a, b) => a - b) };
 };
+
+// The values on the same days as `days`, or undefined when one is missing
+export const onDays = (points: PortfolioPoint[], days: PortfolioPoint[]) => {
+  const byDate = new Map(points.map((point) => [point.date, point]));
+  const own = days.flatMap(({ date }) => byDate.get(date) ?? []);
+
+  return own.length === days.length ? own : undefined;
+};

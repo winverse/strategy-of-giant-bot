@@ -2,53 +2,46 @@
 
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { type KeyboardEvent, type PointerEvent, useState } from 'react';
-import type { PortfolioPoint, Strategy } from '@/lib/api';
+import { useState } from 'react';
+import { LineSample, strokeOf } from '@/components/marks';
+import {
+  formatDay,
+  Line,
+  PeriodPicker,
+  periodsOf,
+  whole,
+} from '@/components/PriceLine';
+import { isStrategy, type PortfolioPoint, type Strategy } from '@/lib/api';
+import type { LineName } from '@/lib/compare';
 import { formatPercent, formatSigned } from '@/lib/format';
 import {
-  monthsBack,
   type Period,
   publishedAt,
   returnOver,
-  thin,
   type YearReturn,
   yearReturns,
 } from '@/lib/period';
 import { cn } from '@/lib/utils';
 
-const spans = [
-  { label: '1개월', months: 1 },
-  { label: '3개월', months: 3 },
-  { label: '1년', months: 12 },
-  { label: '3년', months: 36 },
-  { label: '5년', months: 60 },
-];
-const whole = '전체';
-
-const chartHeight = 260;
-// Room for the highest and lowest labels
-const inset = 32;
-
-const formatDay = (date: string) => date.replaceAll('-', '.');
-
 const textTone = (value: number) =>
   value > 0 ? 'text-up-text' : value < 0 ? 'text-down-text' : 'text-ink';
+
+export type Rival = { name: LineName; points: PortfolioPoint[] };
 
 export function StrategyChart({
   strategy,
   points,
+  rivals,
 }: {
   strategy: Strategy;
   points: PortfolioPoint[];
+  // The other strategies and the fixed mix, on the same days as points
+  rivals: Rival[];
 }) {
   const last = points.length - 1;
   const years = yearReturns(strategy, points);
   const periods = new Map<string, Period>([
-    ...spans.flatMap(({ label, months }): [string, Period][] => {
-      const period = monthsBack(points, months);
-      return period ? [[label, period]] : [];
-    }),
-    [whole, { from: 0, to: last }],
+    ...periodsOf(points),
     ...years.map(({ year, period }): [string, Period] => [
       String(year),
       period,
@@ -56,11 +49,22 @@ export function StrategyChart({
   ]);
   const [picked, setPicked] = useState(periods.has('5년') ? '5년' : whole);
   const [touched, setTouched] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
 
   const period = periods.get(picked) ?? { from: 0, to: last };
   const published = publishedAt(strategy, points);
   const shown = touched ?? period.to;
   const value = returnOver(points, period.from, shown);
+  const others = rivals.filter(({ name }) => chosen.includes(name));
+  const figureOf = (own: PortfolioPoint[]) =>
+    formatPercent(returnOver(own, period.from, shown));
+  // Names the ones on the chart that were published after the period began
+  const early = [{ name: strategy as LineName, points }, ...others].flatMap(
+    ({ name, points: own }) =>
+      isStrategy(name) && period.from + 1 < publishedAt(name, own)
+        ? [name]
+        : [],
+  );
   const pick = (next: string) => {
     setPicked(next);
     setTouched(null);
@@ -68,24 +72,27 @@ export function StrategyChart({
 
   return (
     <>
-      <div aria-live="polite" className="mt-6">
+      {/* The chart itself speaks while a day is being read */}
+      <div aria-live={touched === null ? 'polite' : 'off'} className="mt-6">
         <p
           className={cn(
-            'text-32 font-bold leading-[40px] tracking-tight',
+            'text-32 font-bold leading-[40px] tracking-tight tabular-nums',
             textTone(value),
           )}
         >
           {formatPercent(value)}
         </p>
-        <p className="text-16 text-sub">
+        <p className="text-16 text-sub tabular-nums">
           {touched !== null
-            ? formatDay(points[touched].date)
+            ? `${formatDay(points[period.from].date)} ~ ${formatDay(points[touched].date)}`
             : /^\d{4}$/.test(picked)
               ? `${picked}년`
               : picked === whole
                 ? `${formatDay(points[0].date)}부터`
                 : `${picked} 전보다`}
-          {touched === null && period.from + 1 < published && ' · 발표 전 포함'}
+          {touched === null &&
+            early.length > 0 &&
+            ` · ${early[0] === strategy ? '' : `${early[0]} `}발표 전 포함`}
         </p>
       </div>
       <Line
@@ -94,243 +101,46 @@ export function StrategyChart({
         published={published}
         touched={touched}
         onTouch={setTouched}
+        format={(i) => formatPercent(returnOver(points, period.from, i))}
+        spoken={others
+          .map(({ name, points: own }) => `${name} ${figureOf(own)}`)
+          .join(', ')}
+        others={others.map(({ name, points: own }) => ({
+          name,
+          points: own,
+          stroke: strokeOf(name, false),
+        }))}
       />
-      <ToggleGroup
-        aria-label="기간"
-        value={[picked]}
-        // Pressing the current choice would clear it: keep it instead
-        onValueChange={([next]) => next && pick(next)}
-        className="mt-2 flex"
-      >
-        {[...spans.map(({ label }) => label), whole]
-          .filter((label) => periods.has(label))
-          .map((label) => (
+      <PeriodPicker periods={periods} picked={picked} onPick={pick} />
+      {rivals.length > 0 && (
+        <ToggleGroup
+          multiple
+          aria-label="비교"
+          value={chosen}
+          onValueChange={setChosen}
+          className="mt-4 flex"
+        >
+          {rivals.map(({ name, points: own }) => (
             <Toggle
-              key={label}
-              value={label}
-              className="h-11 min-w-0 flex-1 rounded-button text-14 text-sub whitespace-nowrap data-pressed:bg-page data-pressed:font-bold data-pressed:text-ink"
+              key={name}
+              value={name}
+              className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center rounded-button text-14 leading-[20px] text-sub tabular-nums data-pressed:bg-page data-pressed:text-ink"
             >
-              {label}
+              <span className="grid h-3 place-items-center">
+                <LineSample name={name} strong={false} />
+              </span>
+              <span>{name}</span>
+              <span className={cn(!chosen.includes(name) && 'invisible')}>
+                {figureOf(own)}
+              </span>
             </Toggle>
           ))}
-      </ToggleGroup>
+        </ToggleGroup>
+      )}
       {years.length > 0 && (
         <Years years={years} picked={picked} onPick={pick} />
       )}
     </>
-  );
-}
-
-function Line({
-  points,
-  period,
-  published,
-  touched,
-  onTouch,
-}: {
-  points: PortfolioPoint[];
-  period: Period;
-  published: number;
-  touched: number | null;
-  onTouch: (index: number | null) => void;
-}) {
-  const { from, to } = period;
-  const { high, low, kept: thinned } = thin(points, period, 160);
-  // The day being read is on the line, even one the drawing would skip
-  const kept =
-    touched === null || thinned.includes(touched)
-      ? thinned
-      : [...thinned, touched].toSorted((a, b) => a - b);
-  const base = points[from].value;
-  const top = points[high].value;
-  const range = top - points[low].value || 1;
-  const x = (i: number) => ((i - from) / (to - from || 1)) * 100;
-  const y = (value: number) =>
-    inset + ((top - value) / range) * (chartHeight - inset * 2);
-  const path = (indexes: number[]) =>
-    indexes
-      .map(
-        (i, n) =>
-          `${n ? 'L' : 'M'}${x(i).toFixed(2)} ${y(points[i].value).toFixed(1)}`,
-      )
-      .join('');
-  const colorAt = (i: number) =>
-    returnOver(points, from, i) < 0
-      ? 'var(--color-down-mark)'
-      : 'var(--color-up-mark)';
-  const color = colorAt(to);
-  // Before the strategy was published the line is grey
-  const split = Math.min(Math.max(published, from), to);
-  const early = kept.filter((i) => i < split);
-  const real = kept.filter((i) => i > split);
-  const end = touched ?? to;
-
-  const nearest = ({ clientX, currentTarget }: PointerEvent<HTMLElement>) => {
-    const box = currentTarget.getBoundingClientRect();
-    const share = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
-    onTouch(from + Math.round(share * (to - from)));
-  };
-  const step = (event: KeyboardEvent) => {
-    const moves: Record<string, number> = {
-      ArrowLeft: end - 1,
-      ArrowDown: end - 1,
-      ArrowRight: end + 1,
-      ArrowUp: end + 1,
-      PageDown: end - 21,
-      PageUp: end + 21,
-      Home: from,
-      End: to,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    onTouch(Math.min(to, Math.max(from, next)));
-  };
-
-  return (
-    <div className="-mx-5 mt-2">
-      <p id="extremes" className="sr-only">
-        최고 {formatDay(points[high].date)}{' '}
-        {formatPercent(returnOver(points, from, high))}, 최저{' '}
-        {formatDay(points[low].date)}{' '}
-        {formatPercent(returnOver(points, from, low))}
-      </p>
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="날짜"
-        aria-valuemin={0}
-        aria-valuemax={to - from}
-        aria-valuenow={end - from}
-        aria-valuetext={`${formatDay(points[end].date)} ${formatPercent(returnOver(points, from, end))}${end < split ? ', 발표 전' : ''}`}
-        aria-describedby="extremes"
-        className="relative mr-3 cursor-crosshair touch-pan-y select-none focus-visible:outline-offset-[-2px]"
-        style={{ height: chartHeight }}
-        // A finger may be about to scroll the page: wait until it moves
-        onPointerDown={(event) =>
-          event.pointerType === 'mouse' && nearest(event)
-        }
-        onPointerMove={nearest}
-        onPointerLeave={() => onTouch(null)}
-        onPointerCancel={() => onTouch(null)}
-        onPointerUp={({ pointerType }) =>
-          pointerType !== 'mouse' && onTouch(null)
-        }
-        onKeyDown={step}
-        onBlur={() => onTouch(null)}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 100 ${chartHeight}`}
-          preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible"
-          fill="none"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <line
-            x1={0}
-            x2={100}
-            y1={y(base)}
-            y2={y(base)}
-            stroke="var(--color-axis)"
-            strokeWidth={1}
-            strokeDasharray="2 4"
-            vectorEffect="non-scaling-stroke"
-          />
-          {early.length > 0 && (
-            <path
-              d={path([...early, split])}
-              stroke="var(--color-early)"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-          {split < to && (
-            <path
-              d={path([split, ...real])}
-              stroke={color}
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </svg>
-        {split > from && !(high < split) && touched === null && (
-          <span
-            aria-hidden="true"
-            className="absolute px-2 text-14 leading-[20px] text-sub"
-            // Above the grey line, clear of the lowest label under it
-            style={{
-              left: `${Math.max(0, x(split) / 2 - 8)}%`,
-              top: Math.max(
-                0,
-                Math.min(...early.map((i) => y(points[i].value))) - 26,
-              ),
-            }}
-          >
-            발표 전
-          </span>
-        )}
-        {touched === null && (
-          <>
-            <Extreme
-              name="최고"
-              at={x(high)}
-              top={y(top) - 26}
-              value={returnOver(points, from, high)}
-            />
-            <Extreme
-              name="최저"
-              at={x(low)}
-              top={y(points[low].value) + 5}
-              value={returnOver(points, from, low)}
-            />
-          </>
-        )}
-        {touched !== null && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-0 w-px bg-early"
-            style={{ left: `${x(touched)}%` }}
-          />
-        )}
-        <span
-          aria-hidden="true"
-          className="absolute size-2.5 -translate-1/2 rounded-full border-2 border-panel"
-          style={{
-            left: `${x(end)}%`,
-            top: y(points[end].value),
-            boxSizing: 'content-box',
-            background: end < split ? 'var(--color-early)' : colorAt(end),
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// Named at the point itself, kept inside the screen near either edge
-function Extreme({
-  name,
-  at,
-  top,
-  value,
-}: {
-  name: string;
-  at: number;
-  top: number;
-  value: number;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'absolute px-2 text-14 leading-[20px] text-sub whitespace-nowrap',
-        at > 80 ? '-translate-x-full' : at > 20 && '-translate-x-1/2',
-      )}
-      style={{ left: `${at}%`, top }}
-    >
-      {name} {formatPercent(value)}
-    </span>
   );
 }
 
@@ -363,7 +173,7 @@ function Years({
         const height =
           result === 0
             ? 0
-            : Math.max(finished ? 2 : 4, Math.abs(result) * scale);
+            : Math.max(finished ? 2 : 6, Math.abs(result) * scale);
         const down = result < 0;
         return (
           <Toggle

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PortfolioPoint } from '@/lib/api';
 import {
   monthsBack,
+  onDays,
   publishedAt,
   returnOver,
   thin,
@@ -101,5 +102,17 @@ describe('thin', () => {
 describe('returnOver', () => {
   it('화면에 적는 자리까지만 센다', () => {
     expect(returnOver(points(['a', 3], ['b', 4]), 0, 1)).toBe(33.33);
+  });
+});
+
+describe('onDays', () => {
+  it('같은 날의 값만 순서대로 주고, 하루라도 없으면 비교하지 않는다', () => {
+    const own = ['2026-01-02', '2026-01-05', '2026-01-06'].map((date, i) => ({
+      date,
+      value: i,
+    }));
+
+    expect(onDays(own, own.slice(1))).toEqual(own.slice(1));
+    expect(onDays(own.slice(1), own)).toBeUndefined();
   });
 });
