@@ -1,25 +1,30 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
-
 export const metadata: Metadata = {
-  title: "Giant's Strategy",
-  description: 'VAA and DAA momentum strategies',
+  title: '거인의 전략',
+  description:
+    'VAA, DAA, HAA의 이번 달 배분과 모의 수익률, 종목별 일봉·주봉·월봉',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  colorScheme: 'light',
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ko" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="ko">
+      <head>
+        {/* Pretendard (SIL OFL 1.1), self-hosted as its author ships it:
+            unicode-range pieces that load only when a page uses them */}
+        <link
+          rel="stylesheet"
+          href="/fonts/pretendard/pretendardvariable-dynamic-subset.css"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
