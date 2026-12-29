@@ -1,10 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { css } from 'styled-system/css';
 import { ChartCard } from '@/components/chart/ChartCard';
 import { type ChartSpec, TimeChart } from '@/components/chart/TimeChart';
-import { segment, segmentButton } from '@/components/ui';
+import { ChoiceGroup } from '@/components/ChoiceGroup';
 import type { Portfolio } from '@/lib/api';
 import { colors } from '@/lib/colors';
 import { formatRatio, formatShortDate } from '@/lib/format';
@@ -68,29 +67,22 @@ export function PortfolioChart({ portfolio }: { portfolio: Portfolio }) {
   const label = `${strategy} 모의 포트폴리오 ${current.label} 가치`;
 
   return (
-    <div
-      className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}
-    >
-      <fieldset className={segment}>
-        <legend className={css({ srOnly: true })}>기간</legend>
-        {periods.map(({ key, label: text }) => {
+    <div className="flex flex-col gap-4">
+      <ChoiceGroup
+        variant="segment"
+        label="기간"
+        choices={periods.map(({ key, label: text }) => {
           const missing = !portfolio.trailing[key];
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={period === key}
-              aria-label={missing ? `${text} 데이터 부족` : `최근 ${text}`}
-              data-period={key}
-              disabled={missing}
-              className={segmentButton}
-              onClick={() => setPeriod(key)}
-            >
-              {text}
-            </button>
-          );
+          return {
+            value: key,
+            label: text,
+            name: missing ? `${text} 데이터 부족` : `최근 ${text}`,
+            disabled: missing,
+          };
         })}
-      </fieldset>
+        value={period}
+        onChange={setPeriod}
+      />
       <ChartCard
         title={`최근 ${current.label} 가치 (시작 = 100)`}
         note={

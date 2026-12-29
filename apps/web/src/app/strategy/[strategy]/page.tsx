@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { css } from 'styled-system/css';
 import { ChartCard } from '@/components/chart/ChartCard';
 import { type ChartSpec, TimeChart } from '@/components/chart/TimeChart';
 import { ZoomPan } from '@/components/chart/ZoomPan';
@@ -45,52 +44,20 @@ import {
 import { mostCommon } from '@/lib/latest';
 import { groupsText, signFill, uniqueTickers, weightFill } from '@/lib/tickers';
 
-const twoColumns = css({
-  display: 'grid',
-  gap: { base: '8', lg: '8' },
-  gridTemplateColumns: {
-    base: 'minmax(0, 1fr)',
-    lg: 'repeat(2, minmax(0, 1fr))',
-  },
-});
+const twoColumns = 'grid gap-8 lg:gap-8 grid-cols-1 lg:grid-cols-2';
 
 function Tabs({ current }: { current: Strategy }) {
   return (
     <nav
       aria-label="전략"
-      className={css({
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gap: '1',
-        padding: '1',
-        borderRadius: '14px',
-        bg: 'line',
-        marginInline: { base: '4', md: '0' },
-        marginTop: { base: '3', md: '0' },
-        maxWidth: '420px',
-      })}
+      className="grid grid-cols-3 gap-1 p-1 rounded-row bg-line mx-4 md:mx-0 mt-3 md:mt-0 max-w-105"
     >
       {strategies.map((strategy) => (
         <Link
           key={strategy}
           href={`/strategy/${strategy}`}
           aria-current={strategy === current ? 'page' : undefined}
-          className={css({
-            display: 'grid',
-            placeItems: 'center',
-            height: '40px',
-            borderRadius: '11px',
-            fontSize: '15px',
-            fontWeight: '600',
-            color: 'sub',
-            _hover: { color: 'ink' },
-            '&[aria-current=page]': {
-              bg: 'panel',
-              color: 'ink',
-              fontWeight: '700',
-              boxShadow: '0 1px 3px rgb(16 20 28 / 0.12)',
-            },
-          })}
+          className="grid place-items-center h-10 rounded-tab text-15 font-semibold text-sub hover:text-ink aria-[current=page]:bg-panel aria-[current=page]:text-ink aria-[current=page]:font-bold aria-[current=page]:shadow-thumb"
         >
           {strategy}
         </Link>
@@ -277,68 +244,29 @@ async function Content({ strategy }: { strategy: Strategy }) {
   return (
     <>
       <Panel label={`${strategy} 이번 달`}>
-        <div
-          className={css({
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '2',
-          })}
-        >
-          <h1
-            className={css({
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2',
-              fontSize: { base: '26px', md: '30px' },
-              fontWeight: '800',
-              letterSpacing: '-0.02em',
-            })}
-          >
+        <div className="flex flex-col gap-2">
+          <h1 className="flex items-center gap-2 text-26 md:text-30 font-extrabold tracking-tight">
             {strategy}
             <Tag strong>{modeLabel[allocation.mode]}</Tag>
           </h1>
-          <p className={css({ fontSize: '15px' })}>{ruleText[strategy]}</p>
+          <p className="text-15">{ruleText[strategy]}</p>
           <p className={caption}>
             {allocation.baseDate
               ? `${formatDate(allocation.baseDate, true)} 월말 종가로 고른 이번 달 배분`
               : '이번 달 배분'}
           </p>
-          <ul
-            className={css({
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '2',
-              marginTop: '1',
-            })}
-          >
+          <ul className="flex flex-wrap gap-2 mt-1">
             {allocation.holdings.map(({ name, ratio, description }) => (
               <li key={name}>
                 <Link
                   href={`/ticker/${name}`}
-                  className={css({
-                    display: 'inline-flex',
-                    alignItems: 'baseline',
-                    gap: '2',
-                    paddingInline: '3.5',
-                    paddingBlock: '2',
-                    borderRadius: 'row',
-                    bg: 'page',
-                    _hover: { bg: 'line' },
-                  })}
+                  className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-row bg-page hover:bg-line"
                 >
-                  <span
-                    className={css({ fontWeight: '700', fontSize: '16px' })}
-                  >
-                    {name}
-                  </span>
-                  <span
-                    className={css({ fontWeight: '700', fontSize: '16px' })}
-                  >
+                  <span className="font-bold text-16">{name}</span>
+                  <span className="font-bold text-16">
                     {formatRatio(ratio)}
                   </span>
-                  <span className={css({ fontSize: '13px', color: 'sub' })}>
-                    {description}
-                  </span>
+                  <span className="text-13 text-sub">{description}</span>
                 </Link>
               </li>
             ))}
@@ -438,13 +366,13 @@ async function Content({ strategy }: { strategy: Strategy }) {
             note="칸의 숫자 = 그 월말에 산 비중(%) · 빈 칸 = 보유 안 함"
             legend={
               <span className={legendRow}>
-                <Swatch fill="var(--colors-weight1)" text="25">
+                <Swatch fill="var(--color-weight1)" text="25">
                   34% 이하
                 </Swatch>
-                <Swatch fill="var(--colors-weight2)" ink="#fff" text="50">
+                <Swatch fill="var(--color-weight2)" ink="#fff" text="50">
                   67% 이하
                 </Swatch>
-                <Swatch fill="var(--colors-weight3)" ink="#fff" text="100">
+                <Swatch fill="var(--color-weight3)" ink="#fff" text="100">
                   그보다 큼
                 </Swatch>
               </span>
@@ -473,10 +401,10 @@ async function Content({ strategy }: { strategy: Strategy }) {
             note="칸의 숫자 = 그 월말 점수 · 휴대폰에서는 칸이 좁아 정수로 반올림(−0, +0은 0에 가까운 음수·양수)"
             legend={
               <span className={legendRow}>
-                <Swatch fill="var(--colors-cell-up)" text="12">
+                <Swatch fill="var(--color-cell-up)" text="12">
                   0보다 큼
                 </Swatch>
-                <Swatch fill="var(--colors-cell-down)" ink="#fff" text="−12">
+                <Swatch fill="var(--color-cell-down)" ink="#fff" text="−12">
                   0보다 작음
                 </Swatch>
               </span>

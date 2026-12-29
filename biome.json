@@ -13,7 +13,6 @@
       "**/*.jsx",
       "!**/dist",
       "!**/.next",
-      "!**/styled-system",
       "!**/database/contract",
       "!**/next-env.d.ts"
     ]

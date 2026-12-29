@@ -1,6 +1,7 @@
 # web
 
-Next.js 16 (App Router, React Compiler, Cache Components) with Panda CSS.
+Next.js 16 (App Router, React Compiler, Cache Components) with Tailwind CSS 4
+and Base UI.
 Two screens, light theme only, mobile first. The home screen (`/`) shows this
 month's VAA, DAA and HAA allocations with each strategy's simulated return over
 1 week, 1 month and 1, 3 and 5 years, and a watchlist of the 20 tickers with
@@ -28,5 +29,12 @@ bun run dev        # from the repo root: turbo runs this with the server
 bun run --filter web dev
 ```
 
-`panda codegen` writes `styled-system/` (gitignored) before `dev`, `build`
-and `typecheck`. Import styles from `styled-system/css`.
+Styling:
+
+- `src/app/globals.css` holds the theme. Tailwind's own colours, text sizes and
+  radii are cleared there, so use only the names it lists.
+- `cn()` in `src/lib/utils.ts` joins classes (clsx, tailwind-merge). A new scale
+  name in the theme goes there too. Variants use `cva`.
+- Interactive parts are Base UI (`@base-ui/react`), which has behaviour and no
+  looks: `Button`, `ChoiceGroup` (segments and chips) and `chart/Sheet` (the
+  enlarged chart). Use these before writing a raw `<button>` or `<dialog>`.

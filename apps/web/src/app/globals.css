@@ -1,1 +1,154 @@
-@layer reset, base, tokens, recipes, utilities;
+@import 'tailwindcss';
+
+/*
+ * A Korean brokerage-app look: white panels on a soft grey page, big bold
+ * figures, list rows. Light only (the owner reads it in the morning, and a
+ * light ground leaves the widest lightness range for the fills below).
+ *
+ * Up is red and down is blue (the Korean convention). Every red/blue pair used
+ * side by side differs by more than 0.20 OKLCH lightness, every number carries
+ * its + or − sign, an up candle is hollow and a down candle filled, and no
+ * state is told by hue alone.
+ *
+ * Tailwind's own colours, sizes and radii are cleared, so a class outside this
+ * list makes no CSS. src/lib/utils.ts names the same scales for cn().
+ * `static` keeps every variable in the output: chart cells read them inline.
+ */
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+
+  --default-font-family:
+    'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR',
+    sans-serif;
+
+  /* Grounds */
+  --color-page: oklch(0.965 0.004 260); /* #f2f3f6 */
+  --color-panel: #ffffff;
+  --color-panel-soft: oklch(0.975 0.003 260); /* hovered row */
+  --color-line: oklch(0.92 0.005 260); /* #e3e5e8 */
+  --color-axis: oklch(0.78 0.006 260);
+  --color-backdrop: rgb(16 20 28 / 0.5);
+  /* Ink */
+  --color-ink: oklch(0.24 0.02 260); /* #1a2029, 16.5:1 */
+  --color-sub: oklch(0.5 0.02 260); /* #5d646f, 6.0:1 */
+  /* Up / down text (4.5:1 or more on white; L 0.57 vs 0.36) */
+  --color-up-text: oklch(0.57 0.21 25); /* #d72630, 5.0:1 */
+  --color-down-text: oklch(0.36 0.16 262); /* #03328f, 11.3:1 */
+  /* Up / down marks: candles, bars (L 0.66 vs 0.44) */
+  --color-up-mark: oklch(0.66 0.2 25); /* #f4514f */
+  --color-down-mark: oklch(0.44 0.17 262); /* #1649ae */
+  /* Heat cells: above zero light red with ink, below zero blue with white
+     text (L 0.78 vs 0.50; white to cell-up 0.22) */
+  --color-cell-up: oklch(0.78 0.1 25); /* #f19e97 */
+  --color-cell-down: oklch(0.5 0.14 262); /* #345fb2 */
+  /* Weight held: one neutral, three steps 0.22 apart, empty is white */
+  --color-weight1: oklch(0.78 0.005 260); /* #b5b7bb */
+  --color-weight2: oklch(0.56 0.008 260); /* #727579 */
+  --color-weight3: oklch(0.33 0.012 260); /* #32363c */
+
+  /* Type sizes, named by their px */
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-20: 20px;
+  --text-21: 21px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-30: 30px;
+  --text-32: 32px;
+  --text-40: 40px;
+
+  --tracking-snug: -0.01em;
+  --tracking-tight: -0.02em;
+  --tracking-tighter: -0.03em;
+
+  --leading-number: 1.15;
+  --leading-tight: 1.2;
+  --leading-snug: 1.3;
+  --leading-relaxed: 1.55;
+
+  --radius-bar: 2px;
+  --radius-cell: 4px;
+  --radius-sm: 8px;
+  --radius-thumb: 9px;
+  --radius-button: 10px;
+  --radius-tab: 11px;
+  --radius-md: 12px;
+  --radius-row: 14px;
+  --radius-lg: 16px;
+  --radius-panel: 20px;
+  --radius-xl: 24px;
+
+  --shadow-thumb: 0 1px 3px rgb(16 20 28 / 0.12);
+  --shadow-tip: 0 4px 16px rgb(16 20 28 / 0.14);
+  --shadow-sheet: 0 24px 64px rgb(16 20 28 / 0.22);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    line-height: 1.5;
+    word-break: keep-all;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'tnum';
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  th,
+  td {
+    padding: 0;
+    font-weight: inherit;
+    text-align: inherit;
+  }
+
+  ::selection {
+    background: var(--color-cell-up);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  a,
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+}

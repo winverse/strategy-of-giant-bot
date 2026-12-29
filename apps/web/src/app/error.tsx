@@ -1,6 +1,6 @@
 'use client';
 
-import { css } from 'styled-system/css';
+import { Button } from '@/components/Button';
 import { ErrorNote } from '@/components/ErrorNote';
 
 // Last resort for an unexpected render error; API failures are handled in the page
@@ -11,32 +11,16 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main
-      className={css({
-        maxWidth: '640px',
-        marginInline: 'auto',
-        padding: '4',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '3',
-      })}
-    >
+    <main className="max-w-160 mx-auto p-4 flex flex-col gap-3">
       <ErrorNote message="화면을 그리는 중 문제가 생겼어요." />
-      <button
-        type="button"
+      <Button
+        variant="primary"
+        size="lg"
         onClick={reset}
-        className={css({
-          alignSelf: 'flex-start',
-          minHeight: '11',
-          paddingInline: '4',
-          borderRadius: 'md',
-          bg: 'ink',
-          color: 'panel',
-          fontWeight: 'bold',
-        })}
+        className="self-start font-bold"
       >
         다시 시도
-      </button>
+      </Button>
     </main>
   );
 }

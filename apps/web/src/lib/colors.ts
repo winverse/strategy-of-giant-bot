@@ -1,4 +1,4 @@
-// The panda tokens as hex, for the chart canvas (see panda.config.ts)
+// The theme colours as hex, for the chart canvas (see src/app/globals.css)
 export const colors = {
   ink: '#1a2029',
   sub: '#5d646f',

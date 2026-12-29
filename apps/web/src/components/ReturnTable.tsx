@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { css } from 'styled-system/css';
+import { cn } from '@/lib/utils';
 import { direction, formatPercent, formatSigned } from '@/lib/format';
 
 export type ReturnColumn = {
@@ -21,16 +21,15 @@ export type ReturnRow = {
   href?: string;
 };
 
-// Literal values so Panda can extract them
 const barColor = {
-  up: 'var(--colors-up-mark)',
-  down: 'var(--colors-down-mark)',
-  flat: 'var(--colors-line)',
+  up: 'var(--color-up-mark)',
+  down: 'var(--color-down-mark)',
+  flat: 'var(--color-line)',
 } as const;
 const textColor = {
-  up: 'var(--colors-up-text)',
-  down: 'var(--colors-down-text)',
-  flat: 'var(--colors-ink)',
+  up: 'var(--color-up-text)',
+  down: 'var(--color-down-text)',
+  flat: 'var(--color-ink)',
 } as const;
 
 // Rows of signed numbers with a thin bar under each, drawn from the cell's
@@ -57,47 +56,35 @@ export function ReturnTable({
 
   return (
     <table
-      className={css({
-        width: '100%',
-        borderCollapse: 'collapse',
-        tableLayout: 'fixed',
-        fontVariantNumeric: 'tabular-nums',
-        minWidth: large ? '760px' : undefined,
-      })}
+      className={cn(
+        'border-collapse table-fixed tabular-nums',
+        // A set width when large: the zoom frame sizes to its content, where a
+        // fixed table at 100% grows without limit and the fit shrinks it away
+        large ? 'w-225' : 'w-full',
+      )}
     >
-      <caption className={css({ srOnly: true })}>{caption}</caption>
+      <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
-          <th
-            scope="col"
-            className={css({
-              width: large ? '180px' : { base: '84px', md: '160px' },
-            })}
-          >
-            <span className={css({ srOnly: true })}>종목</span>
+          <th scope="col" className={cn(large ? 'w-45' : 'w-21 md:w-40')}>
+            <span className="sr-only">종목</span>
           </th>
           {columns.map((column) => (
             <th
               key={column.key}
               scope="col"
-              className={css({
-                textAlign: 'right',
-                fontSize: large ? '14px' : '12px',
-                fontWeight: '600',
-                color: 'sub',
-                paddingBottom: '2',
-                paddingLeft: '1',
-                lineHeight: '1.3',
-              })}
+              className={cn(
+                'text-right font-semibold text-sub pb-2 pl-1 leading-snug',
+                large ? 'text-14' : 'text-12',
+              )}
             >
               {column.label}
               {column.sub && (
                 <span
-                  className={css({
-                    display: 'block',
-                    fontWeight: '400',
-                    fontSize: large ? '12px' : '11px',
-                  })}
+                  className={cn(
+                    'block font-normal',
+                    large ? 'text-12' : 'text-11',
+                  )}
                 >
                   {column.sub}
                 </span>
@@ -108,35 +95,17 @@ export function ReturnTable({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr
-            key={row.name}
-            className={css({
-              borderTop: '1px solid',
-              borderColor: 'line',
-            })}
-          >
+          <tr key={row.name} className="border-t border-line">
             <th
               scope="row"
-              className={css({
-                textAlign: 'left',
-                paddingBlock: large ? '3' : '2.5',
-                paddingRight: '2',
-                verticalAlign: 'middle',
-              })}
+              className={cn(
+                'text-left pr-2 align-middle',
+                large ? 'py-3' : 'py-2.5',
+              )}
             >
-              <span
-                className={css({
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '1.5',
-                  flexWrap: 'wrap',
-                })}
-              >
+              <span className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className={css({
-                    fontWeight: '700',
-                    fontSize: large ? '16px' : '14px',
-                  })}
+                  className={cn('font-bold', large ? 'text-16' : 'text-14')}
                 >
                   {row.name}
                 </span>
@@ -144,15 +113,10 @@ export function ReturnTable({
               </span>
               {row.sub && (
                 <span
-                  className={css({
-                    display: large ? 'block' : { base: 'none', md: 'block' },
-                    color: 'sub',
-                    fontSize: large ? '13px' : '12px',
-                    fontWeight: '400',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  })}
+                  className={cn(
+                    'text-sub font-normal truncate',
+                    large ? 'block text-13' : 'hidden md:block text-12',
+                  )}
                 >
                   {row.sub}
                 </span>
@@ -166,21 +130,12 @@ export function ReturnTable({
                   ? 0
                   : Math.abs(value) / max[column.key];
               return (
-                <td
-                  key={column.key}
-                  className={css({
-                    textAlign: 'right',
-                    paddingLeft: '1',
-                    verticalAlign: 'middle',
-                  })}
-                >
+                <td key={column.key} className="text-right pl-1 align-middle">
                   <span
-                    className={css({
-                      display: 'block',
-                      fontWeight: '600',
-                      fontSize: large ? '16px' : { base: '13px', md: '14px' },
-                      whiteSpace: 'nowrap',
-                    })}
+                    className={cn(
+                      'block font-semibold whitespace-nowrap',
+                      large ? 'text-16' : 'text-13 md:text-14',
+                    )}
                     style={{ color: textColor[dir] }}
                   >
                     {value === null || value === undefined
@@ -191,33 +146,11 @@ export function ReturnTable({
                   </span>
                   <span
                     aria-hidden="true"
-                    className={css({
-                      position: 'relative',
-                      display: 'block',
-                      height: '4px',
-                      marginTop: '1',
-                      marginLeft: 'auto',
-                      width: '100%',
-                      maxWidth: '96px',
-                    })}
+                    className="relative block h-1 mt-1 ml-auto w-full max-w-24"
                   >
+                    <span className="absolute -top-0.5 -bottom-0.5 left-1/2 w-px bg-axis" />
                     <span
-                      className={css({
-                        position: 'absolute',
-                        top: '-2px',
-                        bottom: '-2px',
-                        left: '50%',
-                        width: '1px',
-                        bg: 'axis',
-                      })}
-                    />
-                    <span
-                      className={css({
-                        position: 'absolute',
-                        top: '0',
-                        bottom: '0',
-                        borderRadius: '2px',
-                      })}
+                      className="absolute top-0 bottom-0 rounded-bar"
                       style={
                         dir === 'down'
                           ? {
@@ -234,14 +167,7 @@ export function ReturnTable({
                     />
                   </span>
                   {row.notes?.[column.key] && (
-                    <span
-                      className={css({
-                        display: 'block',
-                        fontSize: '11px',
-                        color: 'sub',
-                        lineHeight: '1.3',
-                      })}
-                    >
+                    <span className="block text-11 text-sub leading-snug">
                       {row.notes[column.key]}
                     </span>
                   )}

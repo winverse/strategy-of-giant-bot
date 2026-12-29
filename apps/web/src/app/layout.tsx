@@ -25,7 +25,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           href="/fonts/pretendard/pretendardvariable-dynamic-subset.css"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* Its own stacking context: the charts' canvases and the sticky bar
+            have a z-index and would otherwise sit above Base UI's portals */}
+        <div className="isolate">{children}</div>
+      </body>
     </html>
   );
 }

@@ -8,7 +8,7 @@ import type {
   Time,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { css } from 'styled-system/css';
+import { cn } from '@/lib/utils';
 import { colors } from '@/lib/colors';
 import {
   formatPercent,
@@ -481,7 +481,7 @@ export function TimeChart({
   );
 
   return (
-    <div className={css({ position: 'relative', minWidth: '0' })} style={style}>
+    <div className="relative min-w-0" style={style}>
       <div
         ref={box}
         role="img"
@@ -489,12 +489,8 @@ export function TimeChart({
         data-chart={mode}
         className={
           mode === 'inline'
-            ? css({
-                width: '100%',
-                height: 'var(--h-base)',
-                lg: { height: 'var(--h-lg)' },
-              })
-            : css({ width: '100%', height: '100%', touchAction: 'none' })
+            ? 'w-full h-[var(--h-base)] lg:h-[var(--h-lg)]'
+            : 'w-full h-full touch-none'
         }
         style={
           height
@@ -508,22 +504,7 @@ export function TimeChart({
       {tip && (
         <div
           role="status"
-          className={css({
-            position: 'absolute',
-            top: '2',
-            zIndex: '3',
-            pointerEvents: 'none',
-            bg: 'panel',
-            borderRadius: '12px',
-            boxShadow: '0 4px 16px rgb(16 20 28 / 0.14)',
-            border: '1px solid',
-            borderColor: 'line',
-            paddingInline: '3',
-            paddingBlock: '2',
-            fontSize: '13px',
-            minWidth: '150px',
-            maxWidth: '240px',
-          })}
+          className="absolute top-2 z-3 pointer-events-none bg-panel rounded-md shadow-tip border border-line px-3 py-2 text-13 min-w-37.5 max-w-60"
           style={
             tip.x > (box.current?.clientWidth ?? 0) / 2
               ? { left: Math.max(8, tip.x - 250) }
@@ -535,31 +516,20 @@ export function TimeChart({
                 }
           }
         >
-          <p className={css({ fontWeight: '700', marginBottom: '1' })}>
-            {tip.title}
-          </p>
-          <dl
-            className={css({
-              display: 'grid',
-              gridTemplateColumns: 'auto 1fr',
-              columnGap: '3',
-              rowGap: '0.5',
-            })}
-          >
+          <p className="font-bold mb-1">{tip.title}</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
             {tip.rows.map((row) => (
-              <div key={row.label} className={css({ display: 'contents' })}>
-                <dt className={css({ color: 'sub' })}>{row.label}</dt>
+              <div key={row.label} className="contents">
+                <dt className="text-sub">{row.label}</dt>
                 <dd
-                  className={css({
-                    textAlign: 'right',
-                    fontWeight: '600',
-                    color:
-                      row.tone === 'up'
-                        ? 'upText'
-                        : row.tone === 'down'
-                          ? 'downText'
-                          : 'ink',
-                  })}
+                  className={cn(
+                    'text-right font-semibold',
+                    row.tone === 'up'
+                      ? 'text-up-text'
+                      : row.tone === 'down'
+                        ? 'text-down-text'
+                        : 'text-ink',
+                  )}
                 >
                   {row.value}
                 </dd>
@@ -567,16 +537,7 @@ export function TimeChart({
             ))}
           </dl>
           {tip.note && (
-            <p
-              className={css({
-                marginTop: '1.5',
-                paddingTop: '1.5',
-                borderTop: '1px solid',
-                borderColor: 'line',
-                color: 'ink',
-                whiteSpace: 'pre-line',
-              })}
-            >
+            <p className="mt-1.5 pt-1.5 border-t border-line text-ink whitespace-pre-line">
               {tip.note}
             </p>
           )}

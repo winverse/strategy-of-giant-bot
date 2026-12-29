@@ -1,7 +1,6 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
-import { css } from 'styled-system/css';
 import { useRegisterControls } from './controls';
 
 type View = { scale: number; x: number; y: number };
@@ -183,26 +182,12 @@ export function ZoomPan({
     <div
       ref={frame}
       data-zoompan=""
-      className={css({
-        position: 'absolute',
-        inset: '0',
-        overflow: 'hidden',
-        touchAction: 'none',
-        cursor: 'grab',
-        userSelect: 'none',
-        borderRadius: '16px',
-        bg: 'panel',
-      })}
+      className="absolute inset-0 overflow-hidden touch-none cursor-grab select-none rounded-lg bg-panel"
     >
       <div
         ref={content}
         style={{ minWidth }}
-        className={css({
-          width: 'max-content',
-          transformOrigin: '0 0',
-          padding: '2',
-          willChange: 'transform',
-        })}
+        className="w-max origin-top-left p-2 will-change-transform"
       >
         {children}
       </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { css } from 'styled-system/css';
+import { ChoiceGroup } from '@/components/ChoiceGroup';
 import { Icon } from '@/components/Icon';
 import { Signed, Tag } from '@/components/ui';
 import type { Strategy } from '@/lib/api';
@@ -21,27 +21,13 @@ export type TickerRow = {
 
 type Filter = 'all' | 'held' | Strategy;
 
-const filters: { key: Filter; label: string }[] = [
-  { key: 'all', label: '전체' },
-  { key: 'held', label: '이번 달 보유' },
-  { key: 'VAA', label: 'VAA' },
-  { key: 'DAA', label: 'DAA' },
-  { key: 'HAA', label: 'HAA' },
+const filters: { value: Filter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'held', label: '이번 달 보유' },
+  { value: 'VAA', label: 'VAA' },
+  { value: 'DAA', label: 'DAA' },
+  { value: 'HAA', label: 'HAA' },
 ];
-
-const chip = css({
-  height: '36px',
-  paddingInline: '3.5',
-  borderRadius: '18px',
-  fontSize: '14px',
-  fontWeight: '600',
-  whiteSpace: 'nowrap',
-  bg: 'page',
-  color: 'sub',
-  transition: 'background 120ms ease-out, color 120ms ease-out',
-  _hover: { color: 'ink' },
-  '&[aria-pressed=true]': { bg: 'ink', color: 'panel' },
-});
 
 // The watchlist: every ticker the strategies use, with its last price and
 // the day's change (raw prices, as traded)
@@ -62,83 +48,32 @@ export function TickerList({
   );
 
   return (
-    <div
-      className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}
-    >
-      <fieldset
-        className={css({
-          display: 'flex',
-          gap: '1.5',
-          overflowX: 'auto',
-          marginInline: '-1',
-          paddingInline: '1',
-          paddingBlock: '0.5',
-          scrollbarWidth: 'none',
-        })}
-      >
-        <legend className={css({ srOnly: true })}>종목 거르기</legend>
-        {filters.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            className={chip}
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </fieldset>
+    <div className="flex flex-col gap-3">
+      <ChoiceGroup
+        variant="chip"
+        label="종목 거르기"
+        choices={filters}
+        value={filter}
+        onChange={setFilter}
+        className="-mx-1 scrollbar-none overflow-x-auto px-1 py-0.5"
+      />
       {date && (
-        <p className={css({ fontSize: '13px', color: 'sub' })}>
+        <p className="text-13 text-sub">
           {formatDate(date)} 종가 · 전날 종가 대비 · 배당을 빼지 않은 실제 가격
         </p>
       )}
-      <ul className={css({ display: 'flex', flexDirection: 'column' })}>
+      <ul className="flex flex-col">
         {shown.map((row) => {
           const held = Object.entries(row.held);
           return (
             <li key={row.name}>
               <Link
                 href={`/ticker/${row.name}`}
-                className={css({
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '3',
-                  minHeight: '68px',
-                  paddingBlock: '2.5',
-                  paddingInline: '3',
-                  marginInline: '-3',
-                  borderRadius: 'row',
-                  transition: 'background 120ms ease-out',
-                  _hover: { bg: 'panelSoft' },
-                  _active: { bg: 'page' },
-                })}
+                className="flex items-center gap-3 min-h-17 py-2.5 px-3 -mx-3 rounded-row transition-colors duration-120 ease-out hover:bg-panel-soft active:bg-page"
               >
-                <span
-                  className={css({
-                    flex: '1',
-                    minWidth: '0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.5',
-                  })}
-                >
-                  <span
-                    className={css({
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1.5',
-                      flexWrap: 'wrap',
-                    })}
-                  >
-                    <span
-                      className={css({
-                        fontSize: '16px',
-                        fontWeight: '700',
-                        letterSpacing: '-0.01em',
-                      })}
-                    >
+                <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-16 font-bold tracking-snug">
                       {row.name}
                     </span>
                     {held.map(([strategy, ratio]) => (
@@ -147,52 +82,24 @@ export function TickerList({
                       </Tag>
                     ))}
                   </span>
-                  <span
-                    className={css({
-                      fontSize: '13px',
-                      color: 'sub',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    })}
-                  >
+                  <span className="text-13 text-sub truncate">
                     {row.description}
                   </span>
                 </span>
-                <span
-                  className={css({
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-end',
-                    gap: '0.5',
-                    flexShrink: '0',
-                  })}
-                >
-                  <span
-                    className={css({ fontSize: '16px', fontWeight: '700' })}
-                  >
+                <span className="flex flex-col items-end gap-0.5 shrink-0">
+                  <span className="text-16 font-bold">
                     {formatPrice(row.close)}
                   </span>
-                  <span
-                    className={css({ fontSize: '14px', fontWeight: '600' })}
-                  >
+                  <span className="text-14 font-semibold">
                     <Signed value={row.change} />
                     {date && row.date !== date && (
-                      <span
-                        className={css({
-                          display: 'block',
-                          fontSize: '11px',
-                          fontWeight: '400',
-                          color: 'sub',
-                          textAlign: 'right',
-                        })}
-                      >
+                      <span className="block text-11 font-normal text-sub text-right">
                         {formatDate(row.date)} 종가
                       </span>
                     )}
                   </span>
                 </span>
-                <span className={css({ color: 'axis', flexShrink: '0' })}>
+                <span className="text-axis shrink-0">
                   <Icon name="next" size={18} />
                 </span>
               </Link>

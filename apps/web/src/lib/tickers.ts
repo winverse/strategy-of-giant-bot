@@ -30,15 +30,15 @@ export const groupsText = (groups: string[]) =>
 // white text; the printed number keeps its sign
 export const signFill = (value: number) =>
   value > 0
-    ? { fill: 'var(--colors-cell-up)', ink: 'var(--colors-ink)' }
+    ? { fill: 'var(--color-cell-up)', ink: 'var(--color-ink)' }
     : value < 0
-      ? { fill: 'var(--colors-cell-down)', ink: 'var(--colors-panel)' }
-      : { fill: 'var(--colors-panel)', ink: 'var(--colors-ink)' };
+      ? { fill: 'var(--color-cell-down)', ink: 'var(--color-panel)' }
+      : { fill: 'var(--color-panel)', ink: 'var(--color-ink)' };
 
 // Weight held in three steps (34% or less, 67% or less, more)
 export const weightFill = (ratio: number) =>
   ratio <= 34
-    ? { fill: 'var(--colors-weight1)', ink: 'var(--colors-ink)' }
+    ? { fill: 'var(--color-weight1)', ink: 'var(--color-ink)' }
     : ratio <= 67
-      ? { fill: 'var(--colors-weight2)', ink: 'var(--colors-panel)' }
-      : { fill: 'var(--colors-weight3)', ink: 'var(--colors-panel)' };
+      ? { fill: 'var(--color-weight2)', ink: 'var(--color-panel)' }
+      : { fill: 'var(--color-weight3)', ink: 'var(--color-panel)' };

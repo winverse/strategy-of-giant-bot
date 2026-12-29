@@ -47,7 +47,7 @@ This project uses month-end, dividend-adjusted closing prices, and rebalances at
 
 ## Frontend
  - Next.js 16 (App Router, React Compiler, Cache Components)
- - Panda CSS
+ - Tailwind CSS 4, Base UI
 
 ## Backend
  - NestJS 12 on Fastify 5

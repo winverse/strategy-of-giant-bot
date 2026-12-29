@@ -1,4 +1,4 @@
-import { css } from 'styled-system/css';
+import { cn } from '@/lib/utils';
 import { Signed } from '@/components/ui';
 import type { Portfolio } from '@/lib/api';
 import { formatShortDate } from '@/lib/format';
@@ -23,54 +23,27 @@ export function StrategyReturns({
 }) {
   return (
     <dl
-      className={css({
-        display: 'grid',
-        // Three then two on a phone, one row of five from tablet up; the home
-        // screen's narrow left column on a desktop goes back to three then two
-        // so the numbers stay large
-        gridTemplateColumns:
-          size === 'page'
-            ? {
-                base: 'repeat(3, minmax(0, 1fr))',
-                md: 'repeat(5, minmax(0, 1fr))',
-              }
-            : {
-                base: 'repeat(3, minmax(0, 1fr))',
-                md: 'repeat(5, minmax(0, 1fr))',
-                lg: 'repeat(3, minmax(0, 1fr))',
-              },
-        rowGap: '3',
-        columnGap: '2',
-      })}
+      className={cn(
+        'grid gap-y-3 gap-x-2',
+        size === 'page'
+          ? 'grid-cols-3 md:grid-cols-5'
+          : 'grid-cols-3 md:grid-cols-5 lg:grid-cols-3',
+      )}
     >
       {windows.map(({ key, label }) => {
         const window = portfolio.trailing[key];
         return (
-          <div
-            key={key}
-            className={css({
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5',
-              minWidth: '0',
-            })}
-          >
-            <dt className={css({ fontSize: '13px', color: 'sub' })}>{label}</dt>
+          <div key={key} className="flex flex-col gap-0.5 min-w-0">
+            <dt className="text-13 text-sub">{label}</dt>
             <dd>
               <Signed
                 value={window?.rateOfReturn}
-                className={css({
-                  display: 'block',
-                  fontWeight: '700',
-                  letterSpacing: '-0.03em',
-                  lineHeight: '1.2',
-                  fontSize:
-                    size === 'page'
-                      ? { base: '24px', md: '32px' }
-                      : { base: '21px', md: '24px' },
-                })}
+                className={cn(
+                  'block font-bold tracking-tighter leading-tight',
+                  size === 'page' ? 'text-24 md:text-32' : 'text-21 md:text-24',
+                )}
               />
-              <span className={css({ fontSize: '12px', color: 'sub' })}>
+              <span className="text-12 text-sub">
                 {window ? `${formatShortDate(window.from)}부터` : '데이터 부족'}
               </span>
             </dd>

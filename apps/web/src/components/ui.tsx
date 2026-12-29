@@ -1,77 +1,20 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { css, cx } from 'styled-system/css';
+import { cn } from '@/lib/utils';
 import { Icon } from '@/components/Icon';
 import { direction, formatPercent, formatSigned } from '@/lib/format';
 
-export const page = css({
-  maxWidth: '1180px',
-  marginInline: 'auto',
-  paddingInline: { base: '0', md: '6' },
-  paddingBottom: '12',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: { base: '3', md: '5' },
-  '& > *': { minWidth: '0' },
-});
+export const page =
+  'max-w-295 mx-auto px-0 md:px-6 pb-12 flex flex-col gap-3 md:gap-5 *:min-w-0';
 
 // A white block on the grey page: full width with 16px insides on a phone,
 // a rounded panel from tablet up
-export const panel = css({
-  bg: 'panel',
-  paddingInline: { base: '4', md: '7' },
-  paddingBlock: { base: '5', md: '7' },
-  borderRadius: { base: '0', md: 'panel' },
-  display: 'flex',
-  flexDirection: 'column',
-  gap: { base: '5', md: '6' },
-  minWidth: '0',
-});
+export const panel =
+  'bg-panel px-4 md:px-7 py-5 md:py-7 rounded-none md:rounded-panel flex flex-col gap-5 md:gap-6 min-w-0';
 
-export const sectionTitle = css({
-  fontSize: { base: '20px', md: '22px' },
-  fontWeight: '700',
-  letterSpacing: '-0.02em',
-});
+export const sectionTitle = 'text-20 md:text-22 font-bold tracking-tight';
 
-// A segmented switch (일·주·월, 1년·3년·5년): buttons with aria-pressed
-export const segment = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(3, 1fr)',
-  gap: '1',
-  padding: '1',
-  borderRadius: '12px',
-  bg: 'page',
-  width: { base: '100%', md: '240px' },
-  minWidth: '0',
-});
-
-export const segmentButton = css({
-  height: '36px',
-  borderRadius: '9px',
-  fontSize: '15px',
-  fontWeight: '600',
-  color: 'sub',
-  transition: 'background 120ms ease-out, color 120ms ease-out',
-  _hover: { color: 'ink' },
-  _disabled: {
-    color: 'axis',
-    cursor: 'not-allowed',
-    _hover: { color: 'axis' },
-  },
-  '&[aria-pressed=true]': {
-    bg: 'panel',
-    color: 'ink',
-    fontWeight: '700',
-    boxShadow: '0 1px 3px rgb(16 20 28 / 0.12)',
-  },
-});
-
-export const caption = css({
-  fontSize: '13px',
-  color: 'sub',
-  lineHeight: '1.55',
-});
+export const caption = 'text-13 text-sub leading-relaxed';
 
 export function Panel({
   title,
@@ -89,9 +32,7 @@ export function Panel({
       {title && (
         <div>
           <h2 className={sectionTitle}>{title}</h2>
-          {note && (
-            <p className={cx(caption, css({ marginTop: '1' }))}>{note}</p>
-          )}
+          {note && <p className={cn(caption, 'mt-1')}>{note}</p>}
         </div>
       )}
       {children}
@@ -100,9 +41,9 @@ export function Panel({
 }
 
 const tone = {
-  up: css({ color: 'upText' }),
-  down: css({ color: 'downText' }),
-  flat: css({ color: 'ink' }),
+  up: 'text-up-text',
+  down: 'text-down-text',
+  flat: 'text-ink',
 };
 
 // A signed figure in the up or down colour; the + or − sign always shows
@@ -118,10 +59,10 @@ export function Signed({
   className?: string;
 }) {
   if (value === null || value === undefined) {
-    return <span className={cx(css({ color: 'sub' }), className)}>—</span>;
+    return <span className={cn('text-sub', className)}>—</span>;
   }
   return (
-    <span className={cx(tone[direction(value)], className)}>
+    <span className={cn(tone[direction(value)], className)}>
       {percent ? formatPercent(value, digits) : formatSigned(value, digits)}
     </span>
   );
@@ -136,18 +77,10 @@ export function Tag({
 }) {
   return (
     <span
-      className={css({
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: '24px',
-        paddingInline: '2',
-        borderRadius: '8px',
-        fontSize: '12px',
-        fontWeight: '600',
-        whiteSpace: 'nowrap',
-        bg: strong ? 'ink' : 'page',
-        color: strong ? 'panel' : 'sub',
-      })}
+      className={cn(
+        'inline-flex items-center h-6 px-2 rounded-sm text-12 font-semibold whitespace-nowrap',
+        strong ? 'bg-ink text-panel' : 'bg-page text-sub',
+      )}
     >
       {children}
     </span>
@@ -165,91 +98,32 @@ export function AppBar({
   aside?: ReactNode;
 }) {
   return (
-    <header
-      className={css({
-        position: 'sticky',
-        top: '0',
-        zIndex: '10',
-        bg: 'rgb(255 255 255 / 0.94)',
-        borderBottom: '1px solid',
-        borderColor: 'line',
-        md: { bg: 'rgb(242 243 246 / 0.94)', borderBottom: 'none' },
-      })}
-    >
-      <div
-        className={css({
-          maxWidth: '1180px',
-          marginInline: 'auto',
-          height: '56px',
-          paddingInline: { base: '4', md: '6' },
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2',
-        })}
-      >
+    <header className="sticky top-0 z-10 bg-[rgb(255_255_255_/_0.94)] border-b border-line md:bg-[rgb(242_243_246_/_0.94)] md:border-b-0">
+      <div className="max-w-295 mx-auto h-14 px-4 md:px-6 flex items-center gap-2">
         {back && (
           <Link
             href={back}
             aria-label="뒤로"
-            className={css({
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '40px',
-              height: '40px',
-              marginLeft: '-2',
-              borderRadius: '12px',
-              color: 'ink',
-              _hover: { bg: 'line' },
-            })}
+            className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-md text-ink hover:bg-line"
           >
             <Icon name="back" size={22} />
           </Link>
         )}
-        <span
-          className={css({
-            fontSize: '18px',
-            fontWeight: '700',
-            letterSpacing: '-0.02em',
-            flex: '1',
-            minWidth: '0',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          })}
-        >
+        <span className="text-18 font-bold tracking-tight flex-1 min-w-0 truncate">
           {title}
         </span>
-        {aside && (
-          <span className={css({ fontSize: '13px', color: 'sub' })}>
-            {aside}
-          </span>
-        )}
+        {aside && <span className="text-13 text-sub">{aside}</span>}
       </div>
     </header>
   );
 }
 
-const footLink = css({
-  color: 'ink',
-  textDecoration: 'underline',
-  textUnderlineOffset: '3px',
-});
+const footLink = 'text-ink underline underline-offset-3';
 
 // Data credit and the chart library's attribution (Apache-2.0 NOTICE)
 export function Footer() {
   return (
-    <footer
-      className={css({
-        paddingInline: { base: '4', md: '1' },
-        paddingTop: '2',
-        fontSize: '12px',
-        color: 'sub',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1',
-      })}
-    >
+    <footer className="px-4 md:px-1 pt-2 text-12 text-sub flex flex-col gap-1">
       <p>
         가격 데이터{' '}
         <a

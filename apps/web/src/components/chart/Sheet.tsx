@@ -1,57 +1,11 @@
 'use client';
 
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import { css } from 'styled-system/css';
+import { Dialog } from '@base-ui/react/dialog';
+import { Toolbar } from '@base-ui/react/toolbar';
+import { type ReactNode, type RefObject, useCallback, useState } from 'react';
+import { buttonVariants } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
 import { ControlsContext, type ViewControls } from './controls';
-
-const dialog = css({
-  // Phone: the whole screen. Desktop: a large centred panel.
-  width: '100vw',
-  maxWidth: '100vw',
-  height: '100dvh',
-  maxHeight: '100dvh',
-  margin: '0',
-  padding: '0',
-  border: 'none',
-  bg: 'panel',
-  color: 'ink',
-  overflow: 'hidden',
-  md: {
-    width: 'min(1240px, calc(100vw - 48px))',
-    height: 'min(860px, calc(100dvh - 48px))',
-    margin: 'auto',
-    borderRadius: '24px',
-    boxShadow: '0 24px 64px rgb(16 20 28 / 0.22)',
-  },
-  '&::backdrop': { bg: 'rgb(16 20 28 / 0.5)' },
-  '&[open]': { display: 'flex', flexDirection: 'column' },
-});
-
-const toolButton = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '1',
-  minWidth: '44px',
-  height: '44px',
-  paddingInline: '2.5',
-  borderRadius: '12px',
-  bg: 'page',
-  color: 'ink',
-  fontSize: '14px',
-  fontWeight: '600',
-  transition: 'background 120ms ease-out',
-  _hover: { bg: 'line' },
-  _disabled: { opacity: '0.4', cursor: 'default' },
-});
 
 function Tool({
   icon,
@@ -67,9 +21,8 @@ function Tool({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className={toolButton}
+    <Toolbar.Button
+      className={buttonVariants()}
       onClick={onClick}
       aria-label={text ? undefined : label}
       title={label}
@@ -77,12 +30,13 @@ function Tool({
     >
       <Icon name={icon} />
       {text && <span>{text}</span>}
-    </button>
+    </Toolbar.Button>
   );
 }
 
-// The enlarged view of one chart. Esc or the close button closes it and focus
-// goes back to the control that opened it. The chart inside registers its
+// The enlarged view of one chart: the whole screen on a phone, a large centred
+// panel from tablet up. Esc, the close button or a press outside closes it and
+// focus goes back to the control that opened it. The chart inside registers its
 // zoom and reset (wheel or pinch zooms, dragging pans).
 export function Sheet({
   open,
@@ -99,69 +53,31 @@ export function Sheet({
   returnFocus: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [controls, setControls] = useState<ViewControls | null>(null);
   const register = useCallback(
     (next: ViewControls | null) => setControls(() => next),
     [],
   );
 
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      document.documentElement.style.overflow = 'hidden';
-    }
-    if (!open && element.open) element.close();
-  }, [open]);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const onDialogClose = () => {
-      document.documentElement.style.overflow = '';
-      onClose();
-      returnFocus.current?.focus();
-    };
-    element.addEventListener('close', onDialogClose);
-    return () => element.removeEventListener('close', onDialogClose);
-  }, [onClose, returnFocus]);
-
   return (
-    <dialog ref={ref} className={dialog} aria-label={`${title} 크게 보기`}>
-      {open && (
-        <>
-          <header
-            className={css({
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2',
-              paddingInline: { base: '4', md: '6' },
-              paddingTop: { base: '3', md: '5' },
-              paddingBottom: '3',
-              flexWrap: 'wrap',
-            })}
-          >
-            <div className={css({ flex: '1', minWidth: '0' })}>
-              <h2
-                className={css({
-                  fontSize: { base: '17px', md: '20px' },
-                  fontWeight: '700',
-                  letterSpacing: '-0.02em',
-                })}
-              >
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 bg-backdrop transition-opacity duration-120 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        {/* Fades only: a scale or slide would change the size the chart measures */}
+        <Dialog.Popup
+          finalFocus={returnFocus}
+          className="fixed inset-0 m-auto flex h-dvh w-screen flex-col overflow-hidden bg-panel text-ink transition-opacity duration-120 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 md:h-[min(860px,calc(100dvh-48px))] md:w-[min(1240px,calc(100vw-48px))] md:rounded-xl md:shadow-sheet"
+        >
+          <header className="flex flex-wrap items-center gap-2 px-4 pt-3 pb-3 md:px-6 md:pt-5">
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-17 font-bold tracking-tight md:text-20">
                 {title}
-              </h2>
-              <p className={css({ fontSize: '13px', color: 'sub' })}>
+              </Dialog.Title>
+              <Dialog.Description className="text-13 text-sub">
                 {hint ?? '휠이나 두 손가락으로 확대·축소, 끌어서 옮겨 보세요'}
-              </p>
+              </Dialog.Description>
             </div>
-            <div
-              className={css({ display: 'flex', gap: '1.5' })}
-              role="toolbar"
-              aria-label="차트 보기 조절"
-            >
+            <Toolbar.Root aria-label="차트 보기 조절" className="flex gap-1.5">
               <Tool
                 icon="minus"
                 label="축소"
@@ -181,28 +97,16 @@ export function Sheet({
                 onClick={() => controls?.reset()}
                 disabled={!controls}
               />
-              <Tool
-                icon="close"
-                label="닫기"
-                onClick={() => ref.current?.close()}
-              />
-            </div>
+              <Tool icon="close" label="닫기" onClick={onClose} />
+            </Toolbar.Root>
           </header>
           <ControlsContext.Provider value={register}>
-            <div
-              className={css({
-                flex: '1',
-                minHeight: '0',
-                position: 'relative',
-                paddingInline: { base: '2', md: '5' },
-                paddingBottom: { base: '3', md: '5' },
-              })}
-            >
+            <div className="relative min-h-0 flex-1 px-2 pb-3 md:px-5 md:pb-5">
               {children}
             </div>
           </ControlsContext.Provider>
-        </>
-      )}
-    </dialog>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { css, cx } from 'styled-system/css';
+import { cn } from '@/lib/utils';
 
 export type GridCell = {
   // Printed in the cell; null leaves it empty (white)
@@ -25,7 +25,7 @@ export type GridRow = {
 const PHONE_MONTHS = 8;
 
 // Hidden on a phone (the older months), shown from lg up
-const phoneHidden = css({ display: { base: 'none', lg: 'table-cell' } });
+const phoneHidden = 'hidden lg:table-cell';
 
 const header = (dates: string[], index: number, first: number) => {
   const [y, m] = dates[index].split('-');
@@ -53,27 +53,18 @@ export function MonthGrid({
 
   return (
     <table
-      className={css({
-        width: large ? 'auto' : '100%',
-        tableLayout: 'fixed',
-        borderCollapse: 'separate',
-        borderSpacing: '2px',
-        fontVariantNumeric: 'tabular-nums',
-        fontSize: large ? '14px' : { base: '11px', lg: '12px' },
-      })}
+      className={cn(
+        'table-fixed border-separate border-spacing-0.5 tabular-nums',
+        large ? 'w-auto text-14' : 'w-full text-11 lg:text-12',
+      )}
     >
-      <caption className={css({ srOnly: true })}>
+      <caption className="sr-only">
         종목별 월말 기록, {dates[0]}부터 {dates.at(-1)}까지
       </caption>
       <thead>
         <tr>
-          <th
-            scope="col"
-            className={css({
-              width: large ? '168px' : { base: '50px', lg: '120px' },
-            })}
-          >
-            <span className={css({ srOnly: true })}>종목</span>
+          <th scope="col" className={cn(large ? 'w-42' : 'w-12.5 lg:w-30')}>
+            <span className="sr-only">종목</span>
           </th>
           {dates.map((date, index) => {
             const { year, month } = header(dates, index, firstOnPhone);
@@ -81,37 +72,23 @@ export function MonthGrid({
               <th
                 key={date}
                 scope="col"
-                className={cx(
-                  css({
-                    width: large ? '46px' : undefined,
-                    color: 'sub',
-                    fontWeight: '500',
-                    fontSize: large ? '13px' : '11px',
-                    lineHeight: '1.2',
-                    textAlign: 'center',
-                    verticalAlign: 'bottom',
-                    whiteSpace: 'nowrap',
-                    paddingBottom: '1',
-                  }),
+                className={cn(
+                  'text-sub font-medium leading-tight text-center align-bottom whitespace-nowrap pb-1',
+                  large ? 'w-11.5 text-13' : 'text-11',
                   hidden(index) && phoneHidden,
                 )}
               >
-                <span className={css({ display: 'block' })}>{year}</span>
+                <span className="block">{year}</span>
                 {month}
               </th>
             );
           })}
           <th
             scope="col"
-            className={css({
-              width: large ? '96px' : { base: '54px', lg: '72px' },
-              color: 'sub',
-              fontWeight: '500',
-              fontSize: large ? '13px' : '11px',
-              textAlign: 'right',
-              verticalAlign: 'bottom',
-              paddingBottom: '1',
-            })}
+            className={cn(
+              'text-sub font-medium text-right align-bottom pb-1',
+              large ? 'w-24 text-13' : 'w-13.5 lg:w-18 text-11',
+            )}
           >
             {endLabel}
           </th>
@@ -126,49 +103,31 @@ export function MonthGrid({
                     bring their columns back */}
                 <th
                   scope="colgroup"
-                  className={css({
-                    whiteSpace: 'nowrap',
-                    overflow: 'visible',
-                    textAlign: 'left',
-                    fontSize: large ? '13px' : '12px',
-                    fontWeight: '600',
-                    color: 'sub',
-                    paddingTop: '2',
-                  })}
+                  className={cn(
+                    'whitespace-nowrap overflow-visible text-left font-semibold text-sub pt-2',
+                    large ? 'text-13' : 'text-12',
+                  )}
                 >
                   {row.group}
                 </th>
               </tr>
             )}
             <tr>
-              <th
-                scope="row"
-                className={css({
-                  textAlign: 'left',
-                  paddingRight: '1',
-                  overflow: 'hidden',
-                })}
-              >
+              <th scope="row" className="text-left pr-1 overflow-hidden">
                 <span
-                  className={css({
-                    display: 'block',
-                    fontWeight: '700',
-                    fontSize: large ? '15px' : { base: '12px', lg: '13px' },
-                  })}
+                  className={cn(
+                    'block font-bold',
+                    large ? 'text-15' : 'text-12 lg:text-13',
+                  )}
                 >
                   {row.name}
                 </span>
                 {row.sub && (
                   <span
-                    className={css({
-                      display: large ? 'block' : { base: 'none', lg: 'block' },
-                      color: 'sub',
-                      fontWeight: '400',
-                      fontSize: large ? '12px' : '11px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    })}
+                    className={cn(
+                      'text-sub font-normal truncate',
+                      large ? 'block text-12' : 'hidden lg:block text-11',
+                    )}
                   >
                     {row.sub}
                   </span>
@@ -179,33 +138,21 @@ export function MonthGrid({
                   key={dates[index]}
                   title={`${row.name} · ${cell.label}`}
                   style={{
-                    background: cell.fill ?? 'var(--colors-panel)',
-                    color: cell.ink ?? 'var(--colors-ink)',
+                    background: cell.fill ?? 'var(--color-panel)',
+                    color: cell.ink ?? 'var(--color-ink)',
                   }}
-                  className={cx(
-                    css({
-                      height: large ? '40px' : { base: '28px', lg: '30px' },
-                      borderRadius: '4px',
-                      boxShadow: 'inset 0 0 0 1px var(--colors-line)',
-                      textAlign: 'center',
-                      fontWeight: '600',
-                      letterSpacing: '-0.03em',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                    }),
+                  className={cn(
+                    'rounded-cell inset-ring inset-ring-line text-center font-semibold tracking-tighter whitespace-nowrap overflow-hidden',
+                    large ? 'h-10' : 'h-7 lg:h-7.5',
                     hidden(index) && phoneHidden,
                   )}
                 >
                   {cell.text === null ? (
-                    <span className={css({ srOnly: true })}>{cell.label}</span>
+                    <span className="sr-only">{cell.label}</span>
                   ) : !large && cell.short !== undefined ? (
                     <>
-                      <span className={css({ hideFrom: 'lg' })}>
-                        {cell.short}
-                      </span>
-                      <span className={css({ hideBelow: 'lg' })}>
-                        {cell.text}
-                      </span>
+                      <span className="lg:hidden">{cell.short}</span>
+                      <span className="max-lg:hidden">{cell.text}</span>
                     </>
                   ) : (
                     cell.text
@@ -213,12 +160,10 @@ export function MonthGrid({
                 </td>
               ))}
               <td
-                className={css({
-                  textAlign: 'right',
-                  fontWeight: '700',
-                  fontSize: large ? '15px' : { base: '12px', lg: '13px' },
-                  whiteSpace: 'nowrap',
-                })}
+                className={cn(
+                  'text-right font-bold whitespace-nowrap',
+                  large ? 'text-15' : 'text-12 lg:text-13',
+                )}
               >
                 {row.end}
               </td>
@@ -242,27 +187,11 @@ export function Swatch({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={css({
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '1.5',
-      })}
-    >
+    <span className="inline-flex items-center gap-1.5">
       <span
         aria-hidden="true"
         style={{ background: fill, color: ink }}
-        className={css({
-          display: 'inline-grid',
-          placeItems: 'center',
-          minWidth: '30px',
-          height: '22px',
-          paddingInline: '1',
-          borderRadius: '4px',
-          boxShadow: 'inset 0 0 0 1px var(--colors-line)',
-          fontSize: '11px',
-          fontWeight: '600',
-        })}
+        className="inline-grid place-items-center min-w-7.5 h-5.5 px-1 rounded-cell inset-ring inset-ring-line text-11 font-semibold"
       >
         {text}
       </span>
@@ -271,11 +200,4 @@ export function Swatch({
   );
 }
 
-export const legendRow = css({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '2',
-  columnGap: '4',
-  fontSize: '12px',
-  color: 'sub',
-});
+export const legendRow = 'flex flex-wrap gap-2 gap-x-4 text-12 text-sub';

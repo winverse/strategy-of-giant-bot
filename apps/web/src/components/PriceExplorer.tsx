@@ -1,25 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { css } from 'styled-system/css';
+import { ChoiceGroup } from '@/components/ChoiceGroup';
 import { ChartCard } from '@/components/chart/ChartCard';
 import { type ChartSpec, TimeChart } from '@/components/chart/TimeChart';
 import type { TickerPerformance } from '@/lib/api';
 import { colors } from '@/lib/colors';
 import { formatPercent, formatShortDate } from '@/lib/format';
-
-const chip = css({
-  height: '36px',
-  paddingInline: '3',
-  borderRadius: '18px',
-  fontSize: '14px',
-  fontWeight: '600',
-  whiteSpace: 'nowrap',
-  bg: 'page',
-  color: 'sub',
-  _hover: { color: 'ink' },
-  '&[aria-pressed=true]': { bg: 'ink', color: 'panel' },
-});
 
 // One ticker at a time: total return (=100 at the start) above, the drop from
 // the highest close so far below, on separate panes (never two scales on one)
@@ -80,29 +67,16 @@ export function PriceExplorer({
   const label = `${ticker.name} 총수익 지수와 고점 대비 하락`;
 
   return (
-    <div
-      className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}
-    >
-      <fieldset
-        className={css({
-          display: 'flex',
-          gap: '1.5',
-          flexWrap: 'wrap',
-        })}
-      >
-        <legend className={css({ srOnly: true })}>종목 고르기</legend>
-        {tickers.map((t) => (
-          <button
-            key={t.name}
-            type="button"
-            className={chip}
-            aria-pressed={t.name === ticker.name}
-            onClick={() => setName(t.name)}
-          >
-            {t.name}
-          </button>
-        ))}
-      </fieldset>
+    <div className="flex flex-col gap-3">
+      <ChoiceGroup
+        variant="chip"
+        label="종목 고르기"
+        choices={tickers.map((t) => ({ value: t.name, label: t.name }))}
+        value={ticker.name}
+        onChange={setName}
+        className="flex-wrap"
+        itemClassName="px-3"
+      />
       <ChartCard
         title={`${ticker.name} 총수익과 고점 대비 하락`}
         note={`수정 종가(배당 포함) · ${first ? `${formatShortDate(first)} = 100` : ''} · 주마다 마지막 종가 · 최대 하락 ${formatPercent(ticker.maxDrawdown.drawdown)} (${formatShortDate(ticker.maxDrawdown.date)})`}

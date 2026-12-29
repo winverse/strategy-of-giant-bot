@@ -1,15 +1,11 @@
 'use client';
 
 import { type ReactNode, useCallback, useRef, useState } from 'react';
-import { css } from 'styled-system/css';
+import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from './Sheet';
 
-export const chartTitle = css({
-  fontSize: { base: '17px', lg: '19px' },
-  fontWeight: '700',
-  letterSpacing: '-0.02em',
-});
+export const chartTitle = 'text-17 lg:text-19 font-bold tracking-tight';
 
 // One chart on the page: a title, the inline chart (big enough to read as is)
 // and a button that opens it large. Clicking the chart itself opens it too.
@@ -36,59 +32,21 @@ export function ChartCard({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
   return (
-    <div
-      className={css({
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '3',
-        minWidth: '0',
-      })}
-    >
-      <div
-        className={css({
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '3',
-        })}
-      >
-        <div className={css({ flex: '1', minWidth: '0' })}>
+    <div className="flex flex-col gap-3 min-w-0">
+      <div className="flex items-start gap-3">
+        <div className="flex-1 min-w-0">
           <Heading className={chartTitle}>{title}</Heading>
-          {note && (
-            <p
-              className={css({
-                fontSize: '13px',
-                color: 'sub',
-                marginTop: '1',
-              })}
-            >
-              {note}
-            </p>
-          )}
+          {note && <p className="text-13 text-sub mt-1">{note}</p>}
         </div>
-        <button
+        <Button
           ref={trigger}
-          type="button"
+          size="sm"
           onClick={() => setOpen(true)}
           data-enlarge={title}
-          className={css({
-            flexShrink: '0',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '1',
-            height: '36px',
-            paddingInline: '3',
-            borderRadius: '10px',
-            bg: 'page',
-            color: 'ink',
-            fontSize: '13px',
-            fontWeight: '600',
-            transition: 'background 120ms ease-out',
-            _hover: { bg: 'line' },
-          })}
         >
           <Icon name="expand" size={16} />
           크게 보기
-        </button>
+        </Button>
       </div>
       {legend}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the button above is the keyboard path */}
@@ -98,7 +56,7 @@ export function ChartCard({
           if ((event.target as HTMLElement).closest('a, button')) return;
           setOpen(true);
         }}
-        className={css({ cursor: 'zoom-in', minWidth: '0' })}
+        className="cursor-zoom-in min-w-0"
       >
         {inline}
       </div>

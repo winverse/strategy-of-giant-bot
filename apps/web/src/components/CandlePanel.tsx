@@ -1,14 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { css } from 'styled-system/css';
 import { ChartCard } from '@/components/chart/ChartCard';
 import {
   type CandleDatum,
   type ChartSpec,
   TimeChart,
 } from '@/components/chart/TimeChart';
-import { segment, segmentButton } from '@/components/ui';
+import { ChoiceGroup } from '@/components/ChoiceGroup';
 import type { Interval } from '@/lib/api';
 
 const intervals: { key: Interval; label: string; long: string }[] = [
@@ -67,25 +66,18 @@ export function CandlePanel({
   const label = `${ticker} ${current.long} 차트`;
 
   return (
-    <div
-      className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}
-    >
-      <fieldset className={segment}>
-        <legend className={css({ srOnly: true })}>봉 단위</legend>
-        {intervals.map(({ key, label: text, long }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={interval === key}
-            aria-label={long}
-            data-interval={key}
-            className={segmentButton}
-            onClick={() => setUnit(key)}
-          >
-            {text}
-          </button>
-        ))}
-      </fieldset>
+    <div className="flex flex-col gap-4">
+      <ChoiceGroup
+        variant="segment"
+        label="봉 단위"
+        choices={intervals.map(({ key, label: text, long }) => ({
+          value: key,
+          label: text,
+          name: long,
+        }))}
+        value={interval}
+        onChange={setUnit}
+      />
       <ChartCard
         title={`${current.long} · 실제 거래 가격`}
         note="속이 빈 봉은 오름(빨강), 채운 봉은 내림(파랑) · 배당·분할을 반영하지 않은 원래 가격"

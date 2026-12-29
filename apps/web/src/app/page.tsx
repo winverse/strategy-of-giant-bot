@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { css } from 'styled-system/css';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Icon } from '@/components/Icon';
 import { Skeleton } from '@/components/Skeleton';
@@ -17,15 +16,8 @@ import { formatDate, formatRatio } from '@/lib/format';
 import { modeLabel } from '@/lib/labels';
 import { mostCommon } from '@/lib/latest';
 
-const homeGrid = css({
-  display: 'grid',
-  gap: { base: '3', md: '5' },
-  gridTemplateColumns: {
-    base: 'minmax(0, 1fr)',
-    lg: 'minmax(0, 6fr) minmax(0, 5fr)',
-  },
-  alignItems: 'start',
-});
+const homeGrid =
+  'grid gap-3 md:gap-5 grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] items-start';
 
 // Fetched on the Next server for each request; a strategy that fails shows
 // its own error and the rest still render
@@ -70,7 +62,7 @@ async function Home() {
 
   return (
     <div className={homeGrid}>
-      <div className={css({ lg: { position: 'sticky', top: '72px' } })}>
+      <div className="lg:sticky lg:top-18">
         <Panel
           title="이번 달 전략"
           note={
@@ -79,13 +71,7 @@ async function Home() {
               : undefined
           }
         >
-          <ul
-            className={css({
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '3',
-            })}
-          >
+          <ul className="flex flex-col gap-3">
             {entries.map(({ strategy, result }) => (
               <li key={strategy}>
                 {result.ok ? (
@@ -117,53 +103,24 @@ function StrategyRow({
   return (
     <Link
       href={`/strategy/${strategy}`}
-      className={css({
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '3',
-        padding: { base: '4', md: '5' },
-        borderRadius: 'row',
-        bg: 'panelSoft',
-        border: '1px solid',
-        borderColor: 'line',
-        transition: 'background 120ms ease-out',
-        _hover: { bg: 'page' },
-      })}
+      className="flex flex-col gap-3 p-4 md:p-5 rounded-row bg-panel-soft border border-line transition-colors duration-120 ease-out hover:bg-page"
     >
-      <span
-        className={css({ display: 'flex', alignItems: 'center', gap: '2' })}
-      >
-        <span
-          className={css({
-            fontSize: '20px',
-            fontWeight: '800',
-            letterSpacing: '-0.02em',
-          })}
-        >
+      <span className="flex items-center gap-2">
+        <span className="text-20 font-extrabold tracking-tight">
           {strategy}
         </span>
         <Tag strong>{modeLabel[allocation.mode]}</Tag>
-        <span
-          className={css({
-            flex: '1',
-            minWidth: '0',
-            fontSize: '14px',
-            fontWeight: '600',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          })}
-        >
+        <span className="flex-1 min-w-0 text-14 font-semibold truncate">
           {allocation.holdings
             .map(({ name, ratio }) => `${name} ${formatRatio(ratio)}`)
             .join(' · ')}
         </span>
-        <span className={css({ color: 'sub' })}>
+        <span className="text-sub">
           <Icon name="next" size={18} />
         </span>
       </span>
       <StrategyReturns portfolio={portfolio} />
-      <span className={css({ fontSize: '12px', color: 'sub' })}>
+      <span className="text-12 text-sub">
         모의 수익률
         {portfolio.asOf ? ` · ${formatDate(portfolio.asOf)} 종가까지` : ''}
       </span>
