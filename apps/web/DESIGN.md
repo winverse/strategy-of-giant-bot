@@ -1,6 +1,6 @@
 # Design
 
-The home screen follows this file. The strategy and ticker screens still have the older look (grey page, rounded white panels) and move over one at a time.
+The home and month screens follow this file. The strategy and ticker screens still have the older look (grey page, rounded white panels) and move over one at a time.
 
 ## Overview
 
@@ -13,7 +13,7 @@ Screens, in the order the questions come up:
 1. Home: which strategy did better? (built)
 2. A strategy: was it like that every year? (planned)
 3. A month: why did it choose that? (planned)
-4. This month: what does each strategy hold now? (planned)
+4. This month: what does each strategy hold now? (built, `/month`)
 
 Backtests and timing signals come after these. Do not add empty tabs or "coming soon" for them.
 
@@ -53,6 +53,9 @@ Flat. Sections are divided by one hairline. No cards, shadows or gradients. Only
 - `Slider` (Base UI): the start month. A 44px target around a 22px dot, one month per arrow key, 12 per Page key.
 - Strategy name: an underlined link, at least 44px high with its figure.
 
+- Holdings bar: 16px high, one segment per holding. Offense is filled `ink`, defense is hollow with a `sub` edge; the label repeats the same mark.
+- `Screen`, `Loading`, `Credit` in `src/components/screen.tsx`: the frame every new screen uses.
+
 ## Do's and Don'ts
 
 - Do write the headline as a plain answer that matches the ranking below it. Below a 2 point gap (30 days for recovery) say 「조금」; on a tie name both.
@@ -74,4 +77,3 @@ At 320, 360, 390 and 1280px: no sideways scroll, no overlapping labels, text at 
 
 - No market benchmark, costs or taxes yet.
 - Five years of data. A strategy's rank can change with a longer history.
-- Home has no direct link to this month's holdings until that screen exists; they are on each strategy's page.

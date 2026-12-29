@@ -37,6 +37,8 @@ export type HoldingView = {
   name: string;
   description?: string;
   ratio: number;
+  // The part of ratio the defense side put there; the rest is offense
+  defenseRatio: number;
 };
 
 export type AllocationView = {

@@ -39,20 +39,18 @@ export const allocateHAA = (summary: MomentumScoreSummary[]) => {
     (ticker) => ticker.momentumScore > 0,
   );
   const replacedCount = offenseTickers.length - keptTickers.length;
+  const cashRatio = isDefensive ? 100 : offenseRatio * replacedCount;
 
   const allocations = mergeByName([
     ...keptTickers.map(({ name }) => ({ name, ratio: offenseRatio })),
-    ...(isDefensive
-      ? [{ name: cashTicker.name, ratio: 100 }]
-      : replacedCount
-        ? [{ name: cashTicker.name, ratio: offenseRatio * replacedCount }]
-        : []),
+    ...(cashRatio > 0 ? [{ name: cashTicker.name, ratio: cashRatio }] : []),
   ]);
 
   return {
     canary,
     isDefensive,
     cashTicker,
+    cashRatio,
     offenseTickers: offenseTickers.map(({ name }) => name),
     replacedCount,
     allocations,

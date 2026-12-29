@@ -137,8 +137,8 @@ const mutants: Mutant[] = [
     name: 'HAA defensive mode puts only 75% in cash',
     expect: 'H3',
     target: 'haa',
-    find: '{ name: cashTicker.name, ratio: 100 }',
-    replace: '{ name: cashTicker.name, ratio: 75 }',
+    find: 'isDefensive ? 100 :',
+    replace: 'isDefensive ? 75 :',
   },
   {
     name: 'HAA picks offense tickers in list order, not by score',

@@ -24,13 +24,15 @@ const toCanary = (
   favorable,
 });
 
-const toHolding = ({
+const toHolding = (
+  { name, ratio }: { name: string; ratio: number },
+  defenseRatio: number,
+): HoldingView => ({
   name,
+  description: describeTicker(name),
   ratio,
-}: {
-  name: string;
-  ratio: number;
-}): HoldingView => ({ name, description: describeTicker(name), ratio });
+  defenseRatio,
+});
 
 type Parts = Pick<AllocationView, 'mode' | 'canary' | 'holdings'>;
 
@@ -44,7 +46,12 @@ const vaaParts = (summary: MomentumScoreSummary[]): Parts => {
     canary: findGroup(summary, 'offense').map((ticker) =>
       toCanary(ticker, ticker.momentumScore >= 0),
     ),
-    holdings: [toHolding({ name: vaa.selectedTicker.name, ratio: 100 })],
+    holdings: [
+      toHolding(
+        { name: vaa.selectedTicker.name, ratio: 100 },
+        vaa.isDefensive ? 100 : 0,
+      ),
+    ],
   };
 };
 
@@ -62,7 +69,10 @@ const daaParts = (summary: MomentumScoreSummary[]): Parts => {
     canary: findGroup(summary, 'canary').map((ticker) =>
       toCanary(ticker, ticker.momentumScore > 0),
     ),
-    holdings: daa.allocations.map(toHolding),
+    // Offense tickers come first; the same ticker may follow as defense
+    holdings: daa.allocations.map((holding, i) =>
+      toHolding(holding, i < daa.offenseTickers.length ? 0 : holding.ratio),
+    ),
   };
 };
 
@@ -77,7 +87,12 @@ const haaParts = (summary: MomentumScoreSummary[]): Parts => {
   return {
     mode,
     canary: [toCanary(haa.canary, !haa.isDefensive)],
-    holdings: haa.allocations.map(toHolding),
+    holdings: haa.allocations.map((holding) =>
+      toHolding(
+        holding,
+        holding.name === haa.cashTicker.name ? haa.cashRatio : 0,
+      ),
+    ),
   };
 };
 

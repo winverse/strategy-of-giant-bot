@@ -15,7 +15,12 @@ describe('toAllocationView VAA', () => {
     expect(view.mode).toBe('offense');
     expect(view.baseDate).toBe('2026-10-30');
     expect(view.holdings).toEqual([
-      { name: 'AGG', description: '미국 혼합 채권', ratio: 100 },
+      {
+        name: 'AGG',
+        description: '미국 혼합 채권',
+        ratio: 100,
+        defenseRatio: 0,
+      },
     ]);
     expect(view.canary.map(({ name, favorable }) => [name, favorable])).toEqual(
       [
@@ -85,6 +90,29 @@ describe('toAllocationView DAA', () => {
       true,
       false,
     ]);
+    expect(view.holdings.map(({ defenseRatio }) => defenseRatio)).toEqual([
+      0, 0, 0, 50,
+    ]);
+  });
+
+  it('같은 종목이 공격과 방어에 모두 뽑히면 방어 몫은 뒤의 것에만 붙는다', () => {
+    const view = toAllocationView(
+      'DAA',
+      summaryOf({
+        canary: { BND: 1, VWO: -1 },
+        offense: { ...offense, LQD: 99 },
+        defense: { ...defense, LQD: 99 },
+      }),
+    );
+
+    expect(
+      view.holdings
+        .filter(({ name }) => name === 'LQD')
+        .map(({ ratio, defenseRatio }) => [ratio, defenseRatio]),
+    ).toEqual([
+      [16.67, 0],
+      [50, 50],
+    ]);
   });
 
   it('카나리아가 둘 다 0 이하면 방어 모드, 방어 종목 하나에 100%', () => {
@@ -95,7 +123,12 @@ describe('toAllocationView DAA', () => {
 
     expect(view.mode).toBe('defense');
     expect(view.holdings).toEqual([
-      { name: 'IEF', description: '미국 중기(7~10년) 채권', ratio: 50 + 50 },
+      {
+        name: 'IEF',
+        description: '미국 중기(7~10년) 채권',
+        ratio: 50 + 50,
+        defenseRatio: 100,
+      },
     ]);
   });
 });
@@ -153,13 +186,37 @@ describe('toAllocationView HAA', () => {
     expect(totalOf(view.holdings)).toBe(100);
   });
 
+  it('IEF가 공격과 안전 자산에 함께 뽑히면 합친 비중에서 방어 몫을 따로 알린다', () => {
+    const view = toAllocationView(
+      'HAA',
+      toSummary(1.5, { ...offense, IEF: 5, VEA: -1, VWO: -2 }),
+    );
+
+    expect(
+      view.holdings.map(({ name, ratio, defenseRatio }) => [
+        name,
+        ratio,
+        defenseRatio,
+      ]),
+    ).toEqual([
+      ['SPY', 25, 0],
+      ['IWM', 25, 0],
+      ['IEF', 50, 25],
+    ]);
+  });
+
   it('카나리아가 0 이하면 방어 모드, 안전 자산 하나에 100%', () => {
     const view = toAllocationView('HAA', toSummary(0));
 
     expect(view.mode).toBe('defense');
     expect(view.canary[0].favorable).toBe(false);
     expect(view.holdings).toEqual([
-      { name: 'BIL', description: '미국 초단기(1~3개월) 국채', ratio: 100 },
+      {
+        name: 'BIL',
+        description: '미국 초단기(1~3개월) 국채',
+        ratio: 100,
+        defenseRatio: 100,
+      },
     ]);
   });
 });

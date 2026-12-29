@@ -11,6 +11,9 @@ follow, for return, deepest drop or longest time below a peak. The numbers are
 worked out in `src/lib/compare.ts` from the simulated portfolios. It opens on
 March 2023, the first full month after HAA was published.
 
+The month screen (`/month`) shows what each strategy holds now, how much is offense
+or defense, and the rule's reason in one sentence (`src/lib/month.ts`).
+
 The other two screens still have the older look and will be replaced. A
 strategy (`/strategy/[strategy]`) holds the simulated value curve, this month's
 allocation and scores, monthly grids, recent returns and per-ticker total

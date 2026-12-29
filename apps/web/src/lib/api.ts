@@ -13,6 +13,8 @@ export type Holding = {
   name: string;
   description?: string;
   ratio: number;
+  // The part of ratio held as defense; the rest is offense
+  defenseRatio: number;
 };
 
 export type Allocation = {

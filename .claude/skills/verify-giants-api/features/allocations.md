@@ -6,7 +6,7 @@ The allocations route returns this month's "what to buy" decision for one strate
 
 - `alloc-mode` is `offense` or `defense` for VAA (any offense score below 0 means defense). For DAA it is `offense` with 2 positive canaries, `mixed` with 1, `defense` with 0. For HAA it is `defense` when TIP scores 0 or less, `mixed` when some top-4 offense ticker scores 0 or less and hands its quarter to cash, otherwise `offense`.
 - `alloc-canary` lists each canary with its description, score and `favorable` flag. VAA has no canary group, so its four offense tickers are listed (`favorable` is a score of 0 or more). DAA lists BND and VWO, and HAA lists TIP (`favorable` is a score above 0).
-- `alloc-holdings` lists the tickers to buy with `ratio` in percent. They sum to 100 (a DAA split into six reads 16.67 each, so 100.02).
+- `alloc-holdings` lists the tickers to buy with `ratio` in percent, and `defenseRatio`, the part of it bought as defense (HAA may hold IEF for both reasons). They sum to 100 (a DAA split into six reads 16.67 each, so 100.02).
 - `alloc-validation` rejects a missing, repeated or unknown strategy with `400 BAD_REQUEST`.
 
 ## How to get to it (user POV)

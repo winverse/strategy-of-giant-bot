@@ -72,7 +72,7 @@ const month = (
   baseDate,
   mode: 'offense',
   canary: [],
-  holdings,
+  holdings: holdings.map((holding) => ({ ...holding, defenseRatio: 0 })),
   scores: [],
 });
 
