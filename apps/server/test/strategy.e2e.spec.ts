@@ -126,6 +126,7 @@ describe('/api/v1/assets (HTTP)', () => {
     ['VAA', ['SPY'], 'offense'],
     ['DAA', ['SPY', 'IWM', 'QQQ', 'VGK', 'EWJ', 'VWO'], 'offense'],
     ['haa', ['SPY', 'IWM', 'VEA', 'VWO'], 'offense'],
+    ['GTAA', ['SPY', 'VEA', 'IEF', 'VNQ', 'DBC'], 'offense'],
   ])(
     'GET allocations: %s의 비중 합은 100%이고 리포트의 종목과 같다',
     async (strategy, names, mode) => {
@@ -147,12 +148,16 @@ describe('/api/v1/assets (HTTP)', () => {
       expect(
         body.holdings.reduce((sum, { ratio }) => sum + ratio, 0),
       ).toBeCloseTo(100, 1);
-      expect(Object.keys(body.canary[0])).toEqual([
-        'name',
-        'description',
-        'momentumScore',
-        'favorable',
-      ]);
+      // GTAA는 카나리아가 없다
+      expect(body.canary.length > 0).toBe(strategy !== 'GTAA');
+      for (const canary of body.canary) {
+        expect(Object.keys(canary)).toEqual([
+          'name',
+          'description',
+          'momentumScore',
+          'favorable',
+        ]);
+      }
       expect(report.body).toContain(`기준일: ${body.baseDate} (월말 종가)`);
       for (const { name } of body.holdings) {
         expect(report.body).toContain(name);
@@ -172,7 +177,7 @@ describe('/api/v1/assets (HTTP)', () => {
   it.each([
     ['전략이 없음', ''],
     ['전략이 빈 값', '?strategy='],
-    ['모르는 전략', '?strategy=gtaa'],
+    ['모르는 전략', '?strategy=baa'],
     ['전략이 여러 개', '?strategy=VAA&strategy=DAA'],
   ])('GET: %s이면 400', async (_, query) => {
     const res = await get(`/api/v1/assets${query}`);
@@ -186,12 +191,12 @@ describe('/api/v1/assets (HTTP)', () => {
   });
 
   it('GET allocations: 모르는 전략이면 400', async () => {
-    const res = await get('/api/v1/assets/allocations?strategy=gtaa');
+    const res = await get('/api/v1/assets/allocations?strategy=baa');
 
     expect(res.statusCode).toBe(400);
   });
 
-  it.each(['VAA', 'DAA', 'HAA'])(
+  it.each(['VAA', 'DAA', 'HAA', 'GTAA'])(
     'GET history: %s의 지난 월말 배분을 오래된 순서로 주고, 마지막 달은 이번 달 배분과 같다',
     async (strategy) => {
       const res = await get(`/api/v1/assets/history?strategy=${strategy}`);
@@ -287,6 +292,30 @@ describe('/api/v1/assets (HTTP)', () => {
     ]);
   });
 
+  it('GET performance: GTAA의 점수 날짜는 이어진 10개 월말이다', async () => {
+    const res = await get('/api/v1/assets/performance?strategy=GTAA');
+    const [spy] = res.json<{ tickers: { scoreDates: string[] }[] }>().tickers;
+
+    expect(spy.scoreDates).toHaveLength(10);
+    expect(spy.scoreDates[0]).toBe('2026-10-30');
+    expect(spy.scoreDates.at(-1)).toBe('2026-01-30');
+  });
+
+  it('GET benchmark: 60/40의 가치 곡선을 준다', async () => {
+    const res = await get('/api/v1/assets/benchmark');
+    const body = res.json<{
+      name: string;
+      asOf: string;
+      series: { date: string; value: number }[];
+    }>();
+
+    expect(res.statusCode).toBe(200);
+    expect(body.name).toBe('60/40');
+    expect(body.asOf).toBe('2026-11-09');
+    expect(body.series[0]).toEqual({ date: '2025-09-30', value: 100 });
+    expect(body.series.at(-1)?.date).toBe('2026-11-09');
+  });
+
   it('GET candles: 원 가격 일별 행을 월요일에 시작하는 주봉으로 묶고, 끝나지 않은 주를 표시한다', async () => {
     const res = await get('/api/v1/assets/candles?ticker=spy&interval=week');
     const body = res.json<{
@@ -328,7 +357,7 @@ describe('/api/v1/assets (HTTP)', () => {
   it.each(['history', 'performance', 'portfolio'])(
     'GET %s: 모르는 전략이면 400',
     async (path) => {
-      const res = await get(`/api/v1/assets/${path}?strategy=gtaa`);
+      const res = await get(`/api/v1/assets/${path}?strategy=baa`);
 
       expect(res.statusCode).toBe(400);
     },
@@ -349,7 +378,7 @@ describe('/api/v1/assets (HTTP)', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it('세 전략을 모두 돌려도 종목마다 Equibles를 한 번만 부른다 (하루 20건)', () => {
+  it('네 전략과 60/40을 모두 돌려도 종목마다 Equibles를 한 번만 부른다 (하루 20건)', () => {
     const tickers = equibles.getHistoricalPrices.mock.calls.map(
       ([ticker]) => ticker,
     );

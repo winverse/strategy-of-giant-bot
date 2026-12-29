@@ -1,4 +1,5 @@
 import { allocateDAA } from '#strategy/allocation/daa';
+import { allocateGTAA } from '#strategy/allocation/gtaa';
 import { allocateHAA } from '#strategy/allocation/haa';
 import { findGroup } from '#strategy/allocation/select';
 import { allocateVAA } from '#strategy/allocation/vaa';
@@ -96,8 +97,30 @@ const haaParts = (summary: MomentumScoreSummary[]): Parts => {
   };
 };
 
+// GTAA has no canary: each asset is judged on its own
+const gtaaParts = (summary: MomentumScoreSummary[]): Parts => {
+  const gtaa = allocateGTAA(summary);
+  const mode: AllocationMode =
+    gtaa.replacedCount === 0
+      ? 'offense'
+      : gtaa.keptTickers.length === 0
+        ? 'defense'
+        : 'mixed';
+
+  return {
+    mode,
+    canary: [],
+    holdings: gtaa.allocations.map((holding) =>
+      toHolding(
+        holding,
+        holding.name === gtaa.cashTicker.name ? holding.ratio : 0,
+      ),
+    ),
+  };
+};
+
 const partsTable: Record<Strategy, (summary: MomentumScoreSummary[]) => Parts> =
-  { VAA: vaaParts, DAA: daaParts, HAA: haaParts };
+  { VAA: vaaParts, DAA: daaParts, HAA: haaParts, GTAA: gtaaParts };
 
 // The same allocation the text report states, as data. Ratios are the
 // report's own, so DAA's six 16.67% picks sum to 100.02

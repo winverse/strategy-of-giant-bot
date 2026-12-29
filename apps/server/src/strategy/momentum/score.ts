@@ -1,6 +1,10 @@
 import { sum, twoDecimalPoint } from '#common/utils/number';
 import type { RawHistoricalPrice } from '#price/price.types';
-import { pickMonthEndPrices } from '#strategy/momentum/month-end';
+import {
+  averageMonths,
+  momentumMonths,
+  pickMonthEndPrices,
+} from '#strategy/momentum/month-end';
 import type {
   QuarterlyOutline,
   Strategy,
@@ -13,8 +17,8 @@ const weights13612W = [12, 4, 2, 1];
 // 13612U: the same returns, averaged without weights (each counts a quarter)
 const weights13612U = [0.25, 0.25, 0.25, 0.25];
 
-// VAA and DAA use 13612W; HAA uses 13612U
-export const momentumWeights: Record<Strategy, number[]> = {
+// VAA and DAA use 13612W; HAA uses 13612U; GTAA compares with an average instead
+export const momentumWeights: Record<Exclude<Strategy, 'GTAA'>, number[]> = {
   VAA: weights13612W,
   DAA: weights13612W,
   HAA: weights13612U,
@@ -53,3 +57,48 @@ export const scoreTicker = (
 
   return { name, outline, momentumScore: momentumScore(outline) };
 };
+
+// Percent the base month-end close is above (or below) the simple average of
+// the 10 month-end closes up to and including it
+export const scoreTrend = (
+  name: string,
+  prices: RawHistoricalPrice[],
+  today: Date,
+): TickerSummary => {
+  const closes = pickMonthEndPrices(prices, today, averageMonths);
+  const [base] = closes;
+  const average =
+    closes.map(({ adjustedClose }) => adjustedClose).reduce(sum, 0) /
+    closes.length;
+  // Two decimals would call a hair above the average 0 and sell it; six only
+  // drop the noise of the division (and the sign of -0)
+  const aboveAverage =
+    Number(((base.adjustedClose / average) * 100 - 100).toFixed(6)) || 0;
+
+  return {
+    name,
+    outline: [
+      {
+        from: closes[closes.length - 1].date,
+        to: base.date,
+        rateOfReturn: twoDecimalPoint(aboveAverage),
+        adjustedReturn: twoDecimalPoint(aboveAverage),
+      },
+    ],
+    momentumScore: aboveAverage,
+  };
+};
+
+export const scoreFor = (
+  strategy: Strategy,
+  name: string,
+  prices: RawHistoricalPrice[],
+  today: Date,
+) =>
+  strategy === 'GTAA'
+    ? scoreTrend(name, prices, today)
+    : scoreTicker(name, prices, today, momentumWeights[strategy]);
+
+// How many months before the base month-end each close a score reads is
+export const scoreMonths = (strategy: Strategy) =>
+  strategy === 'GTAA' ? averageMonths : momentumMonths;

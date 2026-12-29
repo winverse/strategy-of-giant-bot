@@ -1,5 +1,7 @@
 import { format } from 'date-fns';
+import { twoDecimalPoint } from '#common/utils/number';
 import type { DAAAllocation } from '#strategy/allocation/daa';
+import type { GTAAAllocation } from '#strategy/allocation/gtaa';
 import type { HAAAllocation } from '#strategy/allocation/haa';
 import type { VAAAllocation } from '#strategy/allocation/vaa';
 import type { MomentumScoreSummary } from '#strategy/strategy.types';
@@ -119,5 +121,31 @@ export const haaMessage = (
     ...scoresOfAllTickers(summary).map(
       (ticker) =>
         `${ticker.name}[${ticker.description}]: ${ticker.momentumScore}`,
+    ),
+  ]);
+
+export const gtaaMessage = (
+  summary: MomentumScoreSummary[],
+  gtaa: GTAAAllocation,
+  today: Date,
+) =>
+  toMessage([
+    '[GTAA Strategy]',
+    `날짜: ${formatToday(today)}`,
+    `기준일: ${baseDate(summary)} (월말 종가)`,
+    '',
+    `10개월 평균보다 높은 자산: ${
+      gtaa.keptTickers.length ? gtaa.keptTickers.join(',') : '구매 종목 없음'
+    }`,
+    `10개월 평균 이하라 ${gtaa.cashTicker.name}로 바꾼 종목 수: ${gtaa.replacedCount}`,
+    `종목별 매수 금액 비율: ${gtaa.allocations
+      .map(({ name, ratio }) => `${name} ${ratio}%`)
+      .join(', ')}`,
+    '',
+    'All GTAA tickers 10개월 평균과의 차이(%)',
+    '',
+    ...scoresOfAllTickers(summary).map(
+      (ticker) =>
+        `${ticker.name}[${ticker.description}]: ${twoDecimalPoint(ticker.momentumScore)}`,
     ),
   ]);

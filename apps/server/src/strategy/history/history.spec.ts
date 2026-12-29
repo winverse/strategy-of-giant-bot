@@ -38,7 +38,7 @@ const longPrices = (ticker: string) => {
   return prices;
 };
 
-const strategies: Strategy[] = ['VAA', 'DAA', 'HAA'];
+const strategies: Strategy[] = ['VAA', 'DAA', 'HAA', 'GTAA'];
 const totalOf = (holdings: { ratio: number }[]) =>
   holdings.reduce((sum, { ratio }) => sum + ratio, 0);
 

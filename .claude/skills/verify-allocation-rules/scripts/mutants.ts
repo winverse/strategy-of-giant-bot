@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Proves the allocation property check can fail: applies one break at a time to a
-// COPY of vaa.ts, daa.ts, haa.ts or report/message.ts, runs the property spec against the
+// COPY of vaa.ts, daa.ts, haa.ts, gtaa.ts or report/message.ts, runs the property spec against the
 // copy, and expects every break to be caught. The real files are never written.
 //
 // Usage (from anywhere): bun .claude/skills/verify-allocation-rules/scripts/mutants.ts
@@ -29,6 +29,11 @@ const targets = {
     file: 'allocation/haa.ts',
     env: 'HAA_IMPL',
     impl: './haa.__mutant__',
+  },
+  gtaa: {
+    file: 'allocation/gtaa.ts',
+    env: 'GTAA_IMPL',
+    impl: './gtaa.__mutant__',
   },
   message: {
     file: 'report/message.ts',
@@ -175,6 +180,35 @@ const mutants: Mutant[] = [
     find: '모멘텀 스코어는 ${haa.canary.momentumScore}로',
     replace: '모멘텀 스코어는 ${haa.canary.momentumScore + 1}로',
   },
+  {
+    name: 'GTAA keeps an asset exactly on its average',
+    expect: 'G1',
+    target: 'gtaa',
+    find: 'ticker.momentumScore > 0',
+    replace: 'ticker.momentumScore >= 0',
+  },
+  {
+    name: 'GTAA gives cash only one fifth however many assets were replaced',
+    expect: 'G2',
+    target: 'gtaa',
+    find: 'offenseRatio * replacedCount',
+    replace: 'offenseRatio * Math.min(1, replacedCount)',
+  },
+  {
+    name: 'GTAA lists cash even at 0%',
+    expect: 'G3',
+    target: 'gtaa',
+    find: 'cashRatio > 0',
+    replace: 'cashRatio >= 0',
+  },
+  {
+    name: 'GTAA message leaves cash out of the weights',
+    expect: 'G4',
+    target: 'message',
+    find: '${gtaa.allocations\n      .map(',
+    replace:
+      '${gtaa.allocations\n      .slice(0, gtaa.keptTickers.length)\n      .map(',
+  },
 ];
 
 const mutantPath = (target: keyof typeof targets) =>
@@ -193,7 +227,7 @@ const run = (env: Record<string, string> = {}) => {
     },
   });
   const output = proc.stdout.toString() + proc.stderr.toString();
-  const caught = [...new Set(output.match(/\b[VDH]\d(?=:)/g) ?? [])].sort();
+  const caught = [...new Set(output.match(/\b[VDHG]\d(?=:)/g) ?? [])].sort();
   return { ok: proc.exitCode === 0, caught, output };
 };
 

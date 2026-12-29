@@ -34,6 +34,20 @@ Hybrid Asset Allocation (Keller & Keuning, 2023, [also on AllocateSmartly](https
 - A top-4 asset with a momentum score of 0 or below gives its 25% to the defensive asset with the higher momentum score.
 - HAA scores momentum as the plain average of the 1, 3, 6 and 12 month returns (13612U), not the weighted score below.
 
+## [GTAA Strategy](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461)
+
+Global Tactical Asset Allocation (Faber, 2007), the five-asset version. It is not in the book either.
+
+- Offensive assets: SPY (S&P 500), VEA (developed markets), IEF (intermediate-term Treasuries), VNQ (REITs), DBC (commodities), 20% each
+- Cash asset: BIL (US 1-3 month T-bills)
+- Keep an asset if its month-end price is above its 10-month average, the simple average of the last 10 month-end prices with the current one included.
+- An asset at or below its average gives its 20% to BIL.
+- GTAA uses no momentum score. The API and the report give the distance from the 10-month average in percent instead.
+
+## 60/40
+
+A reference line, not a strategy: SPY 60% and AGG 40%, put back to those weights at the end of every December.
+
 ## [Momentum score](https://ycharts.com/glossary/terms/momentum_fractile)
 
 ```
@@ -41,7 +55,7 @@ Hybrid Asset Allocation (Keller & Keuning, 2023, [also on AllocateSmartly](https
 ```
 > Where p0 = the asset’s price at today’s close, p1 = the asset’s price at the close of the previous trading day and so on. 21, 63, 126 and 252 days correspond to 1, 3, 6 and 12 months.
 
-This project uses month-end, dividend-adjusted closing prices, and rebalances at the end of every month. VAA and DAA use the weighted score above; HAA uses the 13612U average described in its section.
+This project uses month-end, dividend-adjusted closing prices, and rebalances at the end of every month. VAA and DAA use the weighted score above; HAA uses the 13612U average described in its section, and GTAA the 10-month average in its own.
 
 # Stack
 
@@ -77,7 +91,7 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 
 `apps/server/src` is grouped by domain.
 
-- `strategy/`: momentum scores, VAA/DAA/HAA allocation, the text report, HTTP routes and the schedule
+- `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
 - `price/`: Equibles prices and their daily cache
 - `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 

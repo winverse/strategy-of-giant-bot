@@ -58,4 +58,8 @@ export const tickersByStrategy: Record<Strategy, Record<string, Ticker[]>> = {
     // Listed with cash (BIL) first, so a tie picks cash
     defense: ['BIL', 'IEF'],
   },
+  GTAA: {
+    offense: ['SPY', 'VEA', 'IEF', 'VNQ', 'DBC'],
+    defense: ['BIL'],
+  },
 };

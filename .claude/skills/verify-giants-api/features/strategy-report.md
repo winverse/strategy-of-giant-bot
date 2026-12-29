@@ -1,18 +1,19 @@
 # Strategy report
 
-The strategy report is the Korean "what to buy" text for one strategy. For VAA it names the one ticker to buy. For DAA it gives the offense share, the top offense tickers, the defense ticker, and a per-ticker weight line. For HAA it gives the canary (TIP) score, the top 4 offense tickers, how many were swapped for cash, the cash ticker (BIL or IEF), and a per-ticker weight line. Each report lists every ticker's momentum score, based on last month's final trading day.
+The strategy report is the Korean "what to buy" text for one strategy. For VAA it names the one ticker to buy. For DAA it gives the offense share, the top offense tickers, the defense ticker, and a per-ticker weight line. For HAA it gives the canary (TIP) score, the top 4 offense tickers, how many were swapped for cash, the cash ticker (BIL or IEF), and a per-ticker weight line. For GTAA it gives the assets above their 10-month average, how many were swapped for BIL, and a per-ticker weight line. Each report lists every ticker's momentum score, based on last month's final trading day.
 
 ## Sub-features
 
 - `report-vaa` buys the best offense ticker, or the best defense ticker when any offense score is negative.
 - `report-daa` sizes offense by positive canaries (2: 100%, 1: 50%, 0: 0%), buys the top 6/3/0 offense tickers, and puts the rest in the best defense ticker.
 - `report-haa` goes all cash (BIL or IEF, the higher score) when the TIP canary scores 0 or less. Otherwise it buys the top 4 offense tickers at 25% each, and each one scoring 0 or less hands its quarter to cash.
+- `report-gtaa` gives 20% to each of the 5 offense tickers above its 10-month average and puts the rest in BIL.
 - `report-base-date` states the month-end base date (`기준일: YYYY-MM-DD (월말 종가)`): the last trading day of the previous month.
 - `report-score-list` lists every strategy ticker once, with its description and score, highest first.
 
 ## How to get to it (user POV)
 
-- Call `GET /api/v1/assets/reports?strategy=VAA` `?strategy=DAA` or `?strategy=HAA`. It returns the text.
+- Call `GET /api/v1/assets/reports?strategy=VAA` `?strategy=DAA`, `?strategy=HAA` or `?strategy=GTAA`. It returns the text.
 
 ## Driving it with verify-giants-api
 
@@ -32,6 +33,7 @@ Preconditions:
 - **HAA report.** Run `$S/capture.sh http report-5-haa GET '/api/v1/assets/reports?strategy=HAA'`. Status is `200`, and `report-5-haa.txt` starts with `[HAA Strategy]` and contains `종목별 매수 금액 비율:`.
 - **HAA scores.** Run `$S/capture.sh http report-6-haa-scores GET '/api/v1/assets?strategy=HAA'`. Status is `200` with groups `canary` (TIP), `offense` (SPY, IWM, VEA, VWO, VNQ, DBC, IEF, TLT) and `defense` (BIL, IEF).
 - **HAA rule check.** Run `$S/check-report.sh HAA report-6-haa-scores report-5-haa`. Exit is `0`, with `ok` lines for the canary line, top-4 list, swapped count, cash ticker and weight line.
+- **GTAA.** Capture `?strategy=GTAA` from both routes as `report-8-gtaa` and `report-9-gtaa-scores` (groups `offense`: SPY, VEA, IEF, VNQ, DBC; `defense`: BIL), then run `$S/check-report.sh GTAA report-9-gtaa-scores report-8-gtaa`. Exit is `0`, with three `ok` lines.
 - **Cache after.** Run `$S/capture.sh db report-7-cache`. It reports `20 cached rows`: the 7 VAA tickers, 10 DAA-only tickers and 3 HAA-only tickers (TIP, BIL, DBC), all dated today as `yy-MM-dd`.
 - **Proof.** Keep `report-1-vaa.txt`, `report-3-daa.txt`, `report-5-haa.txt`, the three scores JSONs, the three `.check.txt` files and the cache snapshots. Together they show the action, the decision, and that it follows the rules.
 

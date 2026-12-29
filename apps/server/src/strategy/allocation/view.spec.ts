@@ -220,3 +220,40 @@ describe('toAllocationView HAA', () => {
     ]);
   });
 });
+
+describe('toAllocationView GTAA', () => {
+  const viewOf = (scores: number[]) => {
+    const [SPY, VEA, IEF, VNQ, DBC] = scores;
+    return toAllocationView(
+      'GTAA',
+      summaryOf({
+        offense: { SPY, VEA, IEF, VNQ, DBC },
+        defense: { BIL: 0.4 },
+      }),
+    );
+  };
+
+  it('일부가 평균 아래면 혼합 모드이고 BIL 몫만 방어다. 카나리아는 없다', () => {
+    const view = viewOf([1, -1, 1, 0, 1]);
+
+    expect(view.mode).toBe('mixed');
+    expect(view.canary).toEqual([]);
+    expect(
+      view.holdings.map(({ name, ratio, defenseRatio }) => [
+        name,
+        ratio,
+        defenseRatio,
+      ]),
+    ).toEqual([
+      ['SPY', 20, 0],
+      ['IEF', 20, 0],
+      ['DBC', 20, 0],
+      ['BIL', 40, 40],
+    ]);
+  });
+
+  it('모두 평균 위면 공격, 모두 아래면 방어 모드다', () => {
+    expect(viewOf([1, 1, 1, 1, 1]).mode).toBe('offense');
+    expect(viewOf([-1, -1, -1, -1, -1]).mode).toBe('defense');
+  });
+});

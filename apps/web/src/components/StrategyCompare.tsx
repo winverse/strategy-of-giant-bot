@@ -5,19 +5,21 @@ import Link from 'next/link';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { ChoiceGroup } from '@/components/ChoiceGroup';
 import {
-  dashes,
+  fillOf,
   LineSample,
+  lineOrder,
   spreadLabels,
   strategyOrder,
   strokeOf,
-  weekly,
+  turns,
 } from '@/components/marks';
-import type { Strategy } from '@/lib/api';
+import { isStrategy, type Strategy } from '@/lib/api';
 import {
   type Comparison,
   compareOutcomes,
   drawdownsFrom,
   firstMonthAfterHaa,
+  type LineName,
   type Measure,
   measureFrom,
   type Outcome,
@@ -32,9 +34,10 @@ const measures: { value: Measure; label: string }[] = [
   { value: 'recovery', label: '회복 기간' },
 ];
 
-const plotHeight = 208;
-const rowHeight = 60;
-const labelHeight = 48;
+const rowHeight = 52;
+const rowsTop = 28;
+const plotHeight = rowsTop + lineOrder.length * rowHeight;
+const labelHeight = 44;
 // The plot on the left, names and figures on the right
 const grid = 'grid grid-cols-[minmax(0,1fr)_88px] gap-x-3';
 
@@ -100,8 +103,7 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
       <p aria-live="polite" className="sr-only">
         {ranked
           .map(
-            (outcome) =>
-              `${outcome.strategy} ${formatOutcome(outcome, measure)}`,
+            (outcome) => `${outcome.name} ${formatOutcome(outcome, measure)}`,
           )
           .join(', ')}
       </p>
@@ -121,12 +123,12 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
               leaders={leaders}
             />
           ) : (
-            strategyOrder.map((strategy, row) => (
+            lineOrder.map((name, row) => (
               <Plot
-                key={strategy}
+                key={name}
                 last={last}
                 height={rowHeight}
-                style={{ top: 28 + row * rowHeight }}
+                style={{ top: rowsTop + row * rowHeight }}
               >
                 <line
                   x1={start}
@@ -139,10 +141,10 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
                 <path
                   d={
                     measure === 'drawdown'
-                      ? drawdownArea(comparison, strategy, start, drawdownScale)
-                      : underwaterBar(outcomes[picked], strategy)
+                      ? drawdownArea(comparison, name, start, drawdownScale)
+                      : underwaterBar(outcomes[picked], name)
                   }
-                  fill={strokeOf(leaders.includes(strategy))}
+                  fill={fillOf(name, leads(leaders, name))}
                 />
               </Plot>
             ))
@@ -167,7 +169,7 @@ export function StrategyCompare({ comparison }: { comparison: Comparison }) {
           tops={
             measure === 'return'
               ? returnTops(comparison, start, ranked)
-              : strategyOrder.map((_, row) => 22 + row * rowHeight)
+              : lineOrder.map((_, row) => rowsTop - 6 + row * rowHeight)
           }
           measure={measure}
           leaders={leaders}
@@ -290,9 +292,12 @@ const nudgeMonth = (starts: number[], picked: number, value: number) => {
 };
 
 const byRow = (outcomes: Outcome[]) =>
-  strategyOrder.flatMap((strategy) =>
-    outcomes.filter((outcome) => outcome.strategy === strategy),
+  lineOrder.flatMap((name) =>
+    outcomes.filter((outcome) => outcome.name === name),
   );
+
+const leads = (leaders: Strategy[], name: LineName) =>
+  isStrategy(name) && leaders.includes(name);
 
 function Shade({ width, height }: { width: number; height: number }) {
   return (
@@ -340,7 +345,7 @@ function Plot({
   );
 }
 
-// Percent since the start -> px from the top, one scale for all strategies
+// Percent since the start -> px from the top, one scale for all lines
 const returnScale = ({ tracks }: Comparison, start: number) => {
   const all = tracks.flatMap(({ values }) =>
     values.slice(start).map((value) => (value / values[start] - 1) * 100),
@@ -362,7 +367,7 @@ const returnTops = (
   return spreadLabels(
     ranked.map((outcome) => y(outcome.return) - 12),
     labelHeight,
-    plotHeight + 24,
+    plotHeight,
   );
 };
 
@@ -378,11 +383,11 @@ function ReturnLines({
   const last = comparison.dates.length - 1;
   const y = returnScale(comparison, start);
   const zero = y(0);
-  // The leader is drawn last, on top
+  // The leader is drawn last, on top, and the fixed mix first
+  const layer = (name: LineName) =>
+    !isStrategy(name) ? 0 : leads(leaders, name) ? 2 : 1;
   const tracks = comparison.tracks.toSorted(
-    (a, b) =>
-      Number(leaders.includes(a.strategy)) -
-      Number(leaders.includes(b.strategy)),
+    (a, b) => layer(a.name) - layer(b.name),
   );
 
   return (
@@ -396,26 +401,21 @@ function ReturnLines({
           stroke="var(--color-axis)"
           vectorEffect="non-scaling-stroke"
         />
-        {tracks.map(({ strategy, values }) => {
-          const leads = leaders.includes(strategy);
-          return (
-            <path
-              key={strategy}
-              d={weekly(values, start)
-                .map(
-                  (i, n) =>
-                    `${n ? 'L' : 'M'}${i} ${y((values[i] / values[start] - 1) * 100).toFixed(1)}`,
-                )
-                .join('')}
-              fill="none"
-              stroke={strokeOf(leads)}
-              strokeWidth={leads ? 2.5 : 1.5}
-              strokeDasharray={dashes[strategy]}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })}
+        {tracks.map(({ name, values }) => (
+          <path
+            key={name}
+            d={turns(values, start)
+              .map(
+                (i, n) =>
+                  `${n ? 'L' : 'M'}${i} ${y((values[i] / values[start] - 1) * 100).toFixed(1)}`,
+              )
+              .join('')}
+            fill="none"
+            {...strokeOf(name, leads(leaders, name))}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
       </Plot>
       <span
         className="absolute right-0 text-14 text-sub"
@@ -429,11 +429,11 @@ function ReturnLines({
 
 const drawdownArea = (
   { dates, tracks }: Comparison,
-  strategy: Strategy,
+  name: LineName,
   start: number,
   scale: number,
 ) => {
-  const values = tracks.find((track) => track.strategy === strategy)?.values;
+  const values = tracks.find((track) => track.name === name)?.values;
   if (!values) return '';
   const points = drawdownsFrom(values, start).map(
     (value, i) => `${start + i} ${(-value * scale).toFixed(1)}`,
@@ -442,10 +442,8 @@ const drawdownArea = (
   return `M${start} 0L${points.join('L')}L${dates.length - 1} 0Z`;
 };
 
-const underwaterBar = (outcomes: Outcome[], strategy: Strategy) => {
-  const span = outcomes.find(
-    (outcome) => outcome.strategy === strategy,
-  )?.underwater;
+const underwaterBar = (outcomes: Outcome[], name: LineName) => {
+  const span = outcomes.find((outcome) => outcome.name === name)?.underwater;
 
   return span ? `M${span.from} 4H${span.to}V28H${span.from}Z` : '';
 };
@@ -464,30 +462,44 @@ function Labels({
   return (
     <ul className="relative">
       {outcomes.map((outcome, i) => {
-        const { strategy } = outcome;
-        const leads = leaders.includes(strategy);
+        const { name } = outcome;
+        const strong = leads(leaders, name);
+        const label = (
+          <>
+            <span className="flex items-center gap-1.5 text-16 leading-[22px]">
+              {measure === 'return' && (
+                <LineSample name={name} strong={strong} />
+              )}
+              <span
+                className={cn(
+                  isStrategy(name) &&
+                    'underline decoration-axis underline-offset-4',
+                )}
+              >
+                {name}
+              </span>
+            </span>
+            <span className="block text-18 leading-[22px] whitespace-nowrap">
+              {formatOutcome(outcome, measure)}
+            </span>
+          </>
+        );
         return (
           <li
-            key={strategy}
+            key={name}
             className="absolute left-0 w-full"
             style={{ top: tops[i] }}
           >
-            <Link
-              href={`/strategy/${strategy}`}
-              className={cn('block min-h-11', leads && 'font-bold')}
-            >
-              <span className="flex items-center gap-1.5 text-16 leading-[22px]">
-                {measure === 'return' && (
-                  <LineSample strategy={strategy} strong={leads} />
-                )}
-                <span className="underline decoration-axis underline-offset-4">
-                  {strategy}
-                </span>
-              </span>
-              <span className="block text-18 leading-[22px] whitespace-nowrap">
-                {formatOutcome(outcome, measure)}
-              </span>
-            </Link>
+            {isStrategy(name) ? (
+              <Link
+                href={`/strategy/${name}`}
+                className={cn('block min-h-11', strong && 'font-bold')}
+              >
+                {label}
+              </Link>
+            ) : (
+              <div className="text-sub">{label}</div>
+            )}
           </li>
         );
       })}

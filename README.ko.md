@@ -34,6 +34,20 @@
 - 상위 4개 중 모멘텀 스코어가 0 이하인 자산의 25%는 안전 자산 중 모멘텀 스코어가 더 높은 자산으로 보냅니다.
 - HAA는 위의 가중 점수가 아니라 1, 3, 6, 12개월 수익률의 단순 평균(13612U)으로 모멘텀을 계산합니다.
 
+## [GTAA Strategy](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461)
+
+메브 페이버의 전술적 자산배분(Faber, 2007) 가운데 자산 5개를 쓰는 판입니다. 역시 책에는 없습니다.
+
+- 공격 자산: SPY(S&P500), VEA(선진국), IEF(미국 중기채), VNQ(리츠), DBC(원자재), 20%씩
+- 현금 자산: BIL(미국 초단기 국채)
+- 월말 가격이 10개월 평균(이번 달을 포함한 최근 10개 월말 가격의 단순 평균)보다 높은 자산만 가집니다.
+- 평균 이하인 자산의 20%는 BIL에 넣습니다.
+- 모멘텀 스코어는 쓰지 않습니다. API와 리포트에는 10개월 평균보다 몇 % 높은지를 대신 적습니다.
+
+## 60/40
+
+전략이 아니라 견주어 보는 기준선입니다. SPY 60%, AGG 40%를 들고 해마다 12월 말에 이 비중으로 되돌립니다.
+
 ## [Momentum score](https://ycharts.com/glossary/terms/momentum_fractile)
 
 ```
@@ -41,7 +55,7 @@
 ```
 > Where p0 = the asset’s price at today’s close, p1 = the asset’s price at the close of the previous trading day and so on. 21, 63, 126 and 252 days correspond to 1, 3, 6 and 12 months.
 
-배당을 반영한 월말 종가로 계산하고, 매월 말에 리밸런싱합니다. VAA와 DAA는 위의 가중 점수를, HAA는 위 HAA 항목의 13612U 평균을 씁니다.
+배당을 반영한 월말 종가로 계산하고, 매월 말에 리밸런싱합니다. VAA와 DAA는 위의 가중 점수를, HAA는 위 HAA 항목의 13612U 평균을, GTAA는 10개월 평균을 씁니다.
 
 # Stack
 
@@ -77,7 +91,7 @@ bun run check      # Biome
 
 `apps/server/src`는 도메인별로 나눈다.
 
-- `strategy/`: 모멘텀 점수, VAA·DAA·HAA 배분, 리포트 글, HTTP 경로, 예약 작업
+- `strategy/`: 모멘텀 점수, VAA·DAA·HAA·GTAA 배분, 모의 수익과 60/40 기준선, 리포트 글, HTTP 경로, 예약 작업
 - `price/`: Equibles 가격과 하루 단위 캐시
 - `config/`, `database/`, `logger/`, `common/`: 모든 도메인이 같이 쓰는 코드
 

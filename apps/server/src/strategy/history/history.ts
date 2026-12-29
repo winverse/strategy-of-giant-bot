@@ -1,7 +1,7 @@
 import { endOfMonth, format, subMonths } from 'date-fns';
 import type { RawHistoricalPrice } from '#price/price.types';
 import { toAllocationView } from '#strategy/allocation/view';
-import { momentumWeights, scoreTicker } from '#strategy/momentum/score';
+import { scoreFor } from '#strategy/momentum/score';
 import type {
   AllocationHistory,
   MomentumScoreSummary,
@@ -21,12 +21,7 @@ export const toSummary = (
   Object.entries(tickersByStrategy[strategy]).map(([group, tickers]) => ({
     group,
     tickers: tickers.map((ticker) => ({
-      ...scoreTicker(
-        ticker,
-        pricesOf(ticker),
-        today,
-        momentumWeights[strategy],
-      ),
+      ...scoreFor(strategy, ticker, pricesOf(ticker), today),
       description: describeTicker(ticker),
     })),
   }));

@@ -14,7 +14,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 - Run everything from the repo root, with `S=.claude/skills/verify-giants-api/scripts`.
 - Drive HTTP only through `$S/capture.sh http <label> <METHOD> <path>`, so every request leaves proof.
-- Strategy values are `VAA`, `DAA` and `HAA` (case-insensitive).
+- Strategy values are `VAA`, `DAA`, `HAA` and `GTAA` (case-insensitive).
 - Label captures `<feature>-<step>-<what>` so the evidence dir reads in order.
 - Take a `$S/capture.sh db <label>` snapshot before and after any step that should touch the cache.
 
@@ -37,7 +37,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Strategy report](./strategy-report.md) covers the VAA, DAA and HAA "what to buy" text, checked against the README rules.
+- [Strategy report](./strategy-report.md) covers the VAA, DAA, HAA and GTAA "what to buy" text, checked against the README rules.
 - [Momentum scores](./momentum-scores.md) covers the per-ticker score JSON for each strategy group and its input validation.
 - [Allocations](./allocations.md) covers the per-strategy allocation JSON (mode, canary, holdings) that the web dashboard draws, checked against the report.
 - [Price cache](./price-cache.md) covers the once-per-day Equibles fetch stored in Postgres and reused by later requests.

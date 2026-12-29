@@ -1,11 +1,11 @@
 # Momentum scores
 
-The scores route returns, for one strategy, each ticker group with every ticker's momentum score. For each ticker it also returns the four month-end comparisons the score is built from. Each ticker also has a Korean `description`. Each comparison has its from/to dates, the period return, and the weighted return (×12, ×4, ×2, ×1; HAA uses 13612U, so ×0.25 each and the score is the plain average of the four returns).
+The scores route returns, for one strategy, each ticker group with every ticker's momentum score. For each ticker it also returns the four month-end comparisons the score is built from. Each ticker also has a Korean `description`. Each comparison has its from/to dates, the period return, and the weighted return (×12, ×4, ×2, ×1; HAA uses 13612U, so ×0.25 each and the score is the plain average of the four returns). GTAA has one comparison instead: the base close against the average of the 10 month-end closes up to it, in percent.
 
 ## Sub-features
 
-- `scores-groups` returns the strategy's groups in order: VAA `offense`, `defense`; DAA `canary`, `offense`, `defense`; HAA `canary`, `offense`, `defense`.
-- `scores-outline` returns four comparisons per ticker, all ending on the same base date (last trading day of last month) and starting 1, 3, 6 and 12 months earlier.
+- `scores-groups` returns the strategy's groups in order: VAA `offense`, `defense`; DAA `canary`, `offense`, `defense`; HAA `canary`, `offense`, `defense`; GTAA `offense`, `defense`.
+- `scores-outline` returns four comparisons per ticker, all ending on the same base date (last trading day of last month) and starting 1, 3, 6 and 12 months earlier (GTAA: one, starting 9 months earlier).
 - `scores-validation` rejects an unknown strategy with `400 BAD_REQUEST`.
 
 ## How to get to it (user POV)

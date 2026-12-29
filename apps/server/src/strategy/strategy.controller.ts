@@ -37,6 +37,11 @@ export class StrategyController {
     return await this.strategyService.getPortfolio(strategy);
   }
 
+  @Get('/benchmark')
+  async getBenchmark() {
+    return await this.strategyService.getBenchmark();
+  }
+
   @Get('/candles')
   async getCandles(
     @Query('ticker') ticker: unknown,

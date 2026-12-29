@@ -1,6 +1,7 @@
-export type Strategy = 'VAA' | 'DAA' | 'HAA';
+export type Strategy = 'VAA' | 'DAA' | 'HAA' | 'GTAA';
 
-// Return from one month-end close to the base month-end close
+// Return from one month-end close to the base month-end close. GTAA has a single
+// one: the base close against the average of the 10 month-ends up to it
 export type QuarterlyOutline = {
   from: string;
   to: string;
@@ -170,4 +171,12 @@ export type StrategyPortfolio = {
   // The month-end in force at the series start, then every month-end inside
   // it (each one a rebalance)
   rebalances: PortfolioRebalance[];
+};
+
+// GET /assets/benchmark: a fixed stock and bond mix to compare strategies with
+export type Benchmark = {
+  name: '60/40';
+  asOf: string | null;
+  // Same days and meaning as StrategyPortfolio's series
+  series: PortfolioPoint[];
 };

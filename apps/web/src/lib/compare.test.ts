@@ -1,22 +1,22 @@
 /// <reference types="bun" />
 import { describe, expect, it } from 'bun:test';
-import type { Strategy } from '@/lib/api';
 import {
   compareOutcomes,
   compareTracks,
   drawdownsFrom,
   measureFrom,
+  type LineName,
   type Outcome,
   startIndexes,
 } from '@/lib/compare';
 
-const series = (strategy: Strategy, values: Record<string, number>) => ({
-  strategy,
+const series = (name: LineName, values: Record<string, number>) => ({
+  name,
   points: Object.entries(values).map(([date, value]) => ({ date, value })),
 });
 
-const outcome = (strategy: Strategy, values: Partial<Outcome>): Outcome => ({
-  strategy,
+const outcome = (name: LineName, values: Partial<Outcome>): Outcome => ({
+  name,
   return: 0,
   drawdown: 0,
   recovery: 0,
@@ -123,7 +123,7 @@ describe('compareOutcomes', () => {
       outcome('HAA', { return: 20, drawdown: -10, recovery: 100 }),
     ];
     const order = (measure: 'return' | 'drawdown' | 'recovery') =>
-      compareOutcomes(outcomes, measure).ranked.map(({ strategy }) => strategy);
+      compareOutcomes(outcomes, measure).ranked.map(({ name }) => name);
 
     expect(order('return')).toEqual(['DAA', 'HAA', 'VAA']);
     expect(order('drawdown')).toEqual(['VAA', 'HAA', 'DAA']);
@@ -152,5 +152,19 @@ describe('compareOutcomes', () => {
 
     expect(leaders(10.004, 9.998)).toEqual(['VAA', 'DAA']);
     expect(leaders(10.006, 10.004)).toEqual(['VAA']);
+  });
+
+  it('60/40이 가장 높아도 순서에만 들어가고 1위는 전략이다', () => {
+    const { ranked, leaders } = compareOutcomes(
+      [
+        outcome('VAA', { return: 10 }),
+        outcome('GTAA', { return: 20 }),
+        outcome('60/40', { return: 30 }),
+      ],
+      'return',
+    );
+
+    expect(ranked.map(({ name }) => name)).toEqual(['60/40', 'GTAA', 'VAA']);
+    expect(leaders).toEqual(['GTAA']);
   });
 });

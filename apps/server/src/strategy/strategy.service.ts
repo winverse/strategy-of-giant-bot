@@ -10,9 +10,11 @@ import { today } from '#common/utils/date';
 import { PriceService } from '#price/price.service';
 import type { RawHistoricalPrice } from '#price/price.types';
 import { allocateDAA } from '#strategy/allocation/daa';
+import { allocateGTAA } from '#strategy/allocation/gtaa';
 import { allocateHAA } from '#strategy/allocation/haa';
 import { allocateVAA } from '#strategy/allocation/vaa';
 import { toAllocationView } from '#strategy/allocation/view';
+import { benchmarkTickers, toBenchmark } from '#strategy/history/benchmark';
 import { candleIntervals, toCandles } from '#strategy/history/candles';
 import {
   portfolioMonths,
@@ -28,10 +30,17 @@ import {
   toTargets,
   yearsStart,
 } from '#strategy/history/portfolio';
-import { daaMessage, haaMessage, vaaMessage } from '#strategy/report/message';
+import { scoreMonths } from '#strategy/momentum/score';
+import {
+  daaMessage,
+  gtaaMessage,
+  haaMessage,
+  vaaMessage,
+} from '#strategy/report/message';
 import type {
   AllocationHistory,
   AllocationView,
+  Benchmark,
   CandleInterval,
   MomentumScoreSummary,
   Strategy,
@@ -39,9 +48,16 @@ import type {
   StrategyPortfolio,
   TickerCandles,
 } from '#strategy/strategy.types';
-import { describeTicker, tickersByStrategy } from '#strategy/tickers';
+import {
+  describeTicker,
+  type Ticker,
+  tickersByStrategy,
+} from '#strategy/tickers';
 
-const strategies: Strategy[] = ['VAA', 'DAA', 'HAA'];
+const strategies: Strategy[] = ['VAA', 'DAA', 'HAA', 'GTAA'];
+
+const tickersOf = (strategy: Strategy) =>
+  Object.values(tickersByStrategy[strategy]).flat();
 
 const reportTable: Record<
   Strategy,
@@ -50,6 +66,7 @@ const reportTable: Record<
   VAA: (summary, today) => vaaMessage(summary, allocateVAA(summary), today),
   DAA: (summary, today) => daaMessage(summary, allocateDAA(summary), today),
   HAA: (summary, today) => haaMessage(summary, allocateHAA(summary), today),
+  GTAA: (summary, today) => gtaaMessage(summary, allocateGTAA(summary), today),
 };
 
 @Injectable()
@@ -68,10 +85,8 @@ export class StrategyService {
     return upperStrategy;
   }
   // Each ticker's prices once, in parallel (the price cache also dedupes)
-  private async loadPrices(strategy: Strategy) {
-    const tickers = [
-      ...new Set(Object.values(tickersByStrategy[strategy]).flat()),
-    ];
+  private async loadPrices(names: Ticker[]) {
+    const tickers = [...new Set(names)];
     const prices = await Promise.all(
       tickers.map((ticker) => this.priceService.getPrices(ticker)),
     );
@@ -88,7 +103,7 @@ export class StrategyService {
     const upperStrategy = this.toStrategy(strategy);
 
     try {
-      const { pricesOf } = await this.loadPrices(upperStrategy);
+      const { pricesOf } = await this.loadPrices(tickersOf(upperStrategy));
 
       return toSummary(upperStrategy, pricesOf, new Date());
     } catch (error) {
@@ -119,7 +134,7 @@ export class StrategyService {
     const upperStrategy = this.toStrategy(strategy);
 
     try {
-      const { pricesOf } = await this.loadPrices(upperStrategy);
+      const { pricesOf } = await this.loadPrices(tickersOf(upperStrategy));
 
       return toHistory(upperStrategy, pricesOf, new Date());
     } catch (error) {
@@ -130,13 +145,20 @@ export class StrategyService {
     const upperStrategy = this.toStrategy(strategy);
 
     try {
-      const { tickers, pricesOf } = await this.loadPrices(upperStrategy);
+      const { tickers, pricesOf } = await this.loadPrices(
+        tickersOf(upperStrategy),
+      );
       const today = new Date();
 
       return {
         strategy: upperStrategy,
         tickers: tickers.map((ticker) =>
-          toPerformance(ticker, pricesOf(ticker), today),
+          toPerformance(
+            ticker,
+            pricesOf(ticker),
+            today,
+            scoreMonths(upperStrategy),
+          ),
         ),
       };
     } catch (error) {
@@ -149,7 +171,9 @@ export class StrategyService {
     const upperStrategy = this.toStrategy(strategy);
 
     try {
-      const { tickers, pricesOf } = await this.loadPrices(upperStrategy);
+      const { tickers, pricesOf } = await this.loadPrices(
+        tickersOf(upperStrategy),
+      );
       const { months } = toHistory(
         upperStrategy,
         pricesOf,
@@ -173,6 +197,15 @@ export class StrategyService {
         series: seriesFrom(points, from),
         rebalances: from ? rebalancesSince(months, from) : [],
       };
+    } catch (error) {
+      throw new InternalServerErrorException(error);
+    }
+  }
+  async getBenchmark(): Promise<Benchmark> {
+    try {
+      const { pricesOf } = await this.loadPrices(benchmarkTickers);
+
+      return toBenchmark(pricesOf, new Date());
     } catch (error) {
       throw new InternalServerErrorException(error);
     }

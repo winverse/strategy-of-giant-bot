@@ -1,5 +1,5 @@
 // Shapes of the GET /api/v1/assets endpoints (apps/server)
-export type Strategy = 'VAA' | 'DAA' | 'HAA';
+export type Strategy = 'VAA' | 'DAA' | 'HAA' | 'GTAA';
 export type Mode = 'offense' | 'defense' | 'mixed';
 
 export type Canary = {
@@ -97,6 +97,15 @@ export type Portfolio = {
   }[];
 };
 
+// GET /assets/benchmark: a fixed mix (SPY 60%, AGG 40%, put back every
+// December), on the same days as the portfolio series
+export const benchmarkName = '60/40';
+export type Benchmark = {
+  name: typeof benchmarkName;
+  asOf: string | null;
+  series: PortfolioPoint[];
+};
+
 // GET /assets/candles: raw (unadjusted) OHLC bars
 export type Interval = 'day' | 'week' | 'month';
 
@@ -123,7 +132,7 @@ export type Candles = {
 
 export type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 
-export const strategies: Strategy[] = ['VAA', 'DAA', 'HAA'];
+export const strategies: Strategy[] = ['VAA', 'DAA', 'HAA', 'GTAA'];
 
 // Read at request time on the Next server, so the browser never calls the API
 const baseUrl = () =>
@@ -180,6 +189,7 @@ export const getPerformance = (strategy: Strategy) =>
   getJson<Performance>(`/assets/performance?strategy=${strategy}`);
 export const getPortfolio = (strategy: Strategy) =>
   getJson<Portfolio>(`/assets/portfolio?strategy=${strategy}`);
+export const getBenchmark = () => getJson<Benchmark>('/assets/benchmark');
 export const getCandles = (ticker: string, interval: Interval) =>
   getJson<Candles>(
     `/assets/candles?ticker=${encodeURIComponent(ticker)}&interval=${interval}`,

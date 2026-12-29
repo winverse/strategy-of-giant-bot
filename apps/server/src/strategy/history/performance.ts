@@ -105,6 +105,7 @@ export const toPerformance = (
   name: string,
   prices: RawHistoricalPrice[],
   today: Date,
+  monthsAgo?: number[],
 ): TickerPerformance => {
   const [latest, previous] = prices;
 
@@ -121,6 +122,8 @@ export const toPerformance = (
     },
     trailing: trailingReturns(prices),
     ...priceSeries(prices, today),
-    scoreDates: pickMonthEndPrices(prices, today).map(({ date }) => date),
+    scoreDates: pickMonthEndPrices(prices, today, monthsAgo).map(
+      ({ date }) => date,
+    ),
   };
 };

@@ -3,7 +3,13 @@ import { Suspense } from 'react';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Footnote, Loading, Screen } from '@/components/screen';
 import { StrategyCompare } from '@/components/StrategyCompare';
-import { getPortfolio, type Portfolio, strategies } from '@/lib/api';
+import {
+  benchmarkName,
+  getBenchmark,
+  getPortfolio,
+  type Portfolio,
+  strategies,
+} from '@/lib/api';
 import { compareTracks, startIndexes } from '@/lib/compare';
 
 // The series reaches further back, for the yearly screen
@@ -12,24 +18,31 @@ const lastFiveYears = ({ series, trailing }: Portfolio) => {
   return series.filter(({ date }) => date >= from);
 };
 
-// A ranking of two out of three would mislead, so one failure stops the page
+// A ranking with a strategy missing would mislead, so one failure stops the page
 async function Home() {
-  const entries = await Promise.all(
-    strategies.map(async (strategy) => ({
+  const [benchmark, ...entries] = await Promise.all([
+    getBenchmark(),
+    ...strategies.map(async (strategy) => ({
       strategy,
       result: await getPortfolio(strategy),
     })),
-  );
-  const failed = entries.flatMap(({ strategy, result }) =>
-    result.ok ? [] : [`${strategy}: ${result.message}`],
-  );
-  if (failed.length > 0) return <ErrorNote message={failed.join(' ')} />;
-
-  const comparison = compareTracks(
-    entries.flatMap(({ strategy, result }) =>
-      result.ok ? [{ strategy, points: lastFiveYears(result.data) }] : [],
+  ]);
+  const failed = [
+    ...entries.flatMap(({ strategy, result }) =>
+      result.ok ? [] : [`${strategy}: ${result.message}`],
     ),
-  );
+    ...(benchmark.ok ? [] : [`${benchmarkName}: ${benchmark.message}`]),
+  ];
+  if (!benchmark.ok || failed.length > 0)
+    return <ErrorNote message={failed.join(' ')} />;
+
+  // Only the days every line has are kept, so the strategies set the start
+  const comparison = compareTracks([
+    ...entries.flatMap(({ strategy, result }) =>
+      result.ok ? [{ name: strategy, points: lastFiveYears(result.data) }] : [],
+    ),
+    { name: benchmarkName, points: benchmark.data.series },
+  ]);
   if (startIndexes(comparison.dates).length < 2) {
     return <ErrorNote message="비교하려면 가격이 1년 넘게 있어야 해요." />;
   }

@@ -4,6 +4,7 @@
 #   check-report.sh VAA <scores-label> <report-label>
 #   check-report.sh DAA <scores-label> <report-label>
 #   check-report.sh HAA <scores-label> <report-label>
+#   check-report.sh GTAA <scores-label> <report-label>
 # Ties go to the earlier ticker in the group (stable sort), as in the app.
 # Writes <report-label>.check.txt into the evidence dir; exit 0 only if every expected line is in the report.
 set -euo pipefail
@@ -15,7 +16,7 @@ STATE="$REPO/.verify/giants-api/run/state.env"
 # shellcheck disable=SC1090
 . "$STATE"
 
-strategy="${1:?VAA, DAA or HAA}"
+strategy="${1:?VAA, DAA, HAA or GTAA}"
 scores="$EVIDENCE/${2:?scores label}.json"
 report="$EVIDENCE/${3:?report label}.txt"
 out="$EVIDENCE/$3.check.txt"
@@ -68,8 +69,19 @@ case "$strategy" in
         "안전 자산(모멘텀 스코어가 더 높은 쪽): \($cash)",
         "종목별 매수 금액 비율: \($alloc | map("\(.name) \(.ratio)%") | join(", "))"' "$scores")"
     ;;
+  GTAA)
+    # 20% for each offense ticker above its 10-month average; BIL takes the rest.
+    expected="$(jq -r '
+      (map({(.group): .tickers}) | add) as $g
+      | $g.defense[0].name as $cash
+      | ($g.offense | map(select(.momentumScore > 0) | .name)) as $kept
+      | (5 - ($kept | length)) as $replaced
+      | "10개월 평균보다 높은 자산: \(if ($kept | length) > 0 then ($kept | join(",")) else "구매 종목 없음" end)",
+        "10개월 평균 이하라 \($cash)로 바꾼 종목 수: \($replaced)",
+        "종목별 매수 금액 비율: \(($kept | map("\(.) 20%")) + (if $replaced > 0 then ["\($cash) \(20 * $replaced)%"] else [] end) | join(", "))"' "$scores")"
+    ;;
   *)
-    echo "check-report: strategy must be VAA, DAA or HAA" >&2
+    echo "check-report: strategy must be VAA, DAA, HAA or GTAA" >&2
     exit 1
     ;;
 esac

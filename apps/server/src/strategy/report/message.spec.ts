@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { allocateDAA } from '#strategy/allocation/daa';
+import { allocateGTAA } from '#strategy/allocation/gtaa';
 import { allocateHAA } from '#strategy/allocation/haa';
 import { allocateVAA } from '#strategy/allocation/vaa';
-import { daaMessage, haaMessage, vaaMessage } from '#strategy/report/message';
+import {
+  daaMessage,
+  gtaaMessage,
+  haaMessage,
+  vaaMessage,
+} from '#strategy/report/message';
 import { today } from '#test/fixtures/prices';
 import { summaryOf } from '#test/fixtures/summary';
 
@@ -102,5 +108,32 @@ describe('haaMessage', () => {
     expect(text).toContain('0 이하입니다. 전액 안전 자산으로 갑니다.');
     expect(text).toContain('상위 0개 종목: 구매 종목 없음');
     expect(text).toContain('종목별 매수 금액 비율: IEF 100%');
+  });
+});
+
+describe('gtaaMessage', () => {
+  const textOf = (offense: Record<string, number>) => {
+    const summary = summaryOf({ offense, defense: { BIL: 0.4 } });
+    return gtaaMessage(summary, allocateGTAA(summary), today);
+  };
+
+  it('평균보다 높은 자산, BIL로 바꾼 수, 종목별 비중을 적는다', () => {
+    const text = textOf({ SPY: 5, VEA: -1, IEF: 1, VNQ: -3, DBC: 2 });
+
+    expect(text).toStartWith(
+      '[GTAA Strategy]\n날짜: 26년 11월 10일\n기준일: 2026-10-30 (월말 종가)\n',
+    );
+    expect(text).toContain('10개월 평균보다 높은 자산: SPY,IEF,DBC\n');
+    expect(text).toContain('10개월 평균 이하라 BIL로 바꾼 종목 수: 2\n');
+    expect(text).toContain(
+      '종목별 매수 금액 비율: SPY 20%, IEF 20%, DBC 20%, BIL 40%\n',
+    );
+  });
+
+  it('모두 평균 아래면 구매 종목 없음과 BIL 100%를 적는다', () => {
+    const text = textOf({ SPY: -1, VEA: -1, IEF: -1, VNQ: -1, DBC: -1 });
+
+    expect(text).toContain('10개월 평균보다 높은 자산: 구매 종목 없음\n');
+    expect(text).toContain('종목별 매수 금액 비율: BIL 100%\n');
   });
 });

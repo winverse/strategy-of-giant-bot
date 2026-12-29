@@ -1,16 +1,24 @@
-import type { PortfolioPoint, Strategy } from '@/lib/api';
+import {
+  type benchmarkName,
+  isStrategy,
+  type PortfolioPoint,
+  type Strategy,
+} from '@/lib/api';
 
 export type Measure = 'return' | 'drawdown' | 'recovery';
 
-// Daily values of each strategy on the dates they all have
-export type Track = { strategy: Strategy; values: number[] };
+// A strategy, or the fixed mix they are all held against
+export type LineName = Strategy | typeof benchmarkName;
+
+// Daily values of each line on the dates they all have
+export type Track = { name: LineName; values: number[] };
 export type Comparison = { dates: string[]; tracks: Track[] };
 
 // Indexes into dates, both ends included
 export type Span = { from: number; to: number };
 
 export type Outcome = {
-  strategy: Strategy;
+  name: LineName;
   return: number; // percent
   drawdown: number; // percent, 0 or below
   recovery: number; // most days in a row below an earlier peak
@@ -26,7 +34,7 @@ const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / dayMs);
 
 export const compareTracks = (
-  series: { strategy: Strategy; points: PortfolioPoint[] }[],
+  series: { name: LineName; points: PortfolioPoint[] }[],
 ): Comparison => {
   const byDate = series.map(
     ({ points }) => new Map(points.map(({ date, value }) => [date, value])),
@@ -37,8 +45,8 @@ export const compareTracks = (
 
   return {
     dates,
-    tracks: series.map(({ strategy }, i) => ({
-      strategy,
+    tracks: series.map(({ name }, i) => ({
+      name,
       values: dates.map((date) => byDate[i].get(date) as number),
     })),
   };
@@ -68,7 +76,7 @@ export const measureFrom = (
   { dates, tracks }: Comparison,
   start: number,
 ): Outcome[] =>
-  tracks.map(({ strategy, values }) => {
+  tracks.map(({ name, values }) => {
     const last = values.length - 1;
     let peakAt = start;
     let drawdown = 0;
@@ -89,7 +97,7 @@ export const measureFrom = (
     }
 
     return {
-      strategy,
+      name,
       return: (values[last] / values[start] - 1) * 100,
       drawdown,
       recovery,
@@ -105,13 +113,18 @@ const rank = (outcome: Outcome, measure: Measure) =>
     ? -outcome.recovery
     : Number(outcome[measure].toFixed(2));
 
+// Every line in order; only a strategy can lead, whatever the fixed mix did
 export const compareOutcomes = (outcomes: Outcome[], measure: Measure) => {
   const ranked = outcomes.toSorted(
     (a, b) => rank(b, measure) - rank(a, measure),
   );
-  const best = rank(ranked[0], measure);
-  const leaders = ranked
-    .filter((outcome) => rank(outcome, measure) === best)
+  const strategies = ranked.flatMap(({ name, ...outcome }) =>
+    isStrategy(name)
+      ? [{ strategy: name, at: rank({ name, ...outcome }, measure) }]
+      : [],
+  );
+  const leaders = strategies
+    .filter(({ at }) => at === strategies[0].at)
     .map(({ strategy }) => strategy);
 
   return { ranked, leaders };
