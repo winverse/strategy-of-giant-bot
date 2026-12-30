@@ -44,6 +44,22 @@ Global Tactical Asset Allocation (Faber, 2007), the five-asset version. It is no
 - An asset at or below its average gives its 20% to BIL.
 - GTAA uses no momentum score. The API and the report give the distance from the 10-month average in percent instead.
 
+## Other strategies on the site
+
+The web app also shows these. Their rules are in `apps/server/src/plan/signals.ts` and `catalog.ts`.
+
+| Strategy | Rule |
+| --- | --- |
+| Dual Momentum (GEM), Antonacci 2014 | SPY against BIL over 12 months, then the better of SPY and VEU; else AGG |
+| Accelerating Dual Momentum (ADM), Hanly 2018 | the better of SPY and SCZ by the average of 1, 3 and 6 months; if both are at or below 0, the better month of TLT and TIP |
+| PAA, Keller & Keuning 2016 | a sixth to IEF for each of 12 ETFs at or below the average of its last 13 month-end prices, the rest in the top 6 |
+| BAA-G4 and BAA-G12, Keller 2022 | if SPY, VWO, VEA and BND all score above 0, the top 1 of 4 or top 6 of 12; else the top 3 of 7 safe ETFs |
+| LAA, Keller 2019 | IWD, GLD, IEF and QQQ, 25% each; QQQ becomes SHY when unemployment is above its 12-month average and SPY below its 200-day average |
+| 200-day average | SPY above its 200-day average, else BIL |
+| All Weather, Permanent Portfolio, Golden Butterfly, Buffett 90/10 | fixed weights, put back at the end of every year |
+
+On the site any strategy with a signal can be rebalanced monthly on any day, weekly on any weekday, or daily. The report stays on month-ends.
+
 ## 60/40
 
 A reference line, not a strategy: SPY 60% and AGG 40%, put back to those weights at the end of every December.
@@ -60,7 +76,7 @@ This project uses month-end, dividend-adjusted closing prices, and rebalances at
 # Stack
 
 ## Frontend
- - Next.js 16 (App Router, React Compiler, Cache Components)
+ - Next.js 16 (App Router, React Compiler)
  - Tailwind CSS 4, Base UI
 
 ## Backend
@@ -92,6 +108,7 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 `apps/server/src` is grouped by domain.
 
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
+- `plan/`: the 15 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
 - `price/`: Equibles prices and their daily cache
 - `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 
@@ -109,5 +126,5 @@ Rules:
 - [X] Build the text report from momentum scores
 - [ ] Docker
 - [ ] Deploy to AWS
-- [ ] Plan the frontend
+- [X] Plan and build the frontend
 

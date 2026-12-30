@@ -73,7 +73,7 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 | Golden Butterfly | VTI, IWN, TLT, SHY, GLD, 20 each | Portfolio Charts |
 | Buffett 90/10 | SPY 90, SHY 10 | Warren Buffett |
 
-- The server has the first four. The rules of the others are in `scripts/design/build-plans.ts`; a second program written apart gave the same holdings on all 1,545 days (10,815 of 10,815, 2026-12-30).
+- The server has all of them (`apps/server/src/plan/`), with the same results as the prototype's `scripts/design/build-plans.ts` on every day and plan (2026-12-30). A second program written apart gave the same holdings on all 1,545 days (10,815 of 10,815, 2026-12-30).
 - Rules were read from descriptions of the papers (CXO Advisory, Allocate Smartly, Index Swing Trader), not from the papers. EEM, IYR, EFA and AGG in some of them are VWO, VNQ, VEA and BND here.
 - LAA also needs US unemployment. Equibles serves it (`GET /v1/economic/series/UNRATE/observations`), the same figures as FRED in all 102 months from June 2018; It counts from the 10th of the next month; October 2025 is blank and is skipped.
 - Five ETFs are new to the Equibles requests: VTI, VEU, SCZ, IWD and IWN.
@@ -86,7 +86,7 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 - Best day: the highest final value over the whole data (six years), picked with hindsight. The screens say so. Checked on 2026-12-30: the best day of 2021-2023 ranked 14th to 20th of 31 days in 2024-2026, so the default flatters the past and promises nothing. The published rules of all four strategies rebalance at month-end.
 - The strategy screen shows one bar a day; pressing a bar changes every chart. It also shows how often the holdings change in a year, because costs are left out and daily plans trade most.
 - The Discord report still follows month-ends. Changing it is a separate decision.
-- To build: the server's scores take any base date instead of month-ends only, and the portfolio endpoint takes a plan. `scripts/design/build-plans.ts` shows the calculation.
+- The server works it out: `GET /api/v1/plans?every=month|week|day&on=best|<day>`.
 
 **Sign-in** is Google only, and only the watchlist needs it; every other screen is open. Each reader sees their own list, on any device.
 

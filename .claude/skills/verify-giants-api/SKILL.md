@@ -5,7 +5,7 @@ description: Launch an isolated instance of the giants-strategy-bot API (apps/se
 
 # Verify the giants-strategy-bot API
 
-The user-facing product is the **strategy report**: the server computes VAA/DAA/HAA/GTAA momentum scores from Equibles month-end prices and writes "what to buy" text. The HTTP API in `apps/server` is the surface you drive. `GET /api/v1/assets/reports` returns that text. `apps/web` is a Next.js dashboard that reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`, `GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio`, `GET /api/v1/assets/benchmark` (60/40, takes no strategy) and `GET /api/v1/assets/candles` on the Next server side; this skill drives the API, not the page.
+The user-facing product is the **strategy report**: the server computes VAA/DAA/HAA/GTAA momentum scores from Equibles month-end prices and writes "what to buy" text. The HTTP API in `apps/server` is the surface you drive. `GET /api/v1/assets/reports` returns that text. The second product is the site, `apps/web`, which reads `GET /api/v1/plans`, `/gauges`, `/quotes` and `/assets/candles` on the Next server side; this skill drives the API, not the page. To see the pages, run the web app with `GIANTS_API_URL=http://127.0.0.1:5099`.
 
 All commands run from the repo root. Helpers live in `.claude/skills/verify-giants-api/scripts/` (below, `S=.claude/skills/verify-giants-api/scripts`).
 
@@ -13,7 +13,7 @@ All commands run from the repo root. Helpers live in `.claude/skills/verify-gian
 
 ```sh
 S=.claude/skills/verify-giants-api/scripts
-$S/quota.sh           # Equibles requests left today; exit 1 below 80 (a full pass)
+$S/quota.sh           # Equibles requests left today; exit 1 below 110 (a full pass)
 $S/launch.sh          # optional: VERIFY_API_PORT=5099 VERIFY_PG_PORT=55432 (defaults)
 ```
 
@@ -59,7 +59,7 @@ $S/capture.sh db   <label>                                             # Tickers
 $S/check-report.sh VAA <scores-label> <report-label>                   # report vs README rules
 ```
 
-Routes are under the global prefix `/api` with URI version `v1`, so `/api/v1/assets…`. Strategy values are `VAA`, `DAA`, `HAA` and `GTAA`, in any case (`vaa` works too). `check-report.sh` re-derives the expected picks from the captured scores with jq, following the README rules rather than the app's allocation code (`src/strategy/allocation/`), and checks that the report text states them.
+Routes are under the global prefix `/api` with URI version `v1`, so `/api/v1/assets…`. Strategy values are `VAA`, `DAA`, `HAA` and `GTAA`, in any case (`vaa` works too). The site's routes take no strategy: `/api/v1/plans?every=month|week|day&on=best|<day>`, `/api/v1/gauges`, `/api/v1/quotes`. `check-report.sh` re-derives the expected picks from the captured scores with jq, following the README rules rather than the app's allocation code (`src/strategy/allocation/`), and checks that the report text states them.
 
 Feature recipes are in [`features/README.md`](features/README.md). A proof that drives one convenient entry point is incomplete when the map lists others.
 
@@ -69,7 +69,7 @@ Feature recipes are in [`features/README.md`](features/README.md). A proof that 
 - Proof standards:
   - Drive the real HTTP path that produces the report text, not the allocation functions directly. The property test in `verify-allocation-rules` covers the logic alone.
   - Capture the action and the resulting state. Take a cache snapshot before and after, and keep the report text, the scores JSON it came from, and `check-report.sh` output.
-  - Verify side effects. A first request of the day must add one `Tickers` row per newly fetched ticker, dated today as `yy-MM-dd`, and a repeat must add none.
+  - Verify side effects. The load at startup must add one `Tickers` row per ticker (25), dated today as `yy-MM-dd`, and later requests must add none.
   - Mocks only where a production boundary already isolates the system: here there are none. Equibles is called for real.
 
 ## Cleanup
@@ -86,15 +86,15 @@ This stops the server and Postgres by recorded PID and data dir (never by proces
 - Side effects outside `.verify/`:
   - The app's winston logger writes to `apps/server/logs/` (gitignored). The server must run from `apps/server`, because Bun reads `tsconfig.json` from the cwd and without its decorator metadata Nest's dependency injection fails.
   - Bun loads `apps/server/.env` if it exists, but the `PORT` and `DATABASE_URL` set by `launch.sh` win.
-- Each fresh instance re-fetches prices from Equibles with the developer's key: 7 requests for VAA, 10 more for DAA's other tickers, and 3 more for HAA's (TIP, BIL, DBC). GTAA and 60/40 use tickers the others already fetch. Repeat requests the same day hit the cache.
-- Equibles allows **100 requests per key per day** (`X-RateLimit-Limit: 100`, observed 2026-11-10), reset at 00:00 UTC (09:00 KST). That is about five full passes a day, shared with the developer's own server. Once it is spent, a 429 is not retried (`isTransientEquiblesError` in `src/price/equibles.client.ts`): each uncached ticker makes one rejected call, and the request returns `500 {"statusCode":500,"message":"Equibles <TICKER>: Request failed with status code 429"}` in about 1 s with nothing cached. Stop at the first 429 and report the rest of the pass as blocked until the reset.
+- The server loads the prices of all 25 tickers as soon as it starts, for `/plans`. A fresh instance therefore spends about 101 Equibles requests (4 pages a ticker and one for unemployment) and needs about 25 s before `/plans` answers. Later requests the same day hit the cache.
+- Equibles allows **10,000 requests per key per day** on Plus (free until about 2027-02-10) and 100 on Free, which one launch would use up. The count resets at 00:00 UTC (09:00 KST) and is shared with the developer's own server. Once it is spent, a 429 is not retried (`isTransientEquiblesError` in `src/price/equibles.client.ts`): the request returns `500` with nothing cached. Stop at the first 429 and report the rest of the pass as blocked until the reset.
 - A failed fetch is logged as an `EquiblesError` (ticker, status, message) without the axios request, so `server.log` does not hold the API key (checked 2026-11-10). Older builds dumped the request with its `Authorization: Bearer` header. `cleanup.sh` still masks bearer tokens when it copies logs into the evidence dir, as a safeguard.
 
 ## Helpers
 
 | Script | Invocation | Purpose |
 | --- | --- | --- |
-| `quota.sh` | `$S/quota.sh [needed]` | one Equibles request; print today's remaining quota, exit 1 below `needed` (20) |
+| `quota.sh` | `$S/quota.sh [needed]` | one Equibles request; print today's remaining quota, exit 1 below `needed` (110) |
 | `launch.sh` | `$S/launch.sh` | start Postgres + schema + server, wait for ready |
 | `doctor.sh` | `$S/doctor.sh` | read-only health check of the instance |
 | `capture.sh` | `$S/capture.sh http <label> <METHOD> <path>` / `$S/capture.sh db <label>` | drive one request or snapshot the cache, saving proof |
