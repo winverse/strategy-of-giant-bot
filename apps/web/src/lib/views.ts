@@ -1,0 +1,255 @@
+import 'server-only';
+import type {
+  Candle,
+  Gauge,
+  Holding,
+  Plans,
+  PlanView,
+  Quote,
+  Watched,
+} from '@/lib/api';
+import { returnOf, startOf } from '@/lib/series';
+import {
+  birdsOf,
+  defenseOf,
+  measureOf,
+  MIX,
+  type Measure,
+} from '@/lib/strategies';
+
+// What each screen needs of the plans, and nothing more: all of it goes to the
+// browser. Pure, on the Next server
+
+const round = (line: number[]) => line.map((value) => Number(value.toFixed(3)));
+const signalsOf = ({ strategies }: Plans) =>
+  strategies.filter(({ kind }) => kind === 'signal');
+const heldIn = (holdings: Holding[], name: string) =>
+  holdings
+    .filter((x) => x.name === name)
+    .reduce((sum, { ratio }) => sum + ratio, 0);
+
+const mixHoldings = [
+  { name: 'SPY', ratio: 60 },
+  { name: 'AGG', ratio: 40 },
+];
+
+export type RankRow = {
+  name: string;
+  kind: PlanView['kind'] | 'benchmark';
+  plan: string;
+  line: number[];
+  holdings: Pick<Holding, 'name' | 'ratio'>[];
+};
+export const toRanking = (plans: Plans) => {
+  const rows: RankRow[] = plans.strategies.map((s) => ({
+    name: s.name,
+    kind: s.kind,
+    plan: s.rankPlan,
+    line: round(s.rankLine),
+    holdings: s.ranked.holdings,
+  }));
+  return {
+    asOf: plans.asOf,
+    dates: plans.dates,
+    // Why a strategy's own page shows another return than its rank
+    differs: plans.on === 'best' && plans.every !== 'day',
+    rankDay: signalsOf(plans)[0].rankPlan,
+    rows,
+    benchmark: {
+      name: MIX,
+      kind: 'benchmark',
+      plan: 'y',
+      line: round(plans.benchmark),
+      holdings: mixHoldings,
+    } satisfies RankRow,
+  };
+};
+export type Ranking = ReturnType<typeof toRanking>;
+
+const defenseShare = (plans: Plans, month: number) => {
+  const all = signalsOf(plans);
+  return Math.round(
+    all.reduce(
+      (sum, s) =>
+        sum + s.months[month].holdings.reduce((a, x) => a + x.defenseRatio, 0),
+      0,
+    ) / all.length,
+  );
+};
+
+export const toHome = (plans: Plans, quotes: Quote[]) => {
+  const { strategies } = plans;
+  const held = new Map<string, number>();
+  for (const { now } of strategies)
+    for (const { name, ratio } of now.holdings)
+      held.set(name, (held.get(name) ?? 0) + ratio);
+  const quoteOf = (name: string) => {
+    const quote = quotes.find((x) => x.name === name);
+    if (!quote) throw new Error(`no quote for ${name}`);
+    return quote;
+  };
+
+  return {
+    ranking: toRanking(plans),
+    strip: ['SPY', 'QQQ', 'VEA', 'TLT', 'GLD'].map((name) => {
+      const quote = quoteOf(name);
+      return { ...quote, recent: quote.recent.slice(-60) };
+    }),
+    defense: defenseShare(plans, signalsOf(plans)[0].months.length - 1),
+    leaving: Object.fromEntries(
+      signalsOf(plans).map((s) => [s.name, defenseOf(s.now.holdings)]),
+    ),
+    mostHeld: [...held]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([name]) => {
+        const { price, change } = quoteOf(name);
+        return { name, price, change };
+      }),
+  };
+};
+export type HomeView = ReturnType<typeof toHome>;
+
+export const toStrategy = (plans: Plans, name: string) => {
+  const own = plans.strategies.find((s) => s.name === name);
+  if (!own) return null;
+
+  return {
+    dates: plans.dates,
+    every: plans.every,
+    name,
+    fixed: own.kind === 'fixed',
+    plan: own.plan,
+    next: own.next,
+    line: round(own.line),
+    now: own.now,
+    birds: birdsOf(name, own.now.watched).map((bird) => ({
+      ...bird,
+      measure: measureOf(name, bird),
+    })),
+    months: own.months
+      .slice(-12)
+      .reverse()
+      .map(({ month, from, to, holdings }) => ({
+        month,
+        holdings,
+        value: returnOf(own.line, from, to),
+      })),
+    finals: own.finals,
+    movesPerYear: own.movesPerYear,
+    others: [
+      { name: MIX, line: round(plans.benchmark) },
+      ...plans.strategies
+        .filter((s) => s.name !== name)
+        .map((s) => ({ name: s.name, line: round(s.line) })),
+    ],
+  };
+};
+export type StrategyView = NonNullable<ReturnType<typeof toStrategy>>;
+
+export const toMonth = (plans: Plans) => {
+  const from = startOf(plans.dates, 'p1m');
+  return {
+    asOf: plans.asOf,
+    rows: plans.strategies.map((s) => ({
+      name: s.name,
+      fixed: s.kind === 'fixed',
+      plan: s.plan,
+      mode: s.now.mode,
+      now: s.now.holdings,
+      before: (s.previous ?? s.now).holdings,
+      value: returnOf(s.line, from),
+    })),
+    mixes: signalsOf(plans).map((s) => ({
+      name: s.name,
+      months: s.months
+        .slice(-12)
+        .map(({ month, holdings }) => ({ month, holdings })),
+    })),
+  };
+};
+export type MonthView = ReturnType<typeof toMonth>;
+
+export const toCanary = (plans: Plans, gauges: Gauge[]) => {
+  const signals = signalsOf(plans);
+  const rows = signals.map(({ name, now }) => ({
+    name,
+    date: now.date,
+    defense: defenseOf(now.holdings),
+    birds: birdsOf(name, now.watched).map((bird) => ({
+      ...bird,
+      measure: measureOf(name, bird),
+    })),
+  }));
+  return {
+    asOf: plans.asOf,
+    history: signals[0].months.map(({ month }, i) => ({
+      month,
+      defense: defenseShare(plans, i),
+    })),
+    rows,
+    gauges,
+  };
+};
+export type CanaryView = ReturnType<typeof toCanary>;
+
+// Three years of candles are enough for every indicator and period shown
+const candleYears = 3;
+
+type Holder = {
+  name: string;
+  fixed: boolean;
+  plan: string;
+  ratio: number;
+  score: number | null;
+  measure: Measure | null;
+  months: number[];
+};
+export const toEtf = (
+  plans: Plans,
+  quotes: Quote[],
+  name: string,
+  candles: Candle[],
+) => {
+  const quote = quotes.find((x) => x.name === name);
+  if (!quote) return null;
+
+  const since = `${Number(quote.date.slice(0, 4)) - candleYears}${quote.date.slice(4)}`;
+  const holders = plans.strategies
+    .filter((s) => s.now.watched.some((x) => x.name === name))
+    .map((s): Holder => {
+      const seen = s.now.watched.findLast(
+        (x): x is Watched & { score: number } =>
+          x.name === name && x.score !== null,
+      );
+      return {
+        name: s.name,
+        fixed: s.kind === 'fixed',
+        plan: s.plan,
+        ratio: heldIn(s.now.holdings, name),
+        score: seen?.score ?? null,
+        measure: seen ? measureOf(s.name, seen) : null,
+        months: s.months.map((m) => heldIn(m.holdings, name)),
+      };
+    })
+    .sort((a, b) => b.ratio - a.ratio);
+
+  return {
+    name,
+    price: quote.price,
+    change: quote.change,
+    candles: candles
+      .filter(({ time }) => time >= since && time <= quote.date)
+      .map(({ time, open, high, low, close, volume }) => ({
+        time,
+        open,
+        high,
+        low,
+        close,
+        volume,
+      })),
+    holders,
+    months: plans.strategies[0].months.map(({ month }) => month),
+  };
+};
+export type EtfView = NonNullable<ReturnType<typeof toEtf>>;

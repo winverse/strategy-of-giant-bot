@@ -1,157 +1,96 @@
-// Shapes of the GET /api/v1/assets endpoints (apps/server)
-export type Strategy = 'VAA' | 'DAA' | 'HAA' | 'GTAA';
-export type Mode = 'offense' | 'defense' | 'mixed';
+import 'server-only';
 
-export type Canary = {
+// Shapes of the /api/v1 endpoints (apps/server/src/plan/plan.types.ts)
+export type Every = 'month' | 'week' | 'day';
+export type On = 'best' | number;
+export type Mode = 'offense' | 'defense' | 'mixed' | 'hold';
+export type Holding = { name: string; ratio: number; defenseRatio: number };
+export type Watched = {
   name: string;
-  description?: string;
-  momentumScore: number;
-  favorable: boolean;
+  group: 'canary' | 'offense' | 'defense' | 'hold';
+  score: number | null;
 };
-
-export type Holding = {
-  name: string;
-  description?: string;
-  ratio: number;
-  // The part of ratio held as defense; the rest is offense
-  defenseRatio: number;
-};
-
-export type Allocation = {
-  strategy: Strategy;
-  baseDate: string | null;
+export type PlanRecord = {
+  date: string;
   mode: Mode;
-  canary: Canary[];
   holdings: Holding[];
+  watched: Watched[];
 };
-
-export type Outline = {
-  from: string;
-  to: string;
-  rateOfReturn: number;
-  adjustedReturn: number;
+export type PlanMonth = PlanRecord & {
+  month: string;
+  from: number;
+  to: number;
 };
-
-export type ScoredTicker = {
+export type PlanView = {
   name: string;
-  description?: string;
-  outline: Outline[];
-  momentumScore: number;
+  kind: 'signal' | 'fixed';
+  plan: string;
+  rankPlan: string;
+  line: number[];
+  rankLine: number[];
+  movesPerYear: number;
+  next: string;
+  now: PlanRecord;
+  previous: PlanRecord | null;
+  ranked: PlanRecord;
+  months: PlanMonth[];
+  finals: Record<string, number>;
 };
-
-export type ScoreGroup = { group: string; tickers: ScoredTicker[] };
-
-export type TrailingReturn = { from: string; rateOfReturn: number };
-
-// GET /assets/portfolio: a simulated portfolio that buys each month-end's
-// allocation at that close and holds it to the next month-end
-export type PortfolioPoint = { date: string; value: number };
-
-export type Portfolio = {
-  strategy: Strategy;
-  asOf: string | null;
-  start: string | null;
-  trailing: {
-    week: TrailingReturn | null;
-    month: TrailingReturn | null;
-    year: TrailingReturn | null;
-    threeYears: TrailingReturn | null;
-    // null when the prices do not reach back far enough
-    fiveYears: TrailingReturn | null;
-  };
-  // Daily value from the close before five whole years (or the first month-end
-  // bought), 100 there; the page re-indexes it per period
-  series: PortfolioPoint[];
-  // The month-end in force at the series start, then each rebalance
-  rebalances: {
-    date: string;
-    mode: Mode;
-    holdings: { name: string; ratio: number }[];
-    changed: boolean;
-  }[];
+export type Plans = {
+  every: Every;
+  on: On;
+  asOf: string;
+  dates: string[];
+  benchmark: number[];
+  strategies: PlanView[];
 };
-
-// GET /assets/benchmark: a fixed mix (SPY 60%, AGG 40%, put back every
-// December), on the same days as the portfolio series
-export const benchmarkName = '60/40';
-export type Benchmark = {
-  name: typeof benchmarkName;
-  asOf: string | null;
-  series: PortfolioPoint[];
+export type Gauge = {
+  id: 'jobs' | 'spy' | 'edge' | 'TIP' | 'BND' | 'VWO';
+  usedBy: string[];
+  risky: 'above' | 'below';
+  isRisky: boolean;
+  rows: [string, number, number][];
 };
-
-// GET /assets/candles: raw (unadjusted) OHLC bars
-export type Interval = 'day' | 'week' | 'month';
-
+export type Quote = {
+  name: string;
+  date: string;
+  price: number;
+  change: number;
+  recent: number[];
+};
 export type Candle = {
   time: string;
-  from: string;
-  to: string;
   open: number;
   high: number;
   low: number;
   close: number;
   volume: number;
-  change: number | null;
-  inProgress: boolean;
 };
 
-export type Candles = {
-  ticker: string;
-  description?: string;
-  interval: Interval;
-  price: 'raw';
-  candles: Candle[];
-};
-
-export type Result<T> = { ok: true; data: T } | { ok: false; message: string };
-
-export const strategies: Strategy[] = ['VAA', 'DAA', 'HAA', 'GTAA'];
-
-// Read at request time on the Next server, so the browser never calls the API
+// Read at request time on the Next server; the browser never calls the API
 const baseUrl = () =>
   (process.env.GIANTS_API_URL ?? 'http://localhost:5002').replace(/\/+$/, '');
 
-// The first call of a day fetches live prices (1-3 s per strategy)
-const timeoutMs = 30_000;
+// The first call after the server starts fetches every price (about 25 s)
+const timeoutMs = 60_000;
 
-const getJson = async <T>(path: string): Promise<Result<T>> => {
-  try {
-    const response = await fetch(`${baseUrl()}/api/v1${path}`, {
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+const getJson = async <T>(path: string): Promise<T> => {
+  const response = await fetch(`${baseUrl()}/api/v1${path}`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        message: `서버가 오류로 답했어요 (${response.status}). 잠시 뒤 다시 열어 주세요.`,
-      };
-    }
-
-    return { ok: true, data: (await response.json()) as T };
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === 'TimeoutError';
-
-    return {
-      ok: false,
-      message: timedOut
-        ? '서버가 시간 안에 답하지 않았어요. 잠시 뒤 다시 열어 주세요.'
-        : '서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.',
-    };
-  }
+  return (await response.json()) as T;
 };
 
-export const getAllocation = (strategy: Strategy) =>
-  getJson<Allocation>(`/assets/allocations?strategy=${strategy}`);
-export const getScores = (strategy: Strategy) =>
-  getJson<ScoreGroup[]>(`/assets?strategy=${strategy}`);
-export const getPortfolio = (strategy: Strategy) =>
-  getJson<Portfolio>(`/assets/portfolio?strategy=${strategy}`);
-export const getBenchmark = () => getJson<Benchmark>('/assets/benchmark');
-export const getCandles = (ticker: string, interval: Interval) =>
-  getJson<Candles>(
-    `/assets/candles?ticker=${encodeURIComponent(ticker)}&interval=${interval}`,
-  );
-
-export const isStrategy = (value: string): value is Strategy =>
-  (strategies as string[]).includes(value);
+export const getPlans = ({ every, on }: { every: Every; on: On }) =>
+  getJson<Plans>(`/plans?every=${every}&on=${on}`);
+export const getGauges = () => getJson<Gauge[]>('/gauges');
+export const getQuotes = () => getJson<Quote[]>('/quotes');
+export const getCandles = async (ticker: string) =>
+  (
+    await getJson<{ candles: Candle[] }>(
+      `/assets/candles?ticker=${encodeURIComponent(ticker)}&interval=day`,
+    )
+  ).candles;

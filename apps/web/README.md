@@ -1,32 +1,29 @@
 # web
 
-Next.js 16 (App Router, React Compiler, Cache Components) with Tailwind CSS 4
-and Base UI.
-Light theme only, mobile first. [DESIGN.md](DESIGN.md) holds the design values
-and rules; read it before changing a screen.
+The Stratitan site: Next.js 16 (App Router, React Compiler) with Tailwind CSS 4
+and Base UI, in Korean (`/ko`) and English (`/en`). Light theme only.
+[DESIGN.md](DESIGN.md) holds the design rules; read it before changing a screen.
 
-The home screen (`/`) shows which of VAA, DAA and HAA did better. Drag the start
-month and the chart and the ranking of every start month follow, for return,
-deepest drop or longest time below a peak. The numbers are worked out in
-`src/lib/compare.ts` from the simulated portfolios. It opens on March 2023, the
-first full month after HAA was published.
+| Path | Screen |
+| --- | --- |
+| `/` | home: prices, the top 3 strategies, canary, ranking |
+| `/strategies` | all 15 strategies and 60/40, ranked |
+| `/strategy/[name]` | one strategy like a stock: chart, holdings, returns by rebalancing day, years, rules |
+| `/month` | what every strategy holds now and held before |
+| `/canary` | how much of the money the strategies moved to safety, and the figures they decide by |
+| `/etf`, `/etf/[ticker]` | the ETFs; candles with indicators |
 
-The month screen (`/month`) draws what each strategy holds this month and how
-much of it is offense or defense (`src/lib/month.ts`).
-
-The strategy screen (`/strategy/[strategy]`) draws one strategy like a stock: its
-return over five days up to the whole series, or any calendar year, with a line to
-touch for any day (`src/lib/period.ts`).
-
-The ticker screen (`/ticker/[ticker]`) draws a ticker's price over the same
-periods, with the days each strategy held it underneath (`src/lib/holding.ts`).
-
-It reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`,
-`GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio` and
-`GET /api/v1/assets/candles` on the Next server side (no CORS, the browser never
-calls the API). Charts use TradingView Lightweight Charts 5.4.0 (Apache-2.0,
-attribution in the ticker page footer). Data credit: Equibles
-(https://equibles.com).
+- `src/proxy.ts` sends a path without a language to the reader's one. The
+  language, the rebalancing plan and the gain and loss colours are cookies
+  (`src/lib/settings.ts`, `src/lib/actions.ts`).
+- Pages fetch `GET /api/v1/plans`, `/gauges`, `/quotes` and `/assets/candles` on
+  the Next server (no CORS, the browser never calls the API) and `src/lib/views.ts`
+  keeps only what the screen draws. Everything a reader changes on a screen is
+  worked out in the browser (`src/lib/series.ts`), except the plan, which the
+  server simulates.
+- All text is in `src/lib/words.ts`, each in both languages.
+- Candles use TradingView Lightweight Charts 5.4.0 (Apache-2.0, attribution in the
+  footer of the ETF screen). Data credit: Equibles (https://equibles.com).
 
 `GIANTS_API_URL` sets the API origin (default `http://localhost:5002`, the
 server's dev port). Put it in `apps/web/.env.local` when the server runs elsewhere.
@@ -36,13 +33,3 @@ bun run dev        # from the repo root: turbo runs this with the server
 bun run --filter web dev
 bun run --filter web test
 ```
-
-Styling:
-
-- `src/app/globals.css` holds the theme. Tailwind's own colours, text sizes and
-  radii are cleared there, so use only the names it lists.
-- `cn()` in `src/lib/utils.ts` joins classes (clsx, tailwind-merge). A new scale
-  name in the theme goes there too. Variants use `cva`.
-- Interactive parts are Base UI (`@base-ui/react`), which has behaviour and no
-  looks: `Button`, `ChoiceGroup` (segments, chips and tabs) and `chart/Sheet` (the
-  enlarged chart). Use these before writing a raw `<button>` or `<dialog>`.

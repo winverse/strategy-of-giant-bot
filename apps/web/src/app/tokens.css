@@ -1,0 +1,89 @@
+/* The values every screen uses, as shown in docs/design/system.html. Names say
+   what a value is for, so a dark theme can give them other values later. */
+:root {
+  /* Brand: the logo, the current menu, the one main button. Never a price. */
+  --brand: #c8102e;
+  --brand-weak: #fdecee;
+  --on-brand: #ffffff;
+
+  /* Grounds */
+  --page: #f3f4f7;
+  --panel: #ffffff;
+  --hover: #f7f8fa;
+  --control: #eceef2;
+  --line: #e5e8eb;
+  --axis: #b0b8c1;
+  --backdrop: rgb(16 20 28 / 0.5);
+
+  /* Text */
+  --ink: #191f28;
+  --text: #333d4b;
+  --sub: #5f6b7a;
+
+  /* Up and down. Korean readers: red up, blue down. */
+  --up: #d22030;
+  --up-mark: #f04452;
+  --up-weak: #ffeeee;
+  --down: #1b64da;
+  --down-mark: #3182f6;
+  --down-weak: #e8f3ff;
+
+  /* Lines of a comparison, by place: four at most. The name at the end is ink with a dot */
+  --line-1: #191f28;
+  --line-2: #7c5cfc;
+  --line-3: #e98300;
+  --line-4: #0c9a8f;
+  --mix: #a3abb5;
+
+  /* What an ETF holds: a small mark, the tile behind its sign, the sign */
+  --stock: #5b5bd6;
+  --stock-weak: #eeeefc;
+  --stock-on: #4a49c4;
+  --bond: #00b894;
+  --bond-weak: #e2f8f2;
+  --bond-on: #007d63;
+  --goods: #ffb020;
+  --goods-weak: #fff4dc;
+  --goods-on: #a85f00;
+  --estate: #d65db1;
+  --estate-weak: #fceef7;
+  --estate-on: #b03a8c;
+  --cash: #c0c7d1;
+  --cash-weak: #f0f2f5;
+  --cash-on: #5f6b7a;
+
+  /* The canary screen: leave or stay. Not a price, so not the gain and loss colours */
+  --flee: #e3bd77;
+  --flee-weak: #f7f8fa;
+  --flee-on: #cf9f4c;
+  --flee-soft: #f3e6cc;
+  --stay: #c9d0d8;
+
+  /* Text sizes */
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-15: 15px;
+  --t-17: 17px;
+  --t-20: 20px;
+  --t-26: 26px;
+  --t-34: 34px;
+
+  /* Corners */
+  --r-tile: 8px;
+  --r-control: 10px;
+  --r-button: 12px;
+  --r-panel: 16px;
+
+  --tap: 44px;
+  --font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+
+/* Up is green and down is red, for readers used to that */
+:root[data-updown='green'] {
+  --up: #067647;
+  --up-mark: #12a366;
+  --up-weak: #e6f6ee;
+  --down: #d22030;
+  --down-mark: #f04452;
+  --down-weak: #ffeeee;
+}
