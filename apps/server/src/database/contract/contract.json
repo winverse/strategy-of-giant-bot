@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "Takes": {
+      "model": "Takes",
+      "namespace": "public"
+    },
     "Tickers": {
       "model": "Tickers",
       "namespace": "public"
@@ -13,6 +17,79 @@
     "namespaces": {
       "public": {
         "models": {
+          "Takes": {
+            "fields": {
+              "author": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "date": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 10
+                  }
+                }
+              },
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ko": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "author": {
+                  "column": "author"
+                },
+                "date": {
+                  "column": "date"
+                },
+                "en": {
+                  "column": "en"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "ko": {
+                  "column": "ko"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Takes"
+            }
+          },
           "Tickers": {
             "fields": {
               "date": {
@@ -82,6 +159,64 @@
       "public": {
         "entries": {
           "table": {
+            "Takes": {
+              "columns": {
+                "author": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "date": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 10
+                  }
+                },
+                "en": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ko": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "date",
+                    "author"
+                  ],
+                  "name": "Takes_date_author_key",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Tickers": {
               "columns": {
                 "date": {
@@ -129,12 +264,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3f501b6a673093486437c06e64e469e1f08ee45732fafbccb072a9b2213aacf4"
+    "storageHash": "384bccf6e782f9e733c899c41b3b16f60bafe7b19319432a3fc19a8eac42a654"
   },
   "execution": {
-    "executionHash": "2af06d04b11555b585820f4c058275ed8d33540a3af1adc4b2cd6eabaaf64042",
+    "executionHash": "4f61ba58e287df735f4c25325387728f523a1bba533006588f872be586967ea2",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Takes",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "cuid2",

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3f501b6a673093486437c06e64e469e1f08ee45732fafbccb072a9b2213aacf4'>;
+  StorageHashBase<'384bccf6e782f9e733c899c41b3b16f60bafe7b19319432a3fc19a8eac42a654'>;
 export type ExecutionHash =
-  ExecutionHashBase<'2af06d04b11555b585820f4c058275ed8d33540a3af1adc4b2cd6eabaaf64042'>;
+  ExecutionHashBase<'4f61ba58e287df735f4c25325387728f523a1bba533006588f872be586967ea2'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -324,6 +324,14 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Takes = {
+    author: FieldOutputTypes['public']['Takes']['author'];
+    date: FieldOutputTypes['public']['Takes']['date'];
+    en: FieldOutputTypes['public']['Takes']['en'];
+    id: FieldOutputTypes['public']['Takes']['id'];
+    ko: FieldOutputTypes['public']['Takes']['ko'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Tickers = {
     date: FieldOutputTypes['public']['Tickers']['date'];
     id: FieldOutputTypes['public']['Tickers']['id'];
@@ -335,6 +343,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Takes: Models.public_Takes;
     Tickers: Models.public_Tickers;
   };
 };
@@ -357,6 +366,54 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Takes: {
+              columns: {
+                readonly author: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly date: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly en: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 300 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ko: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 200 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Takes_date_author_key';
+                  readonly columns: readonly ['date', 'author'];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly Tickers: {
               columns: {
                 readonly date: {
@@ -402,12 +459,65 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Takes: { readonly namespace: 'public' & NamespaceId; readonly model: 'Takes' };
     readonly Tickers: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tickers' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Takes: {
+            readonly fields: {
+              readonly author: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly date: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly en: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 300 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ko: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 200 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Takes';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly author: { readonly column: 'author' };
+                readonly date: { readonly column: 'date' };
+                readonly en: { readonly column: 'en' };
+                readonly id: { readonly column: 'id' };
+                readonly ko: { readonly column: 'ko' };
+              };
+            };
+          };
           readonly Tickers: {
             readonly fields: {
               readonly date: {
@@ -482,6 +592,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Takes';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
           readonly ref: {

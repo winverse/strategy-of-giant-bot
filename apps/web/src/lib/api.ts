@@ -67,6 +67,11 @@ export type Candle = {
   volume: number;
 };
 
+export type Takes = {
+  date: string;
+  takes: { author: string; ko: string; en: string }[];
+};
+
 // Read at request time on the Next server; the browser never calls the API
 const baseUrl = () =>
   (process.env.GIANTS_API_URL ?? 'http://localhost:5002').replace(/\/+$/, '');
@@ -88,6 +93,12 @@ export const getPlans = ({ every, on }: { every: Every; on: On }) =>
   getJson<Plans>(`/plans?every=${every}&on=${on}`);
 export const getGauges = () => getJson<Gauge[]>('/gauges');
 export const getQuotes = () => getJson<Quote[]>('/quotes');
+// Home stands without them
+export const getTakes = () =>
+  getJson<Takes>('/takes').catch((error): Takes => {
+    console.error('No AI takes', error);
+    return { date: '', takes: [] };
+  });
 export const getCandles = async (ticker: string) =>
   (
     await getJson<{ candles: Candle[] }>(

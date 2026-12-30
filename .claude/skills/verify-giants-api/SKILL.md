@@ -22,7 +22,7 @@ Run `quota.sh` first. It spends one request and stops you before a pass the dail
 From an empty state this:
 
 1. Runs `initdb` for a throwaway Postgres in `.verify/giants-api/run/pgdata` on `127.0.0.1:$VERIFY_PG_PORT`, with trust auth for user `verify` and database `giants_verify`.
-2. Runs `bunx prisma db update --no-advance-ref --no-interactive` into it. That is the whole schema: one `Tickers` table, no seed data. The database is new and empty, so no change loses data. If Prisma 8 asks for a `--delete` consent, the target is not the throwaway database: stop.
+2. Runs `bunx prisma db update --no-advance-ref --no-interactive` into it. That is the whole schema: the `Tickers` and `Takes` tables, no seed data. The database is new and empty, so no change loses data. If Prisma 8 asks for a `--delete` consent, the target is not the throwaway database: stop.
 3. Starts the real server, `bun src/main.ts` from `apps/server`, with `NODE_ENV=development` on `$VERIFY_API_PORT`.
 4. Waits until the log says `Server is Running` and HTTP answers. That takes about 5 s.
 
@@ -88,6 +88,7 @@ This stops the server and Postgres by recorded PID and data dir (never by proces
   - Bun loads `apps/server/.env` if it exists, but the `PORT` and `DATABASE_URL` set by `launch.sh` win.
 - The server loads the prices of all 25 tickers as soon as it starts, for `/plans`. A fresh instance therefore spends about 101 Equibles requests (4 pages a ticker and one for unemployment) and needs about 25 s before `/plans` answers. Later requests the same day hit the cache.
 - Equibles allows **10,000 requests per key per day** on Plus (free until about 2027-02-10) and 100 on Free, which one launch would use up. The count resets at 00:00 UTC (09:00 KST) and is shared with the developer's own server. Once it is spent, a 429 is not retried (`isTransientEquiblesError` in `src/price/equibles.client.ts`): the request returns `500` with nothing cached. Stop at the first 429 and report the rest of the pass as blocked until the reset.
+- With both AI keys in the config, a running instance writes the day's AI takes at 3 or 33 minutes past the hour (`GET /api/v1/takes`). That spends a few cents of the developer's Claude credit on every fresh instance that lives that long. Its first `prisma db update` also creates the `Takes` table.
 - A failed fetch is logged as an `EquiblesError` (ticker, status, message) without the axios request, so `server.log` does not hold the API key (checked 2026-11-10). Older builds dumped the request with its `Authorization: Bearer` header. `cleanup.sh` still masks bearer tokens when it copies logs into the evidence dir, as a safeguard.
 
 ## Helpers

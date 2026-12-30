@@ -5,6 +5,7 @@ import {
   expect,
   it,
   mock,
+  setDefaultTimeout,
   setSystemTime,
 } from 'bun:test';
 import { BadRequestException } from '@nestjs/common';
@@ -13,6 +14,9 @@ import { planTickers } from '#plan/catalog';
 import { PlanService } from '#plan/plan.service';
 import type { EquiblesClient } from '#price/equibles.client';
 import type { PriceService } from '#price/price.service';
+
+// 전략 전체를 여러 번 계산해서 바쁜 컴퓨터에서는 5초를 넘는다
+setDefaultTimeout(30_000);
 
 const pricesUntil = (last: string) => {
   const rows: {

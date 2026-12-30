@@ -109,6 +109,7 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
 - `plan/`: the 15 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
+- `take/`: today's AI takes, one line a day from Gemini and one from Claude (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
 - `price/`: Equibles prices and their daily cache
 - `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 

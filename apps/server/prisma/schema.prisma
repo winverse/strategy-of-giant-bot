@@ -8,3 +8,14 @@ model Tickers {
   ticker String @db.VarChar(20)
   date   String @db.VarChar(10)
 }
+
+// One line an AI wrote about a day's figures
+model Takes {
+  id     String @id @default(cuid())
+  date   String @db.VarChar(10)
+  author String @db.VarChar(20)
+  ko     String @db.VarChar(200)
+  en     String @db.VarChar(300)
+
+  @@unique([date, author])
+}

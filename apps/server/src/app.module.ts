@@ -8,6 +8,7 @@ import { configuration } from '#config/configuration';
 import { LoggerModule } from '#logger/logger.module';
 import { PlanModule } from '#plan/plan.module';
 import { StrategyModule } from '#strategy/strategy.module';
+import { TakeModule } from '#take/take.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { StrategyModule } from '#strategy/strategy.module';
     LoggerModule,
     StrategyModule,
     PlanModule,
+    TakeModule,
   ],
   providers: [
     {

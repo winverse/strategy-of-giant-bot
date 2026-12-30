@@ -7,5 +7,6 @@ import { PriceModule } from '#price/price.module';
   imports: [PriceModule],
   providers: [PlanService],
   controllers: [PlanController],
+  exports: [PlanService],
 })
 export class PlanModule {}

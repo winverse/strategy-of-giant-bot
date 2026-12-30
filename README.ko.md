@@ -109,6 +109,7 @@ bun run check      # Biome
 
 - `strategy/`: 모멘텀 점수, VAA·DAA·HAA·GTAA 배분, 모의 수익과 60/40 기준선, 리포트 글, HTTP 경로, 예약 작업
 - `plan/`: 사이트에 나오는 전략 15개를 원하는 리밸런싱 날로 계산한 결과와 모의 수익, 시장 신호, 작은 시세 (`/plans`, `/gauges`, `/quotes`)
+- `take/`: 오늘의 AI 한마디. Gemini와 Claude가 하루 한 줄씩 쓴다(`/takes`). `geminiApiKey`와 `claudeApiKey`가 없으면 사이트에 나오지 않는다
 - `price/`: Equibles 가격과 하루 단위 캐시
 - `config/`, `database/`, `logger/`, `common/`: 모든 도메인이 같이 쓰는 코드
 

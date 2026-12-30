@@ -181,5 +181,6 @@ scripts/design/deploy.sh                                        # https://giants
 - Home shows one line from Gemini (the five-year ranking) and one from Claude (the market signals), in Korean and English, labeled as AI writing and not advice.
 - The server writes them once a day after new prices and stores them. Visitors read the stored lines, so traffic does not add cost.
 - The models get only our own calculated figures. A line is dropped when a number is not in the figures, when it sounds like trading advice, when it is too long, or when the other model finds a claim the figures do not support. Three tries, then that line is left out.
+- Built in `apps/server/src/take`: tried twice an hour, at most six rounds a day, stored in the `Takes` table, read from `GET /api/v1/takes`. Lines about an older close are not shown.
 - Prototype: `scripts/design/ai-note.ts`. Claude uses `claude-opus-5-6`; Gemini uses Flash, then Flash-Lite when Flash does not answer (Pro has no free quota).
 - Keys: `geminiApiKey` and `claudeApiKey` in the local config. When deployed, every secret comes from environment variables, never from the image.

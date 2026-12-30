@@ -6,6 +6,7 @@ import type {
   Plans,
   PlanView,
   Quote,
+  Takes,
   Watched,
 } from '@/lib/api';
 import { returnOf, startOf } from '@/lib/series';
@@ -77,7 +78,7 @@ const defenseShare = (plans: Plans, month: number) => {
   );
 };
 
-export const toHome = (plans: Plans, quotes: Quote[]) => {
+export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
   const { strategies } = plans;
   const held = new Map<string, number>();
   for (const { now } of strategies)
@@ -91,6 +92,7 @@ export const toHome = (plans: Plans, quotes: Quote[]) => {
 
   return {
     ranking: toRanking(plans),
+    takes,
     strip: ['SPY', 'QQQ', 'VEA', 'TLT', 'GLD'].map((name) => {
       const quote = quoteOf(name);
       return { ...quote, recent: quote.recent.slice(-60) };

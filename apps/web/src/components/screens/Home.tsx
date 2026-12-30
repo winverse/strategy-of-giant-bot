@@ -28,6 +28,7 @@ export function HomeScreen({
   defense,
   leaving,
   mostHeld,
+  takes,
 }: HomeView) {
   const ui = useUi();
   const { t, lang } = ui;
@@ -127,6 +128,21 @@ export function HomeScreen({
           </section>
         </div>
       </div>
+
+      {takes.takes.length > 0 && (
+        <section className="panel">
+          <h2 className="h2">{t('aiNote')}</h2>
+          <div className="says">
+            {takes.takes.map((take) => (
+              <figure key={take.author}>
+                <figcaption>{take.author}</figcaption>
+                <blockquote>{take[lang]}</blockquote>
+              </figure>
+            ))}
+          </div>
+          <p className="sub">{t('aiFrom', { d: ui.day(takes.date) })}</p>
+        </section>
+      )}
 
       <section className="panel">
         <div className="headbar">
