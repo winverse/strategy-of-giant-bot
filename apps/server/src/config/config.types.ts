@@ -18,4 +18,8 @@ export interface Config {
   financeApiKey: string;
   geminiApiKey?: string;
   claudeApiKey?: string;
+  googleClientId?: string;
+  googleClientSecret?: string;
+  // Where readers open the site; Google sends them back there
+  siteUrl?: string;
 }

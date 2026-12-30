@@ -9,6 +9,7 @@ import { LoggerModule } from '#logger/logger.module';
 import { PlanModule } from '#plan/plan.module';
 import { StrategyModule } from '#strategy/strategy.module';
 import { TakeModule } from '#take/take.module';
+import { UserModule } from '#user/user.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { TakeModule } from '#take/take.module';
     StrategyModule,
     PlanModule,
     TakeModule,
+    UserModule,
   ],
   providers: [
     {

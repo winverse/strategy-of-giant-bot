@@ -19,3 +19,35 @@ model Takes {
 
   @@unique([date, author])
 }
+
+model Users {
+  id       String       @id @default(cuid())
+  googleId String       @unique @db.VarChar(255)
+  email    String       @db.VarChar(320)
+  name     String       @db.VarChar(200)
+  sessions Sessions[]
+  watched  WatchItems[]
+}
+
+// A browser that is signed in. The browser keeps the token, only its hash is here
+model Sessions {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  userId    String
+  user      Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// A strategy or an ETF someone marked with a heart
+model WatchItems {
+  id      String   @id @default(cuid())
+  name    String   @db.VarChar(20)
+  addedAt DateTime @default(now())
+  userId  String
+  user    Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}

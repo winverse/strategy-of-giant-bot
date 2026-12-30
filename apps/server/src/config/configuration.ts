@@ -20,6 +20,9 @@ function configValidator(config: Config) {
     financeApiKey: Joi.string().required(),
     geminiApiKey: Joi.string(),
     claudeApiKey: Joi.string(),
+    googleClientId: Joi.string(),
+    googleClientSecret: Joi.string(),
+    siteUrl: Joi.string().uri({ scheme: ['http', 'https'] }),
   });
 
   const { error } = schema.validate(config);

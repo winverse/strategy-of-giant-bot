@@ -16,6 +16,7 @@
     "#strategy/*": "./src/strategy/*.ts",
     "#env/*": "./config/*.ts",
     "#take/*": "./src/take/*.ts",
+    "#user/*": "./src/user/*.ts",
     "#test/*": "./test/*.ts"
   },
   "scripts": {
