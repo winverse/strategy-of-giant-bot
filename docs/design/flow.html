@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22%23c8102e%22/%3E%3Cpath%20d=%22M12%2012h24v8H20v8h32v24H12v-8h32v-8H12zM44%2012h8v8h-8z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<title>Stratitan 디자인 플로우</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 디자인 플로우: 시안(app.html)을 액자로 띄우고 화살표로 잇는다. 화살표 규칙은 아래 links 위에 적었다.
+   새 화면을 더할 때는 아래 script의 SCREENS와 LINKS만 고친다. */
+:root {
+  --color-canvas: #F2F3F5;
+  --color-surface: #FFFFFF;
+  --color-ink: #1B1D22;
+  --color-ink-secondary: #4A525D;
+  --color-ink-muted: #666E79;
+  --color-line: #E4E6E9;
+  --color-outline: #848D99;
+  --color-primary: #0067AC;
+  --color-brand-fill: #0083CA;
+  --color-info: #0067AC;
+  --motion-state-change-duration: 100ms;
+  --motion-state-change-ease: ease-out;
+  --motion-surface-enter-duration: 250ms;
+  --motion-surface-enter-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-tab-lens-duration: 520ms;
+  --motion-tab-lens-ease: linear;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: var(--font); color: var(--color-ink); background: var(--color-canvas); word-break: keep-all; overflow: hidden; }
+button { font: inherit; color: inherit; }
+
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 10; display: grid; gap: 12px; padding: 12px 16px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.bar-top, .bar-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.bar-top { gap: 12px 24px; }
+.bar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+
+.bar .help { font-size: 14px; color: var(--color-ink-secondary); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--color-ink-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.tools { margin-left: auto; display: flex; gap: 6px; }
+.tools button { min-width: 44px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--color-canvas); font-size: 14px; font-weight: 600; cursor: pointer; }
+.tools a { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tools button:focus-visible, .tools a:focus-visible, .frame:focus-visible, .modal button:focus-visible, .modal a:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+
+/* 왼쪽 리모컨: 흐름 이름을 보드를 읽는 차례(위에서 아래, 왼쪽에서 오른쪽)로 두고, 지금 보는 흐름은 회색 바탕과 굵은 이름 */
+.remote { position: fixed; left: 16px; top: 80px; z-index: 9; width: 208px; padding: 8px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; }
+.remote p { margin: 4px 8px 8px; font-size: 13px; font-weight: 600; color: var(--color-ink-secondary); }
+.remote ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.remote button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; }
+.remote button b { font-size: 15px; font-weight: 600; }
+.remote button span { font-size: 13px; color: var(--color-ink-secondary); }
+.remote button:hover, .remote button[aria-current="true"] { background: var(--color-canvas); }
+.remote button[aria-current="true"] b { font-weight: 700; }
+.remote button:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .remote { right: 16px; width: auto; padding: 4px; }
+  .remote p, .remote button span { display: none; }
+  .remote ul { display: flex; overflow-x: auto; }
+  .remote li { flex: none; }
+  .remote button { padding: 8px 12px; white-space: nowrap; }
+}
+.viewport { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+.viewport.dragging { cursor: grabbing; }
+.board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.edges .edge path { fill: none; stroke: var(--color-ink-muted); stroke-width: 3; }
+.edges .edge.both .edge-line { stroke: var(--color-primary); }
+.edges .edge { cursor: pointer; outline: none; }
+.edges .edge .edge-hit { stroke: transparent; stroke-width: 28; pointer-events: stroke; }
+.edges .edge-line { transition: stroke-width var(--motion-state-change-duration) var(--motion-state-change-ease); }
+.edges .edge.hot .edge-line { stroke: var(--color-ink); stroke-width: 5; stroke-dasharray: 24 12; marker-end: url(#arrow-hot); animation: edge-flow var(--motion-tab-lens-duration) var(--motion-tab-lens-ease) infinite; }
+.edges .edge.hot.both .edge-line { stroke: var(--color-primary); marker-start: url(#arrow-both-hot); marker-end: url(#arrow-both-hot); }
+@keyframes edge-flow { to { stroke-dashoffset: -36; } }
+.edge-label { position: absolute; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px; background: var(--color-surface); border: 1px solid var(--color-line); font-size: calc(20px * var(--k, 1)); font-weight: 600; color: var(--color-ink-secondary); white-space: nowrap; cursor: pointer; transition: border-color var(--motion-state-change-duration) var(--motion-state-change-ease), color var(--motion-state-change-duration) var(--motion-state-change-ease); }
+.edge-label[hidden] { display: none; }
+.edge-label.both { color: var(--color-primary); }
+.both-ways { display: inline-block; width: 1.1em; height: 1.1em; margin-right: 6px; vertical-align: -0.2em; fill: currentColor; }
+.edge-label.hot { border: 2px solid var(--color-ink); padding: 5px 11px; color: var(--color-ink); z-index: 5; }
+.edge-label.hot.both { border-color: var(--color-primary); color: var(--color-primary); }
+.edge-label.focus { outline: 3px solid var(--color-info); outline-offset: 3px; }
+.frame.arrived .screen { outline: 8px solid var(--color-info); outline-offset: 12px; animation: arrived calc(var(--motion-surface-enter-duration) * 6) var(--motion-surface-enter-ease) forwards; }
+@keyframes arrived { 0%, 60% { outline-color: var(--color-info); } 100% { outline-color: transparent; } }
+.back { position: fixed; left: 50%; top: 140px; z-index: 11; transform: translateX(-50%); height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--color-ink); color: var(--color-surface); font-size: 15px; font-weight: 600; cursor: pointer; }
+.back[hidden] { display: none; }
+.back:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+
+.group { position: absolute; border: 3px dashed var(--color-outline); border-radius: 32px; pointer-events: none; }
+.group b { position: absolute; left: 36px; top: 28px; font-size: calc(28px * var(--k, 1)); font-weight: 700; color: var(--color-ink-secondary); }
+.group b.right { left: auto; right: 36px; }
+.section { position: absolute; width: 860px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.section b { font-size: calc(56px * var(--k, 1)); font-weight: 700; line-height: 1.3; }
+.section i { font-style: normal; font-size: calc(28px * var(--k, 1)); color: var(--color-ink-secondary); }
+.frame { position: absolute; display: block; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+/* 이름표는 세로 화살표 자리(오른쪽 끝 28px)를 비워 둔다. 모든 화면이 같은 두 줄이다: 위 줄은 이름, 아래 줄은 「?」와(다른 모습이 있으면) 다른 모습 단추.
+   그래서 같은 줄 화면들의 이름 높이와 「?」·단추 자리가 모두 같다. 「?」 칸은 28px로 고정해서 이름이 길어도 단추가 밀리지 않는다.
+   그 줄은 많이 줄여도 화면 폭 안에 들고, 줄였을 때 「?」가 커지는 만큼 이름과의 사이를 벌린다 */
+.frame .label { position: absolute; left: 0; bottom: calc(100% + 12px); display: grid; grid-template-columns: 28px max-content; justify-content: start; align-items: center; column-gap: 12px; row-gap: calc(6px + 14px * (var(--npin, 1) - 1)); max-width: calc(100% - 56px); }
+.frame .label > b { grid-column: 1 / -1; }
+.frame .label > b { white-space: nowrap; font-size: calc(26px * var(--k, 1)); font-weight: 700; }
+/* 화면 설명: 이름 옆 「?」에 마우스를 올리거나 누르면 쉬운 말 설명이 뜬다. 이름 크기로 두고, 많이 줄이면 --npin으로 14px 아래로는 작아지지 않는다. 이름을 가리지 않게 오른쪽으로만 커진다 */
+.frame-note { position: relative; flex: none; width: 28px; height: 28px; }
+.frame-note .memo { left: 0; top: 50%; }
+.frame-note .memo-pin { width: 28px; height: 28px; border-color: var(--color-outline); background: var(--color-surface); color: var(--color-ink); font-size: 17px; transform: translate(0, -50%) scale(var(--npin, 1)); transform-origin: 0 50%; }
+.frame-note .memo-card { max-width: 320px; transform: scale(var(--inv, 1)) translate(max(36px, calc(28px * var(--npin, 1) / var(--inv, 1) + 8px)), -12px); }
+/* 다른 모습: 「?」 옆 단추를 누르면 그 화면의 다른 상태 목록이 뜨고, 고르면 그 상태로 크게 열린다.
+   단추는 많이 줄여도 「?」처럼 14px 아래로 작아지지 않게 두 배까지 커지고, 「?」가 커진 만큼 옆으로 비켜 선다. 목록은 확대와 상관없이 같은 크기 */
+.frame-states { position: relative; height: 28px; transform: translateX(calc(28px * (var(--npin, 1) - 1))); }
+.states-pin { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 2px solid var(--color-outline); border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; transform: scale(min(var(--npin, 1), 2)); transform-origin: 0 50%; }
+.states-card { position: absolute; left: 0; top: calc(50% + 14px * min(var(--npin, 1), 2)); width: max-content; max-width: 320px; padding: 8px; border: 1px solid var(--color-outline); border-radius: 12px; background: var(--color-surface); transform: scale(var(--inv, 1)); transform-origin: 0 0; visibility: hidden; cursor: default; }
+.states-card b { display: block; padding: 4px 8px 6px; font-size: 15px; font-weight: 700; }
+.states-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.states-card button { display: block; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
+.states-card button:hover { background: var(--color-canvas); }
+.frame-states:hover, .frame-states.open { z-index: 30; }
+.frame-states:hover .states-card, .frame-states.open .states-card { visibility: visible; }
+.frame-states.up .states-card { top: auto; bottom: calc(50% + 14px * min(var(--npin, 1), 2)); transform-origin: 0 100%; }
+.frame-states.left .states-card { left: auto; right: 0; transform-origin: 100% 0; }
+.frame-states.up.left .states-card { transform-origin: 100% 100%; }
+.frame-states.hush:not(.open) .states-card { visibility: hidden; }
+.states-pin:focus-visible, .states-card button:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+.frame .screen { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 24px; background: var(--color-surface); border: 2px solid var(--color-ink); }
+.frame.pc .screen { border-radius: 12px; }
+.frame iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+.frame.todo .screen { border: 3px dashed var(--color-outline); display: grid; place-content: center; gap: 12px; text-align: center; padding: 40px; }
+.frame.wip .screen { border: 3px solid var(--color-primary); }
+.frame.todo .screen strong, .frame.wip .screen strong { font-size: 30px; }
+.frame.todo .screen span, .frame.wip .screen span { font-size: 22px; line-height: 1.5; color: var(--color-ink-secondary); }
+.frame.wip .screen { display: grid; place-content: center; gap: 12px; text-align: center; padding: 40px; }
+
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; }
+.modal[hidden] { display: none; }
+.modal .scrim { position: absolute; inset: 0; background: var(--color-ink); opacity: .5; }
+.modal .sheet { position: relative; display: grid; gap: 12px; justify-items: center; }
+
+.modal .head { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between; color: var(--color-surface); }
+.modal .head b { min-width: 0; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.modal .head div { display: flex; flex: none; gap: 8px; }
+.modal .head a { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--color-surface); color: var(--color-ink); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.modal .head .pick { position: relative; display: inline-flex; }
+.modal .head .pick[hidden] { display: none; }
+.modal .head select { height: 40px; max-width: 240px; padding: 0 36px 0 14px; border-radius: 10px; border: 0; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.modal .head .pick svg { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--color-ink); pointer-events: none; }
+.modal .head a:focus-visible, .modal .head select:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+.modal .stage { position: relative; overflow: hidden; border-radius: 16px; background: var(--color-surface); }
+.modal iframe { position: absolute; left: 0; top: 0; border: 0; display: block; transform-origin: 0 0; }
+.sw-edge { width: 34px; height: 12px; fill: none; stroke: var(--color-ink-muted); stroke-width: 3; }
+.sw-edge .sw-head { fill: var(--color-ink-muted); stroke: none; }
+.legend .sw-both { color: var(--color-primary); }
+.sw-both .sw-edge { stroke: var(--color-primary); }
+.sw-both .sw-head { fill: var(--color-primary); }
+.sw-states { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 2px solid var(--color-outline); border-radius: 999px; background: var(--color-surface); color: var(--color-ink); font-size: 12px; font-style: normal; font-weight: 700; }
+.sw.sw-note { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--color-outline); border-radius: 50%; background: var(--color-surface); color: var(--color-ink); font-size: 12px; font-style: normal; font-weight: 700; line-height: 1; }
+.sw.sw-memo { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); color: var(--color-surface); font-size: 12px; font-style: normal; font-weight: 700; line-height: 1; }
+
+/* 메모: 상태나 데이터에 따라 글자·보임이 바뀌는 곳. 보드와 크게 보기에서만 보이고 실제 화면 기능이 아니다.
+   보드에서는 확대와 상관없이 같은 크기로 보이게 --inv(1 / 확대 배율)로 되돌린다. 핀은 많이 줄였을 때 겹치지 않게 --pin으로 60%까지 작아진다 */
+.memo-layer { position: absolute; pointer-events: none; }
+.memo { position: absolute; width: 0; height: 0; pointer-events: auto; }
+.memo[hidden], .memo-layer[hidden] { display: none; }
+.memo-pin { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-ink); color: var(--color-surface); font-size: 13px; font-weight: 700; line-height: 1; cursor: help; transform: translate(4px, -50%) scale(var(--pin, 1)); transform-origin: 0 50%; }
+.memo-card { position: absolute; left: 0; top: 0; width: max-content; max-width: 280px; padding: 12px 14px; border: 1px solid var(--color-outline); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); text-align: left; transform: scale(var(--inv, 1)) translate(36px, -12px); transform-origin: 0 0; visibility: hidden; }
+.memo.at-left .memo-pin { transform: translate(calc(-100% - 4px), -50%) scale(var(--pin, 1)); transform-origin: 100% 50%; }
+.memo.at-top .memo-pin { transform: translate(-50%, calc(-100% - 2px)) scale(var(--pin, 1)); transform-origin: 50% 100%; }
+.memo.flip .memo-card { transform: scale(var(--inv, 1)) translate(calc(-100% - 20px), -12px); }
+.memo-card b { display: block; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.memo-card span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--color-ink-secondary); }
+.memo:hover, .memo:focus-within, .memo.open { z-index: 30; }
+.memo-layer:hover, .memo-layer:focus-within { z-index: 30; }
+.memo:hover .memo-card, .memo:focus-within .memo-card, .memo.open .memo-card { visibility: visible; }
+.memo-pin:focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+.memos-off .memo-layer { display: none; }
+.modal .memo-layer { z-index: 2; }
+.modal .memo-pin, .modal .memo-card { --inv: 1; --pin: 1; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .edges .edge.hot .edge-line { animation: none; stroke-dasharray: none; }
+  .frame.arrived .screen { animation: none; }
+}
+</style>
+</head>
+<body class="memos-off">
+<header class="bar">
+  <div class="bar-top">
+  <h1>Stratitan 디자인 플로우</h1>
+  <div class="tools">
+    <a href="plan.html">기획 플로우</a>
+    <a href="system.html">디자인 시스템</a>
+    <button type="button" id="tongue"></button>
+    <button type="button" id="memoToggle" aria-pressed="false">화면 속 메모 보기</button>
+    <button type="button" id="zoomOut" aria-label="축소">−</button>
+    <button type="button" id="zoomIn" aria-label="확대">+</button>
+    <button type="button" id="fit">전체 보기</button>
+  </div>
+  </div>
+  <div class="bar-sub">
+  <p class="help" style="margin:0">끌어서 옮기고, Ctrl(⌘)과 휠로 확대해요. 화면을 누르면 크게 열려서 눌러 볼 수 있어요.</p>
+  <div class="legend" aria-label="범례">
+    <span><svg class="sw-edge" viewBox="0 0 34 12" aria-hidden="true"><path d="M1 6H24"/><path class="sw-head" d="M22 0 34 6 22 12z"/></svg>한쪽으로 이동</span>
+    <span class="sw-both"><svg class="sw-edge" viewBox="0 0 34 12" aria-hidden="true"><path d="M10 6H24"/><path class="sw-head" d="M22 0 34 6 22 12zM12 0 0 6 12 12z"/></svg>서로 오갈 수 있음</span>
+    <span><i class="sw sw-note">?</i>화면 설명</span>
+    <span><i class="sw sw-memo">?</i>화면 속 메모. 둘 다 마우스를 올리면 나와요</span>
+    <span><i class="sw-states">다른 모습</i>누르고 보고 싶은 모습을 골라요</span>
+  </div>
+  </div>
+</header>
+
+<button type="button" class="back" id="back" hidden aria-label="화살표를 누르기 전 보던 자리로 돌아가기">원래 자리로</button>
+
+<nav class="remote" id="remote" aria-label="흐름으로 가기">
+  <p>흐름으로 가기</p>
+  <ul id="remoteList"></ul>
+</nav>
+
+<div class="viewport" id="viewport">
+  <div class="board" id="board">
+    <svg class="edges" id="edges" width="1" height="1">
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#666E79"/></marker><marker id="arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1B1D22"/></marker><marker id="arrow-both" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0067AC"/></marker><marker id="arrow-both-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0067AC"/></marker></defs>
+    </svg>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet">
+    <div class="head"><b id="modalTitle"></b><div><span class="pick" id="modalPick" hidden><select id="modalState" aria-label="다른 모습 고르기"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><a id="modalOpen" target="_blank" rel="noopener">새 탭으로 열기</a></div></div>
+    <div class="stage" id="stage"><iframe id="modalFrame" title="화면 크게 보기"></iframe></div>
+  </div>
+</div>
+
+<script>
+// 화면: 크기마다 하나씩. at은 [줄, 칸]이고 자리는 아래에서 셈한다. to는 시안 주소의 뒷부분이다.
+// 같은 화면에서 조건만 다르면 액자를 더하지 않고 states(「다른 모습」)에 넣는다.
+const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
+const SIZES = { pc: { name: 'PC', w: 1440, h: 900, k: 1.8 }, tablet: { name: '태블릿', w: 820, h: 1100, k: 1.4 }, phone: { name: '휴대폰', w: 390, h: 844, k: 1 } };
+const SCREENS = [
+  { key: 'month', at: [0, 0], to: 'month', name: '보유 종목', note: '전략마다 이전 종목과 현재 종목이 어떻게 바뀌었는지 봐요. 오른쪽에 1개월 수익률이, 아래에 최근 12개월 자산 구성이 있어요', base: '전체', states: [['고정 배분만', 'month?group=hold']] },
+  { key: 'strategies', at: [0, 1], to: 'strategies', name: '전략 순위', note: '전략 15개의 순위를 모두 봐요. 신호에 따라 종목을 바꾸는 전략과 비중을 고정한 전략을 나눠 볼 수 있어요', base: '전체', states: [['신호형만', 'strategies?group=timing'], ['고정 배분만', 'strategies?group=hold'], ['낙폭 작은 순', 'strategies?order=byFall'], ['매주 금요일에 리밸런싱', 'strategies?every=week&on=5']] },
+  { key: 'home', at: [0, 2], to: 'home', name: '홈', note: '상위 3개 전략과 60/40을 한 차트에서 비교해요. 나머지 전략은 「15개 전략 모두 보기」를 누르면 나와요', states: [['리밸런싱 날짜 고르기', 'home?open=plan'], ['매달 15일에 리밸런싱', 'home?every=month&on=15'], ['최근 1년', 'home?period=p1y'], ['올해', 'home?period=ytd'], ['검색을 열었을 때', 'home?open=search'], ['설정을 열었을 때', 'home?open=settings'], ['로그인 창', 'home?open=login'], ['로그인한 뒤', 'home?user=1&watch=HAA,SPY'], ['내 계정', 'home?user=1&open=account']] },
+  { key: 'canary', at: [0, 3], to: 'canary', name: '카나리아', note: '신호형 전략 11개의 신호와 실업률 같은 시장 신호를 모아 지금이 도망칠 때인지 살 때인지 봐요. 리밸런싱을 매달, 매주, 매일로 바꾸면 신호도 바뀌어요', base: '매달', states: [['매주 신호', 'canary?every=week'], ['매일 신호', 'canary?every=day']] },
+  { key: 'etf', at: [0, 4], to: 'etf', name: 'ETF 목록', note: '전략에서 살펴보는 ETF 25개를 종류별로 모았어요' },
+  { key: 'watch', at: [0, 5], to: 'watch?user=1&watch=HAA,GTAA,SPY,GLD,TLT', name: '관심', note: '로그인한 사람마다 하트를 누른 전략과 ETF를 따로 모아 봐요', base: '로그인하고 5개를 담았을 때', states: [['로그인하기 전', 'watch?user=0'], ['로그인했지만 비어 있을 때', 'watch?user=1&watch=']] },
+  { key: 's', at: [1, 1], to: 's/GTAA', name: '전략', note: '수익률, 고점 대비 낙폭, 현재 종목을 한 화면에서 봐요. 아래에서 리밸런싱 날짜를 바꿔 보고, 연도별 수익률, 월별 보유, 규칙 중 하나를 골라 봐요', base: 'GTAA', states: [['매달 15일에 리밸런싱', 's/GTAA?every=month&on=15'], ['매주 리밸런싱', 's/GTAA?every=week'], ['매일 리밸런싱', 's/GTAA?every=day'], ['다른 전략과 비교', 's/GTAA?compare=HAA,60/40'], ['월별 보유', 's/GTAA?detail=history'], ['규칙', 's/GTAA?detail=rules'], ['HAA', 's/HAA'], ['BAA-G12', 's/BAA-G12'], ['고정 배분(올웨더)', 's/AW']] },
+  { key: 'e', at: [1, 4], to: 'e/SPY', name: 'ETF', note: '가격 차트와 지표를 보고, 어떤 전략이 담았는지 확인해요', base: 'SPY', states: [['볼린저 밴드와 RSI', 'e/SPY?tools=bb,rsi'], ['지표를 모두 켰을 때', 'e/SPY?tools=ma,bb,rsi,macd'], ['지표를 모두 껐을 때', 'e/SPY?tools='], ['금(GLD)', 'e/GLD']] },
+];
+const address = to => `app.html#/${LANG}/${to}`;
+const PLACE = { pc: { x: 0, y: 0, gap: 420, row: 560 }, tablet: { x: 0, y: 3500, gap: 330, row: 520 }, phone: { x: 7550, y: 3500, gap: 330, row: 520 } };
+const NODES = Object.entries(SIZES).flatMap(([kind, { name, w, h }]) => SCREENS.map(c => ({
+  id: `${kind}-${c.key}`, kind, key: c.key, tag: name, name: c.name, note: c.note, base: c.base, file: address(c.to),
+  states: c.states?.map(([title, to]) => [title, address(to).slice('app.html'.length)]),
+  x: PLACE[kind].x + c.at[1] * (w + PLACE[kind].gap), y: PLACE[kind].y + c.at[0] * (h + PLACE[kind].row),
+})));
+const SECTION_W = 1100;
+const SECTIONS = Object.entries(SIZES).map(([kind, { name, k }]) => ({
+  k, title: name, sub: { pc: '컴퓨터로 볼 때예요. 위 줄은 메뉴 화면, 아래 줄은 눌러서 들어가는 화면이에요', tablet: '태블릿으로 볼 때예요. 오른쪽 목록이 없고 차트를 한 줄로 쌓아요', phone: '휴대폰으로 볼 때예요. 메뉴가 아래 탭으로 내려가요' }[kind],
+  where: { pc: '맨 위, 화면 8개', tablet: '아래 왼쪽, 화면 8개', phone: '아래 오른쪽, 화면 8개' }[kind],
+  x: PLACE[kind].x, y: PLACE[kind].y - 440 * k, ids: SCREENS.map(c => `${kind}-${c.key}`),
+}));
+// 묶음. 메뉴끼리는 화살표 없이 어느 화면에서든 바로 오간다.
+const GROUPS = Object.keys(SIZES).map(kind => ({ k: SIZES[kind].k, label: `${kind === 'phone' ? '아래 탭' : '위 메뉴'}: 어느 화면에서든 바로 오가요`, ids: ['month', 'strategies', 'home', 'canary', 'etf', 'watch'].map(key => `${kind}-${key}`) }));
+// 화살표는 화면 안에서 무언가를 눌러 넘어갈 때만 긋는다.
+// 끝점: fs·ts는 화면의 어느 변, fx·tx는 그 변 위 자리(화면 왼쪽 위에서 잰 px). 정하지 않으면 가까운 변에 닿는다.
+// points: 다른 화면 뒤로 지나가지 않게 지날 좌표. both: 양쪽 화살표(파랑). 뒤로 가기는 모든 화면에 있어 치지 않는다.
+// 이름표는 출발하는 화면과 도착하는 화면 가까이에 저절로 놓인다(아래 placeEdgeLabels).
+const LANE = 330;
+function links(kind) {
+  const { w, h } = SIZES[kind];
+  const at = key => NODES.find(n => n.id === `${kind}-${key}`);
+  const s = at('s'), e = at('e'), foot = s.y + h;
+  const down = (key, part) => at(key).x + w * part;
+  const list = [
+    { from: 'home', to: 'strategies', label: '모두 보기', fs: 'left', fx: h * 0.6, ts: 'right', tx: h * 0.6 },
+    { from: 'strategies', to: 's', label: '전략', fs: 'bottom', fx: w * 0.3, ts: 'top', tx: w * 0.3 },
+    { from: 'home', to: 's', label: '전략', fs: 'bottom', fx: w * 0.25, ts: 'top', tx: w * 0.8, points: [[down('home', 0.25), s.y - 230], [down('strategies', 0.8), s.y - 230]] },
+    { from: 'etf', to: 'e', label: 'ETF', fs: 'bottom', fx: w * 0.8, ts: 'top', tx: w * 0.8 },
+    { from: 's', to: 'e', label: 'ETF 또는 전략 이름', both: true, fs: 'right', fx: h * 0.8, ts: 'left', tx: h * 0.8 },
+    { from: 'month', to: 's', label: '전략', fs: 'bottom', fx: w * 0.8, ts: 'left', tx: h * 0.3, points: [[down('month', 0.8), s.y + h * 0.3]] },
+    { from: 'month', to: 'e', label: '종목', fs: 'bottom', fx: w * 0.35, ts: 'bottom', tx: w * 0.35, points: [[down('month', 0.35), foot + 130], [e.x + w * 0.35, foot + 130]] },
+    { from: 'canary', to: 's', label: '전략', fs: 'bottom', fx: w * 0.25, ts: 'right', tx: h * 0.3, points: [[down('canary', 0.25), s.y + h * 0.3]] },
+    { from: 'canary', to: 'e', label: '신호 ETF', fs: 'bottom', fx: w * 0.75, ts: 'left', tx: h * 0.3, points: [[down('canary', 0.75), s.y + h * 0.3]] },
+    { from: 'watch', to: 'e', label: '담은 ETF', fs: 'bottom', fx: w * 0.25, ts: 'right', tx: h * 0.3, points: [[down('watch', 0.25), s.y + h * 0.3]] },
+    { from: 'watch', to: 's', label: '담은 전략', fs: 'bottom', fx: w * 0.7, ts: 'bottom', tx: w * 0.65, points: [[down('watch', 0.7), foot + 250], [s.x + w * 0.65, foot + 250]] },
+    { from: 'watch', to: 'etf', label: 'ETF 보러 가기', fs: 'left', ts: 'right' },
+  ];
+  // 오른쪽 목록은 PC 홈에만 있다
+  if (kind === 'pc') list.push(
+    { from: 'home', to: 'canary', label: '카나리아', fs: 'right', fx: h * 0.32, ts: 'left', tx: h * 0.32 },
+    { from: 'home', to: 'e', label: '많이 담은 종목', fs: 'right', fx: h * 0.7, ts: 'top', tx: w * 0.45, points: [[at('home').x + w + 210, at('home').y + h * 0.7], [at('home').x + w + 210, s.y - 330], [e.x + w * 0.45, s.y - 330]] },
+  );
+  // 휴대폰은 아래 탭에 ETF가 없어서 홈의 가격 줄 끝에서 간다
+  if (kind === 'phone') list.push({ from: 'home', to: 'etf', label: 'ETF 모두 보기', fs: 'bottom', fx: w * 0.8, ts: 'bottom', tx: w * 0.3, points: [[down('home', 0.8), s.y - 230], [down('etf', 0.3), s.y - 230]] });
+  return list.map(l => ({ ...l, from: `${kind}-${l.from}`, to: `${kind}-${l.to}` }));
+}
+const EDGES = Object.keys(SIZES).flatMap(links);
+// 메모: 화면 안에서 상태나 데이터에 따라 글자나 보임이 바뀌는 곳. 보드와 크게 보기에서만 보이고 실제 화면 기능이 아니다.
+const NOTES = [
+  { key: 'home', sel: '.headbar .seg', title: '기간을 바꾸면', body: '차트, 순위, 수익률, 최대 낙폭이 모두 그 기간 기준으로 바뀌어요. 60/40은 비교 기준이라 순위에서 제외해요' },
+  { key: 'strategies', sel: '.base b', title: '60/40은 순위에서 빼요', body: '주식 60%, 채권 40%를 담은 비교 기준이에요. 이 줄보다 위에 있으면 60/40보다 성적이 좋았던 전략이에요' },
+  { key: 'strategies', sel: '.caution', title: '순위의 기준', body: '신호형 전략은 모두 매달 말일로 맞춰 비교하고, 고정 배분은 매년 말에 맞춰요. 전략 화면은 과거에 가장 유리했던 날이 기본값이라 수익률이 달라요' },
+  { key: 'home', sel: '.plan b', title: '리밸런싱 날짜', body: '매달, 매주, 매일 중에서 고르고 날짜나 요일도 바꿀 수 있어요. 기본값은 「과거에 가장 유리했던 날」이고, 전략마다 최근 6년 수익률이 가장 높았던 날이에요. 순위만은 모두 매달 말일로 맞춰요. 바꾸면 모든 화면의 차트와 종목이 함께 바뀌어요' },
+  { key: 'home', sel: '.ai h2', title: '오늘의 AI 한마디', body: 'Gemini는 전략 순위, Claude는 시장 신호를 보고 한 줄씩 써요. 하루 한 번 써서 저장해요. 숫자가 자료와 다르거나 매매를 권하면 버리고, 서로의 문장도 확인해요. 한쪽이 실패하면 나머지 하나만 보여줘요' },
+  { key: 'home', sel: '.gone', title: '도망칠 때 비중', body: '신호형 전략 11개가 방어로 옮긴 비중의 평균이에요. 고정 배분은 신호가 없어서 빼요. 전략마다 최근 리밸런싱 날의 종가로 계산해요' },
+  { key: 'month', sel: '.mrow .mode', title: '공격, 일부 방어, 방어', body: '전략의 신호에 따라 달라져요. 방어로 옮기지 않으면 「공격」, 일부만 옮기면 「일부 방어」, 모두 옮기면 「방어」예요' },
+  { key: 'canary', sel: '.dial b', title: '도망칠 때 비중', body: '신호형 전략 11개의 방어 비중을 더해 11로 나눠요. 나머지는 「살 때」예요' },
+  { key: 'canary', sel: '.market h3', title: '시장 신호', body: '전략이 실제로 보고 판단하는 자료만 모았어요. 점선이 기준이고, 위험한 쪽으로 넘어간 구간을 노랗게 칠해요. 실업률은 한 달에 한 번, 나머지는 매일 바뀌어요' },
+  { key: 'canary', sel: '.bird b', title: '신호 표시', body: '이상이 없으면 새 그림, 위험 신호면 세모 그림이 보여요. 기준은 전략마다 달라서 아래 줄에 적었어요' },
+  { key: 's', sel: '#big', title: '수익률 색', body: '한국어 화면은 오르면 빨강, 내리면 파랑이에요. 영어 화면은 오르면 초록, 내리면 빨강이에요. 설정에서 바꿀 수 있어요' },
+  { key: 's', sel: '.donut div', title: '현재 종목별 비중', body: '종목이 하나면 고리가 한 색이고, 여러 개면 비중만큼 나뉘어요' },
+  { key: 's', sel: '.col .panel:last-child h2', title: '기간 성과', body: '위에서 고른 기간에 맞춰 숫자 4개가 함께 바뀌어요' },
+  { key: 'e', sel: '.col .panel .h2', title: '전략별 비중', body: '이 ETF를 살펴보는 전략만 보여요. 많이 담은 순서로 5개까지 보여 줘요. 담지 않은 전략은 「미보유」로 적어요' },
+  { key: 'watch', sel: 'h1', title: '사람마다 다른 목록', body: '로그인한 계정의 목록만 보여요. 로그인하지 않으면 목록 대신 Google 로그인 버튼이 보여요' },
+  { key: 'etf', sel: '.heart', title: '하트를 누르면', body: '로그인했으면 바로 관심에 담겨요. 로그인하지 않았으면 로그인 창이 먼저 열리고, 로그인하면 누른 종목이 담겨요' },
+];
+const MEMOS = Object.keys(SIZES).flatMap(kind => NOTES.map(m => ({ ...m, node: `${kind}-${m.key}`, alt: true })));
+const board = document.getElementById('board');
+const edgesSvg = document.getElementById('edges');
+const viewport = document.getElementById('viewport');
+const size = n => SIZES[n.kind];
+const box = {};
+const iframes = {};
+
+for (const n of NODES) {
+  const { w, h } = size(n);
+  box[n.id] = { x: n.x, y: n.y, w, h };
+  const el = document.createElement('div');
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  el.className = 'frame' + (n.kind === 'pc' ? ' pc' : '') + (n.file ? '' : (n.status === 'wip' ? ' wip' : ' todo'));
+  el.style.cssText = `left:${n.x}px;top:${n.y}px;width:${w}px;height:${h}px;--k:${SIZES[n.kind].k}`;
+  el.dataset.id = n.id;
+  el.setAttribute('aria-label', `${n.tag} ${n.name}${n.file ? ', 크게 열기' : ''}`);
+  const label = document.createElement('span');
+  label.className = 'label';
+  const b = document.createElement('b'); b.textContent = n.name;
+  label.append(b);
+  if (n.note) {
+    const wrap = document.createElement('span');
+    wrap.className = 'frame-note';
+    wrap.append(memoEl({ title: `${n.tag} ${n.name}`, body: n.note }));
+    label.append(wrap);
+  }
+  if (n.states && n.states.length && n.file) { label.append(statesEl(n)); }
+  const screen = document.createElement('span');
+  screen.className = 'screen';
+  if (n.file) {
+    const f = document.createElement('iframe');
+    const [path, hash] = n.file.split('#');
+    f.src = path + (path.includes('?') ? '&board' : '?board') + (hash ? '#' + hash : ''); f.loading = 'lazy'; f.tabIndex = -1; f.title = n.name;
+    screen.append(f);
+    iframes[n.id] = f;
+  } else {
+    const s = document.createElement('strong'); s.textContent = n.status === 'wip' ? '만드는 중' : '아직 없음';
+    const t = document.createElement('span'); t.textContent = n.note || '';
+    screen.append(s, t);
+  }
+  el.append(label, screen);
+  board.append(el);
+}
+
+// 끝점: 화면 변 위의 한 점과 바깥쪽 방향(n). 세로 화살표는 화면 이름표를 가리지 않게 오른쪽 끝 가까이(28px 안쪽)가 기본이다
+const NORMAL = { top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+function sidePoint(b, side, off) {
+  const x = side === 'left' ? b.x : side === 'right' ? b.x + b.w : b.x + off;
+  const y = side === 'top' ? b.y : side === 'bottom' ? b.y + b.h : b.y + off;
+  return { x, y, n: NORMAL[side] };
+}
+function anchor(e) {
+  const a = box[e.from], b = box[e.to];
+  let fs = e.fs, ts = e.ts;
+  if (!fs || !ts) {
+    const dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    const horiz = !e.vertical && Math.abs(dx) * a.h >= Math.abs(dy) * a.w * 0.6 && Math.abs(dx) > 1;
+    if (horiz) { fs = fs || (dx > 0 ? 'right' : 'left'); ts = ts || (dx > 0 ? 'left' : 'right'); }
+    else { fs = fs || (dy > 0 ? 'bottom' : 'top'); ts = ts || (dy > 0 ? 'top' : 'bottom'); }
+  }
+  const def = (bx, side) => (side === 'top' || side === 'bottom' ? bx.w - 28 : bx.h / 2);
+  return { p: sidePoint(a, fs, e.fx ?? def(a, fs)), q: sidePoint(b, ts, e.tx ?? def(b, ts)) };
+}
+// 꺾은 선: 모서리를 둥글게
+function roundPath(pts, r) {
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    d += `L${b.x + (a.x - b.x) / l1 * rr} ${b.y + (a.y - b.y) / l1 * rr}Q${b.x} ${b.y} ${b.x + (c.x - b.x) / l2 * rr} ${b.y + (c.y - b.y) / l2 * rr}`;
+  }
+  const z = pts[pts.length - 1];
+  return d + `L${z.x} ${z.y}`;
+}
+for (const g of GROUPS) {
+  const bs = g.ids.map(id => box[id]);
+  const x = Math.min(...bs.map(b => b.x)) - 40, y = Math.min(...bs.map(b => b.y)) - 240 * g.k;
+  const w = Math.max(...bs.map(b => b.x + b.w)) + 40 - x, h = Math.max(...bs.map(b => b.y + b.h)) + 40 - y;
+  const el = document.createElement('div');
+  el.className = 'group';
+  el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--k:${g.k}`;
+  const b = document.createElement('b'); b.textContent = g.label;
+  if (g.right) b.classList.add('right');
+  el.append(b);
+  board.prepend(el);
+}
+for (const s of SECTIONS) {
+  const el = document.createElement('div');
+  el.className = 'section';
+  el.style.cssText = `left:${s.x}px;top:${s.y}px;width:${SECTION_W * s.k}px;--k:${s.k}`;
+  const b = document.createElement('b'); b.textContent = s.title;
+  const i = document.createElement('i'); i.textContent = s.sub;
+  el.append(b, i);
+  board.append(el);
+}
+// 메모 그리기: 액자마다 화면 테두리(2px) 안쪽에 메모 층을 얹는다
+const FRAME_BORDER = 2;
+function memoPoint(doc, m, w, h) {
+  try {
+    const t = doc && doc.querySelector(m.sel);
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    if (!r.width && !r.height) return null;
+    if (t.checkVisibility && !t.checkVisibility({ visibilityProperty: true })) return null;
+    const g = doc.createRange(); g.selectNodeContents(t);
+    const gr = g.getBoundingClientRect();
+    const b = gr.width && gr.height ? gr : r;
+    return { x: m.at === 'left' ? b.left : b.right, y: m.at === 'top' ? b.top : b.top + Math.min(b.height / 2, 16) };
+  } catch (e) { return null; }
+}
+// 핀은 글자 오른쪽 끝 바로 옆에 두고 오른쪽으로만 커져서 설명하는 글자나 숫자를 가리지 않는다. 오른쪽에 바로 다른 글이 있으면 at으로 왼쪽(left)이나 위(top)에 둔다
+function placeMemo(el, p, w, h, k) {
+  const x = Math.min(Math.max(p.x * k, 2), w - 2), y = Math.min(Math.max(p.y * k, 14), h - 14);
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.classList.toggle('flip', x > w * 0.6);
+}
+function memoEl(m) {
+  const el = document.createElement('div');
+  el.className = 'memo' + (m.at ? ' at-' + m.at : '');
+  const pin = document.createElement('button');
+  pin.type = 'button'; pin.className = 'memo-pin'; pin.textContent = '?';
+  pin.setAttribute('aria-label', `설명: ${m.title}. ${m.body}`);
+  pin.addEventListener('click', ev => { ev.stopPropagation(); el.classList.toggle('open'); });
+  const card = document.createElement('div');
+  card.className = 'memo-card'; card.setAttribute('aria-hidden', 'true');
+  const b = document.createElement('b'); b.textContent = m.title;
+  const t = document.createElement('span'); t.textContent = m.body;
+  card.append(b, t);
+  el.append(pin, card);
+  return el;
+}
+// 다른 모습: 이름표의 단추를 누르거나 마우스를 올리면 목록이 뜨고, 고르면 그 상태로 크게 연다
+function statesEl(n) {
+  const el = document.createElement('span');
+  el.className = 'frame-states';
+  const pin = document.createElement('button');
+  pin.type = 'button'; pin.className = 'states-pin';
+  pin.textContent = `다른 모습 ${n.states.length}`;
+  pin.setAttribute('aria-expanded', 'false');
+  pin.setAttribute('aria-label', `${n.tag} ${n.name}의 다른 모습 ${n.states.length}가지`);
+  pin.addEventListener('click', ev => {
+    ev.stopPropagation();
+    closeStates(el);
+    el.classList.remove('hush');
+    placeStates(el);
+    const open = el.classList.toggle('open');
+    pin.setAttribute('aria-expanded', String(open));
+  });
+  el.addEventListener('pointerenter', () => placeStates(el));
+  el.addEventListener('pointerleave', () => el.classList.remove('hush'));
+  const card = document.createElement('span');
+  card.className = 'states-card';
+  const b = document.createElement('b'); b.textContent = '다른 모습';
+  const ul = document.createElement('ul');
+  for (const [name, hash] of n.states) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = name;
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      closeStates();
+      pin.focus();
+      openNode(n.id, hash, name);
+    });
+    li.append(btn); ul.append(li);
+  }
+  card.append(b, ul);
+  el.append(pin, card);
+  return el;
+}
+// 목록이 화면 아래나 오른쪽 끝을 넘으면 위나 왼쪽으로 연다
+function placeStates(el) {
+  el.classList.remove('up', 'left');
+  const pin = el.querySelector('.states-pin').getBoundingClientRect();
+  const card = el.querySelector('.states-card').getBoundingClientRect();
+  const top = document.querySelector('header.bar').getBoundingClientRect().bottom;
+  if (card.bottom > innerHeight - 8 && pin.top - top > innerHeight - pin.bottom) el.classList.add('up');
+  if (card.right > innerWidth - 8) el.classList.add('left');
+}
+function closeStates(keep) {
+  for (const o of document.querySelectorAll('.frame-states.open')) {
+    if (o === keep) continue;
+    o.classList.remove('open');
+    o.querySelector('.states-pin').setAttribute('aria-expanded', 'false');
+  }
+}
+const fileOf = id => (NODES.find(n => n.id === id) || {}).file || '';
+// 시안은 파일 하나이고 화면은 주소 끝(#/ko/s/GTAA)으로 나뉜다. 어느 화면인지는 언어 다음 칸으로 안다
+const screenOf = address => (address.split('#')[1] || '').split('?')[0].split('/')[2] || 'home';
+const hashOf = f => (f.includes('#') ? f.slice(f.indexOf('#')) : '');
+function frameDoc(frame) {
+  try {
+    const d = frame.contentDocument;
+    return d && d.URL !== 'about:blank' ? d : null;
+  } catch (e) { return null; }
+}
+// follow(크게 보기): 화면 안에서 단계가 바뀌면 그 단계의 메모로 바꾼다. 같은 파일을 쓰는 화면들의 메모를 함께 둔다
+function memoLayer(id, w, h, k, frame, follow, stateView) {
+  const { kind } = NODES.find(n => n.id === id);
+  const ids = follow ? NODES.filter(n => n.kind === kind).map(n => n.id) : [id];
+  const list = MEMOS.filter(m => ids.includes(m.node));
+  if (!list.length) return null;
+  const layer = document.createElement('div');
+  layer.className = 'memo-layer';
+  layer.dataset.node = id;
+  const items = list.map(m => { const el = memoEl(m); layer.append(el); return { m, el }; });
+  let active = id;
+  const relocate = () => {
+    const doc = frameDoc(frame);
+    if (doc) layer.hidden = !/\/app(\.html)?$/.test(doc.location.pathname);
+    else if (stateView) layer.hidden = true;
+    if (layer.hidden) return;
+    if (doc && follow) {
+      const hit = ids.find(nid => screenOf(fileOf(nid)) === screenOf(doc.location.href));
+      if (hit) active = hit;
+    }
+    for (const { m, el } of items) {
+      const p = m.node !== active ? null : doc ? memoPoint(doc, m) : m.alt ? null : m;
+      el.hidden = !p;
+      if (p) placeMemo(el, p, w, h, k);
+    }
+  };
+  relocate();
+  let raf = 0, timer = 0;
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; relocate(); });
+    clearTimeout(timer); timer = setTimeout(relocate, 400);
+  };
+  const stop = new AbortController();
+  let loads = 0, watch = null;
+  frame.addEventListener('load', () => {
+    loads += 1;
+    relocate(); setTimeout(relocate, 600);
+    if (!follow) return;
+    const doc = frameDoc(frame);
+    if (!doc) { layer.blind = true; if (loads > 1) layer.hidden = true; return; }
+    const win = frame.contentWindow;
+    for (const type of ['scroll', 'hashchange', 'popstate']) win.addEventListener(type, schedule, { passive: true, signal: stop.signal });
+    watch?.disconnect();
+    watch = new MutationObserver(schedule);
+    watch.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'aria-hidden'] });
+  }, { once: !follow, signal: stop.signal });
+  layer.stop = () => { stop.abort(); watch?.disconnect(); clearTimeout(timer); };
+  layer.relocate = relocate;
+  return layer;
+}
+for (const n of NODES) {
+  if (!iframes[n.id]) continue;
+  const { w, h } = size(n);
+  const iw = w - FRAME_BORDER * 2, ih = h - FRAME_BORDER * 2;
+  const layer = memoLayer(n.id, iw, ih, 1, iframes[n.id]);
+  if (!layer) continue;
+  layer.style.cssText = `left:${n.x + FRAME_BORDER}px;top:${n.y + FRAME_BORDER}px;width:${iw}px;height:${ih}px`;
+  board.append(layer);
+}
+const memoToggle = document.getElementById('memoToggle');
+memoToggle.addEventListener('click', () => {
+  const off = document.body.classList.toggle('memos-off');
+  memoToggle.setAttribute('aria-pressed', String(!off));
+  memoToggle.textContent = off ? '화면 속 메모 보기' : '화면 속 메모 숨기기';
+});
+// 왼쪽 리모컨: 흐름을 누르면 그 흐름이 화면에 맞게 옮겨 간다
+const remote = document.getElementById('remote');
+const remoteList = document.getElementById('remoteList');
+const remoteButtons = [];
+function remoteItem(key, title, where, go) {
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.sec = key;
+  const b = document.createElement('b'); b.textContent = title;
+  const i = document.createElement('span'); i.textContent = where;
+  btn.append(b, i);
+  btn.addEventListener('click', go);
+  li.append(btn);
+  remoteList.append(li);
+  remoteButtons.push(btn);
+}
+remoteItem('all', '전체', '모든 흐름 한눈에', () => { clearTrail(); picked = 'all'; moveTo(viewFor(bounds())); });
+SECTIONS.forEach((sec, i) => remoteItem(String(i), sec.title, sec.where, () => { clearTrail(); picked = String(i); moveTo(viewFor(sectionBounds(sec))); }));
+function placeRemote() { remote.style.top = document.querySelector('.bar').offsetHeight + 16 + 'px'; }
+placeRemote();
+function nodeName(id) { const n = NODES.find(n => n.id === id); return n ? `${n.tag} ${n.name}` : id; }
+const BOTH_WAYS_ICON = '<svg class="both-ways" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z"/></svg>';
+const edgeViews = [];
+for (const e of EDGES) {
+  const { p, q } = anchor(e);
+  // 화살촉 자리만큼(6px) 끝을 화면 바깥으로 물린다
+  const qEnd = { x: q.x + q.n.x * 6, y: q.y + q.n.y * 6 };
+  const pEnd = e.both ? { x: p.x + p.n.x * 6, y: p.y + p.n.y * 6 } : p;
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.dataset.edge = `${e.from}>${e.to}`;
+  path.classList.add('edge-line');
+  if (e.points) {
+    path.setAttribute('d', roundPath([pEnd, ...e.points.map(([x, y]) => ({ x, y })), qEnd], 40));
+  } else {
+    const k1 = Math.max(60, Math.abs((q.x - p.x) * p.n.x + (q.y - p.y) * p.n.y) / 2);
+    const k2 = Math.max(60, Math.abs((p.x - q.x) * q.n.x + (p.y - q.y) * q.n.y) / 2);
+    const c1 = { x: p.x + p.n.x * k1, y: p.y + p.n.y * k1 }, c2 = { x: q.x + q.n.x * k2, y: q.y + q.n.y * k2 };
+    path.setAttribute('d', `M${pEnd.x} ${pEnd.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${qEnd.x} ${qEnd.y}`);
+  }
+  path.setAttribute('marker-end', e.both ? 'url(#arrow-both)' : 'url(#arrow)');
+  if (e.both) path.setAttribute('marker-start', 'url(#arrow-both)');
+  // 얇은 선 위에 보이지 않는 굵은 선을 겹쳐 마우스를 받는다
+  const hit = path.cloneNode();
+  hit.removeAttribute('marker-end'); hit.removeAttribute('marker-start'); hit.removeAttribute('data-edge');
+  hit.setAttribute('class', 'edge-hit');
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', e.both ? 'edge both' : 'edge');
+  g.dataset.key = path.dataset.edge;
+  g.setAttribute('tabindex', '0');
+  g.setAttribute('role', 'button');
+  g.setAttribute('aria-label', e.both ? `${e.label}: ${nodeName(e.from)}와 ${nodeName(e.to)} 사이, 지금 자리에서 먼 쪽으로 옮겨 가기` : `${e.label}: ${nodeName(e.from)}에서 ${nodeName(e.to)}(으)로 옮겨 가기`);
+  g.append(path, hit);
+  edgesSvg.append(g);
+  const labels = ['from', 'to'].map(end => {
+    const lab = document.createElement('span');
+    lab.className = e.both ? 'edge-label both' : 'edge-label';
+    lab.dataset.edge = path.dataset.edge;
+    lab.dataset.end = end;
+    lab.style.setProperty('--k', SIZES[e.from.split('-')[0]].k);
+    lab.setAttribute('aria-hidden', 'true');
+    lab.textContent = e.label;
+    if (e.both) lab.insertAdjacentHTML('afterbegin', BOTH_WAYS_ICON);
+    board.append(lab);
+    return lab;
+  });
+  edgeViews.push({ path, labels, heads: e.both ? [p, q] : [q] });
+  const mark = (name, on) => labels.forEach(lab => lab.classList.toggle(name, on));
+  const hot = on => { g.classList.toggle('hot', on); mark('hot', on); };
+  for (const el of [g, ...labels]) {
+    el.addEventListener('pointerenter', () => hot(true));
+    el.addEventListener('pointerleave', () => hot(g.matches(':focus-visible')));
+  }
+  g.addEventListener('focus', () => { const keyboard = g.matches(':focus-visible'); if (keyboard) { hot(true); } mark('focus', keyboard); });
+  g.addEventListener('blur', () => { hot(g.matches(':hover')); mark('focus', false); });
+  g.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); followEdge(g.dataset.key, ...viewCenter()); }
+  });
+}
+
+// 화살표 이름표 자리: 선을 따라가며 양 끝에서 가장 가까운 빈자리를 하나씩 찾는다. 화면, 화면 이름과 단추, 묶음·흐름 이름, 화살촉, 먼저 놓은 이름표는 피하고, 다른 선을 덮거나 꺾이는 곳을 가리는 자리는 되도록 미룬다.
+// 선의 앞쪽 절반과 뒤쪽 절반에 하나씩 놓고도 둘 사이로 선이 LABEL_GAP 넘게 보이면 두 개, 아니면 가운데 가까이에 하나만 둔다. 자리가 좁은 짧은 선부터 놓는다.
+const LABEL_GAP = 60, LABEL_CLEAR = 8, LABEL_STEP = 8, LINE_COST = 280, BEND_COST = 100;
+function placeEdgeLabels() {
+  board.style.transform = 'none';
+  board.style.setProperty('--npin', 4); // 보드를 줄이면 화면 이름 아래 「?」와 단추가 커진다. 커진 자리까지 비워 둔다
+  const origin = board.getBoundingClientRect();
+  const rectOf = el => { const r = el.getBoundingClientRect(); return { l: r.left - origin.left, t: r.top - origin.top, r: r.right - origin.left, b: r.bottom - origin.top }; };
+  const around = (c, w, h) => ({ l: c.x - w / 2, t: c.y - h / 2, r: c.x + w / 2, b: c.y + h / 2 });
+  const inside = (points, r) => points.filter(p => p.x > r.l && p.x < r.r && p.y > r.t && p.y < r.b);
+  const spread = values => Math.max(...values) - Math.min(...values);
+  const bends = points => spread(points.map(p => p.x)) > LABEL_STEP && spread(points.map(p => p.y)) > LABEL_STEP;
+  const touches = (a, b, gap) => a.l < b.r + gap && b.l < a.r + gap && a.t < b.b + gap && b.t < a.b + gap;
+  const heads = edgeViews.flatMap(v => v.heads.map(h => around({ x: h.x + h.n.x * 16, y: h.y + h.n.y * 16 }, 32, 32)));
+  const taken = [...board.querySelectorAll('.frame .screen, .frame .label > b, .frame-note .memo-pin, .states-pin, .group b, .section b, .section i')].map(rectOf).concat(heads);
+  const lines = edgeViews.map(v => {
+    v.labels.forEach(lab => { lab.hidden = false; });
+    const length = v.path.getTotalLength(), count = Math.floor(length / LABEL_STEP);
+    const points = Array.from({ length: count + 1 }, (_, i) => v.path.getPointAtLength(i * LABEL_STEP));
+    return { ...v, length, points, w: v.labels[0].offsetWidth, h: v.labels[0].offsetHeight };
+  });
+  const put = (lab, spot) => { lab.style.left = spot.c.x + 'px'; lab.style.top = spot.c.y + 'px'; taken.push(spot.rect); };
+  for (const line of [...lines].sort((a, b) => a.length - b.length)) {
+    const others = lines.filter(o => o !== line);
+    const costOf = rect => LINE_COST * others.filter(o => inside(o.points, rect).length).length + (bends(inside(line.points, rect)) ? BEND_COST : 0);
+    const free = line.points.map((c, i) => ({ c, i, rect: around(c, line.w, line.h) })).filter(s => !taken.some(r => touches(s.rect, r, LABEL_CLEAR))).map(s => ({ ...s, cost: costOf(s.rect) }));
+    const last = line.points.length - 1;
+    const nearest = (spots, target) => spots.reduce((best, s) => { const score = Math.abs(s.i - target) * LABEL_STEP + s.cost; return !best || score < best.score ? { ...s, score } : best; }, null);
+    const from = nearest(free.filter(s => s.i <= last / 2), 0), to = nearest(free.filter(s => s.i > last / 2), last);
+    const seen = from && to ? (to.i - from.i + 1 - new Set([from, to].flatMap(s => inside(line.points.slice(from.i, to.i + 1), s.rect))).size) * LABEL_STEP : 0;
+    const [first, second] = line.labels;
+    second.hidden = seen <= LABEL_GAP;
+    if (!second.hidden) { put(first, from); put(second, to); continue; }
+    const middle = Math.round(last / 2);
+    put(first, nearest(free, middle) || { c: line.points[middle], rect: around(line.points[middle], line.w, line.h) });
+  }
+}
+
+// 옮기기와 확대
+let view = { x: 0, y: 0, s: 0.3 };
+const apply = () => { board.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`; board.style.setProperty('--inv', 1 / view.s); board.style.setProperty('--pin', Math.min(1, Math.max(0.6, view.s / 0.45)) / view.s); board.style.setProperty('--npin', Math.max(1, 14 / (28 * view.s))); markRemote(); };
+// 화면들과 흐름 이름을 모두 담는 범위. 위로는 이름표·묶음 이름 자리까지
+function boxBounds(bs, titles, bottom) {
+  const minX = Math.min(...titles.map(t => t.x), ...bs.map(b => b.x)) - 60, minY = Math.min(...bs.map(b => b.y - 260), ...titles.map(t => t.y - 60));
+  const maxX = Math.max(...titles.map(t => t.x + 1000 * t.k), ...bs.map(b => b.x + b.w)) + 60, maxY = Math.max(...bs.map(b => b.y + b.h)) + bottom;
+  return { minX, minY, w: maxX - minX, h: maxY - minY };
+}
+function bounds() { return boxBounds(Object.values(box), SECTIONS, LANE); }
+function sectionBounds(sec) { return boxBounds(sec.ids.map(id => box[id]), [sec], LANE); }
+// 보이는 칸: 위 막대 아래, 왼쪽 리모컨 오른쪽(좁은 화면에서는 리모컨 아래)
+function area() {
+  const top = document.querySelector('.bar').offsetHeight, pad = 40;
+  const r = remote.getBoundingClientRect();
+  if (r.width > innerWidth / 2) return { left: pad, top: r.bottom + pad, w: innerWidth - pad * 2, h: innerHeight - r.bottom - pad * 2 };
+  const left = r.right + 24;
+  return { left, top: top + pad, w: innerWidth - left - pad, h: innerHeight - top - pad * 2 };
+}
+function viewFor(b) {
+  const a = area();
+  const s = Math.min(a.w / b.w, a.h / b.h, 1);
+  return { s, x: a.left + (a.w - b.w * s) / 2 - b.minX * s, y: a.top + (a.h - b.h * s) / 2 - b.minY * s };
+}
+function fit() { cancelAnimationFrame(anim); picked = 'all'; view = viewFor(bounds()); apply(); }
+let anim = 0, picked = null;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function moveTo(target) {
+  cancelAnimationFrame(anim);
+  if (reduceMotion.matches) { view = target; apply(); return; }
+  const from = { ...view }, t0 = performance.now(), dur = 380;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+    view = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, s: from.s + (target.s - from.s) * e };
+    apply();
+    if (t < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+// 리모컨: 누른 흐름에 표시하고, 손으로 옮기거나 확대하면 화면 가운데 흐름에 표시. 전체가 다 보이면 「전체」
+function markRemote() {
+  if (!remoteButtons.length) return;
+  let cur = picked || 'all';
+  if (!picked && view.s > viewFor(bounds()).s * 1.05) {
+    const a = area();
+    const cx = (a.left + a.w / 2 - view.x) / view.s, cy = (a.top + a.h / 2 - view.y) / view.s;
+    const gap = (v, lo, len) => v < lo ? lo - v : v > lo + len ? v - lo - len : 0;
+    let best = null, bestD = Infinity;
+    SECTIONS.forEach((sec, i) => {
+      const b = sectionBounds(sec);
+      const d = Math.hypot(gap(cx, b.minX, b.w), gap(cy, b.minY, b.h));
+      if (d < bestD) { bestD = d; best = String(i); }
+    });
+    cur = best;
+  }
+  for (const btn of remoteButtons) {
+    if (btn.dataset.sec === cur) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+  }
+}
+function zoomAt(f, cx, cy) {
+  cancelAnimationFrame(anim); picked = null;
+  const s = Math.min(2, Math.max(0.08, view.s * f));
+  view.x = cx - (cx - view.x) * (s / view.s);
+  view.y = cy - (cy - view.y) * (s / view.s);
+  view.s = s; apply();
+}
+viewport.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  if (ev.ctrlKey || ev.metaKey) zoomAt(Math.exp(-ev.deltaY * 0.01), ev.clientX, ev.clientY);
+  else { cancelAnimationFrame(anim); picked = null; view.x -= ev.deltaX; view.y -= ev.deltaY; apply(); }
+}, { passive: false });
+
+let drag = null;
+viewport.addEventListener('pointerdown', ev => {
+  closeStates(ev.target.closest('.frame-states'));
+  if (ev.target.closest('.memo, .frame-states')) return;
+  cancelAnimationFrame(anim);
+  const edge = ev.button === 0 && ev.target.closest('.edge, .edge-label');
+  drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false, target: ev.target.closest('.frame'), edge: edge && (edge.dataset.key || edge.dataset.edge) };
+  viewport.setPointerCapture(ev.pointerId);
+});
+viewport.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; picked = null; viewport.classList.add('dragging'); }
+  if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); }
+});
+viewport.addEventListener('pointerup', () => {
+  if (drag && !drag.moved && drag.edge) followEdge(drag.edge, drag.x, drag.y);
+  else if (drag && !drag.moved && drag.target) openNode(drag.target.dataset.id);
+  drag = null; viewport.classList.remove('dragging');
+});
+board.addEventListener('keydown', ev => {
+  const f = !ev.target.closest('.memo, .frame-states') && ev.target.closest('.frame');
+  if (f && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openNode(f.dataset.id); }
+});
+document.getElementById('zoomIn').onclick = () => zoomAt(1.25, innerWidth / 2, innerHeight / 2);
+document.getElementById('zoomOut').onclick = () => zoomAt(0.8, innerWidth / 2, innerHeight / 2);
+document.getElementById('fit').onclick = () => { clearTrail(); fit(); };
+addEventListener('keydown', ev => {
+  if (!modal.hidden) { if (ev.key === 'Escape') closeModal(); return; }
+  if (ev.key === 'Escape' && trail.length && !document.querySelector('.frame-states.open')) { goBack(); return; }
+  if (ev.key === 'Escape') {
+    closeStates();
+    for (const o of document.querySelectorAll('.frame-states:hover')) o.classList.add('hush');
+  }
+  if (ev.key === '+' || ev.key === '=') zoomAt(1.25, innerWidth / 2, innerHeight / 2);
+  if (ev.key === '-') zoomAt(0.8, innerWidth / 2, innerHeight / 2);
+  if (ev.key === '0') fit();
+});
+addEventListener('resize', () => { placeRemote(); if (!openLinkedSection()) fit(); });
+
+// 화살표 따라가기: 선이나 이름표를 누르면 도착 화면으로 옮기고, 「원래 자리로」로 한 단계씩 되돌아간다. 양쪽 화살표는 누른 자리에서 먼 쪽 끝으로 간다
+const trail = [];
+const backBtn = document.getElementById('back');
+function placeBack() { const a = area(); backBtn.style.top = document.querySelector('.bar').offsetHeight + 16 + 'px'; backBtn.style.left = a.left + a.w / 2 + 'px'; }
+placeBack();
+addEventListener('resize', placeBack);
+function edgeTarget(key, cx, cy) {
+  const [from, to] = key.split('>');
+  const e = EDGES.find(e => e.from === from && e.to === to);
+  if (!e || !e.both || cx === undefined) return to;
+  const bx = (cx - view.x) / view.s, by = (cy - view.y) / view.s;
+  const d = id => { const b = box[id]; return Math.hypot(b.x + b.w / 2 - bx, b.y + b.h / 2 - by); };
+  return d(from) > d(to) ? from : to;
+}
+function viewCenter() { const a = area(); return [a.left + a.w / 2, a.top + a.h / 2]; }
+const newRun = () => `${Date.now()}-${Math.random()}`;
+let backPending = false, trailRun = newRun();
+function clearTrail() { trail.length = 0; trailRun = newRun(); backBtn.hidden = true; }
+function followEdge(key, cx, cy) {
+  const id = edgeTarget(key, cx, cy);
+  const historyDepth = history.state && history.state.trailRun === trailRun ? history.state.edgeTrail : 0;
+  if (historyDepth !== trail.length) { trail.length = 0; trailRun = newRun(); }
+  trail.push({ ...view });
+  try { history.pushState({ edgeTrail: trail.length, trailRun }, ''); } catch (err) { console.warn(err); }
+  backBtn.hidden = false;
+  picked = null;
+  moveTo(viewFor(boxBounds([box[id]], [], 60)));
+  const f = board.querySelector(`.frame[data-id="${CSS.escape(id)}"]`);
+  if (f) {
+    clearTimeout(f.arrivedTimer);
+    f.classList.remove('arrived'); void f.offsetWidth; f.classList.add('arrived');
+    f.arrivedTimer = setTimeout(() => f.classList.remove('arrived'), 1600);
+  }
+}
+// depth만큼 남기고 그 자리로 돌아간다. 앞으로 가기처럼 지금보다 깊은 자리는 기억이 없어 그대로 둔다. 「전체 보기」나 리모컨으로 지운 앞 묶음이나 새로고침 전 기록(trailRun이 다른 기록)에 닿으면 이번 묶음의 처음 자리로 간다
+function restoreTrail(depth) {
+  if (depth >= trail.length) { return; }
+  const prev = trail[depth];
+  trail.length = depth;
+  picked = null; moveTo(prev);
+  if (!trail.length) {
+    if (document.activeElement === backBtn) { backBtn.blur(); }
+    backBtn.hidden = true;
+  }
+}
+function goBack() {
+  if (backPending || !trail.length) { return; }
+  const ours = history.state && history.state.trailRun === trailRun && history.state.edgeTrail === trail.length;
+  if (!ours) { restoreTrail(trail.length - 1); return; }
+  backPending = true;
+  history.back();
+}
+backBtn.addEventListener('click', goBack);
+addEventListener('popstate', ev => {
+  backPending = false;
+  const sameRun = ev.state && ev.state.trailRun === trailRun;
+  restoreTrail(sameRun ? ev.state.edgeTrail || 0 : 0);
+});
+
+// 크게 보기
+const modal = document.getElementById('modal');
+const modalFrame = document.getElementById('modalFrame');
+let lastFocus = null;
+const pageOf = address => address.split('#')[0].replace(/\.html(?=$|\?)/, '');
+let modalNode = null;
+function describeModal(n, file, hash) {
+  modalNode = n;
+  document.getElementById('modalTitle').textContent = `${n.tag} ${n.name}`;
+  document.getElementById('modalOpen').href = file;
+  const pick = document.getElementById('modalPick');
+  const select = document.getElementById('modalState');
+  pick.hidden = !(n.states && n.states.length);
+  if (pick.hidden) { return; }
+  // 다른 모습이 있으면 머리에서 바로 고른다. 첫 줄은 보드에 그려진 기본 모습
+  select.replaceChildren(...[[n.base || '기본 모습', '']].concat(n.states).map(([name, h]) => {
+    const o = document.createElement('option'); o.value = h; o.textContent = name; return o;
+  }));
+  select.value = hash || '';
+  select.dataset.node = n.id;
+}
+// 크게 연 화면 안에서 다른 화면으로 가면 머리도 그 화면으로 바꾼다
+function followModalPage(address) {
+  if (!modalNode || modalNode.key === screenOf(address)) { document.getElementById('modalOpen').href = address; return; }
+  const { hash } = new URL(address);
+  const next = NODES.find(n => n.kind === modalNode.kind && n.key === screenOf(address));
+  if (next) { describeModal(next, address, hash && next.states?.some(([, value]) => value === hash) ? hash : ''); }
+}
+// hash와 stateName을 주면 그 화면의 다른 모습(상태)으로 연다
+function openNode(id, hash, stateName) {
+  const n = NODES.find(n => n.id === id);
+  if (!n || !n.file) return;
+  // 다른 모습 값이 #로 시작하지 않으면 그 화면에서 눌러 여는 하위 화면 파일이다
+  const file = !hash ? n.file : hash.startsWith('#') ? n.file.split('#')[0] + hash : n.file.replace(/[^/]*$/, '') + hash;
+  const { w, h } = size(n);
+  const s = Math.min(1, (innerHeight - 100) / h, (innerWidth - 32) / w);
+  modalFrame.style.width = w + 'px'; modalFrame.style.height = h + 'px';
+  modalFrame.style.transform = `scale(${s})`;
+  const stage = document.getElementById('stage');
+  stage.style.width = w * s + 'px'; stage.style.height = h * s + 'px';
+  // 크게 연 화면에서 같은 파일의 다른 모습을 고르면 주소 끝(#)만 바뀌어 다시 그려지지 않는 시안이 있다(팀장 상태). 그때는 새로 불러온다
+  // 물음표 뒤(?day=…)까지 같아야 같은 화면이다. 배포 주소에는 .html이 없어 떼고 견준다
+  let sameDoc = false;
+  try { sameDoc = !modal.hidden && pageOf(modalFrame.contentWindow.location.href) === pageOf(new URL(file, location.href).href); } catch (e) {}
+  // 배포 주소는 .html이 없어 src를 다시 넣으면 새 문서로 가다가 reload에 끊긴다. 지금 주소의 끝(#)만 바꾸고 다시 불러온다
+  if (sameDoc) {
+    const { location: frameLocation, history: frameHistory } = modalFrame.contentWindow;
+    frameHistory.replaceState(null, '', frameLocation.href.split('#')[0] + new URL(file, location.href).hash);
+    frameLocation.reload();
+  } else modalFrame.src = file;
+  const sheet = modal.querySelector('.sheet');
+  dropModalMemos();
+  const layer = memoLayer(n.id, w * s, h * s, s, modalFrame, true, Boolean(hash));
+  if (layer) sheet.append(layer);
+  describeModal(n, file, hash);
+  const pick = document.getElementById('modalPick');
+  const select = document.getElementById('modalState');
+  const opening = modal.hidden;
+  if (opening) lastFocus = document.activeElement;
+  modal.hidden = false;
+  if (layer) layer.style.cssText = `left:${stage.offsetLeft}px;top:${stage.offsetTop}px;width:${w * s}px;height:${h * s}px`;
+  if (opening) (pick.hidden ? document.getElementById('modalOpen') : select).focus();
+}
+// 화면 안을 눌러 초점이 액자 안에 있어도 Esc로 닫는다. 그 화면의 바텀시트나 대화상자가 열려 있었으면 그것만 닫히게 둔다
+modalFrame.addEventListener('load', () => {
+  let win;
+  try { win = modalFrame.contentWindow; win.document; } catch (e) { return; }
+  if (!win || win.location.href === 'about:blank') return;
+  followModalPage(win.location.href);
+  win.addEventListener('hashchange', () => followModalPage(win.location.href));
+  let layerOpen = false;
+  const open = el => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0;
+  win.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') layerOpen = [...win.document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .sheet-layer')].some(open);
+  }, true);
+  win.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !ev.defaultPrevented && !layerOpen && !modal.hidden) closeModal();
+  });
+});
+document.getElementById('modalState').addEventListener('change', ev => {
+  const sel = ev.target;
+  openNode(sel.dataset.node, sel.value, sel.value ? sel.selectedOptions[0].textContent : '');
+});
+function dropModalMemos() {
+  const old = modal.querySelector('.sheet .memo-layer');
+  if (old) { old.stop(); old.remove(); }
+}
+function closeModal() { modal.hidden = true; dropModalMemos(); modalFrame.src = 'about:blank'; lastFocus && lastFocus.focus(); }
+modal.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) closeModal(); });
+// 파일로 열면 화면 안이 바뀌어도 알 수 없어, 화면 안을 누르면 메모를 감춘다
+addEventListener('blur', () => setTimeout(() => {
+  const layer = modal.querySelector('.sheet .memo-layer');
+  if (!modal.hidden && layer && layer.blind && document.activeElement === modalFrame) layer.hidden = true;
+}));
+
+// 주소 끝이 #pc, #tablet, #phone이면 그 크기를 바로 연다
+function openLinkedSection() {
+  const i = Object.keys(SIZES).indexOf(location.hash.slice(1));
+  if (i < 0) return false;
+  cancelAnimationFrame(anim); picked = String(i);
+  view = viewFor(sectionBounds(SECTIONS[i])); apply();
+  return true;
+}
+const tongue = document.getElementById('tongue');
+tongue.textContent = LANG === 'ko' ? '영어 화면 보기' : '한국어 화면 보기';
+tongue.addEventListener('click', () => { location.search = LANG === 'ko' ? '?lang=en' : ''; });
+addEventListener('hashchange', openLinkedSection);
+placeEdgeLabels();
+if (!openLinkedSection()) fit();
+// 글꼴이 늦게 오면 이름표 폭이 달라져 한 번 더 놓는다
+document.fonts.ready.then(() => { placeEdgeLabels(); apply(); });
+</script>
+</body>
+</html>

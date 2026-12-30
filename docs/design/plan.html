@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22%23c8102e%22/%3E%3Cpath%20d=%22M12%2012h24v8H20v8h32v24H12v-8h32v-8H12zM44%2012h8v8h-8z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<title>Stratitan 기획 플로우</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="board.css">
+<style>
+body{background:var(--page)}
+.page{max-width:1440px;margin:0 auto;padding:20px 24px 64px;display:grid;gap:12px}
+.work{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.work li{padding:12px 14px;border-radius:var(--r-control);background:var(--control);font-weight:600}
+.work li small{display:block;font-weight:500;color:var(--sub);font-size:var(--t-13)}
+.work .done{background:var(--ink);color:#fff}.work .done small{color:#c4cad2}
+.work .on{background:var(--brand);color:#fff}.work .on small{color:#fff}
+.lanes{position:relative;display:grid;grid-template-columns:104px repeat(11,minmax(0,1fr));grid-template-rows:repeat(3,132px);column-gap:14px}
+.lane{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;font-weight:600;font-size:var(--t-13);color:var(--sub)}
+.lanes svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.step{z-index:1;align-self:center;min-height:84px;padding:12px;border-radius:var(--r-button);background:var(--panel);border:2px solid var(--line);text-align:left;font-weight:600;line-height:1.35}
+.step small{display:block;color:var(--sub);font-size:var(--t-13);font-weight:500;margin-bottom:2px}
+.step[aria-pressed=true]{border-color:var(--brand)}
+.what{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px;gap:32px}
+.what h2{font-size:var(--t-20);font-weight:700;margin-bottom:6px}
+.what h3{font-weight:600;margin:0 0 6px}.what h3+ul{margin-bottom:16px}
+.what li{padding:7px 0;border-top:1px solid var(--line)}
+.what img{width:100%;border-radius:var(--r-control);border:1px solid var(--line);display:block}
+.ask{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ask h2{font-size:var(--t-17);font-weight:700;margin-bottom:6px}
+.ask li{padding:9px 0;border-top:1px solid var(--line)}
+@media (max-width:1023px){
+ .page{padding:12px 16px 48px}
+ .work{grid-template-columns:repeat(2,1fr)}
+ .lanes{display:flex;flex-direction:column;gap:8px}.lane,.lanes svg{display:none}.step{min-height:64px;align-self:stretch}
+ .what,.ask{grid-template-columns:minmax(0,1fr)}.what{gap:16px}
+}
+</style></head><body>
+<header class="bar"><a class="logo" href="app.html"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--brand)"/><path d="M11 11h26v10H21v6h32v26H11V43h32v-6H11zM43 11h10v10H43z" fill="#fff"/></svg><span>Stratitan</span></a>
+<nav aria-label="보드"><a href="plan.html" aria-current="page">기획 플로우</a><a href="system.html">디자인 시스템</a><a href="flow.html">디자인 플로우</a></nav>
+<div class="right"><a class="go" href="app.html">시안 열기</a></div></header>
+<div class="page">
+<ol class="work" id="work"></ol>
+<section class="panel"><h1 class="h2" style="margin-bottom:12px">한 달 동안 일어나는 일</h1><div class="lanes" id="lanes"></div></section>
+<section class="panel what" id="what" aria-live="polite"></section>
+<div class="ask" id="ask"></div>
+</div>
+<script>
+const WORK = [['기획', '작성', 'done'], ['디자인 시스템', '작성', 'done'], ['플로우', '작성', 'done'], ['확인', '지금 단계', 'on'], ['화면 구현', '승인 후', ''], ['Docker 파일', '구현 후', ''], ['배포', '나중에 Pulumi로', '']];
+const LANES = ['데이터', '서버', '사용자'];
+// [줄, 누가, 이름, 설명, 정한 것, 제안, 화면]
+const STEPS = [
+  [0, 'Equibles', '종가가 들어와요', '고른 리밸런싱 날의 종가로 신호를 계산해요.', ['데이터는 Equibles에서 받아요'], ['미국 장이 끝나고 몇 시간 뒤에 받아요', '모든 화면에 출처를 적어요']],
+  [1, '계산', '점수를 매겨요', '전략마다 정해진 방법으로 ETF의 흐름을 점수로 바꿔요.', ['신호에 따라 바꾸는 전략 11개와 비중을 고정한 전략 4개를 다뤄요', '대중적으로 많이 알려진 전략을 넣어요'], ['점수는 전략 화면의 「규칙」에서 그림으로 보여 줘요'], 'rules'],
+  [1, '계산', '종목을 바꿔요', '점수에 따라 다음 리밸런싱까지 담을 ETF를 정해요.', [], ['새 결과가 나오기 전까지는 이전 종목을 보여 줘요', '다음 리밸런싱 날을 전략 화면 위에 적어요', '매달, 매주, 매일 중에 고르고 날짜도 바꿀 수 있어요'], 'month'],
+  [1, '계산', '수익률을 계산해요', '그대로 따라 했다면 얼마나 벌거나 잃었는지 계산해요.', ['주식 60%, 채권 40%를 비교 기준으로 둬요'], ['비용과 세금을 반영하지 않았다고 화면마다 한 줄로 적어요'], 's'],
+  [2, '홈', '상위 3개를 봐요', '순위가 높은 전략 3개와 60/40을 한 차트에서 비교해요.', ['종목 대신 전략을 보여 줘요', '글보다 차트가 먼저예요', '홈에는 상위 3개만 보여 줘요'], ['기간과 정렬을 바꾸면 상위 3개도 바뀌어요', '나머지는 「전략」 화면에서 봐요'], 'home'],
+  [2, '보유 종목', '현재 종목을 확인해요', '전략마다 이전 종목에서 무엇이 바뀌었는지 한 줄로 봐요.', [], ['1개월 수익률과 최근 12개월 자산 구성도 함께 보여 줘요'], 'month'],
+  [2, '카나리아', '살 때인지 살펴봐요', '전략마다 보는 경고 신호를 모아, 지금 도망칠 때인지 살 때인지 비율로 봐요.', ['전체 전략 중 몇 퍼센트가 도망칠 때인지 보여 줘요', '전략마다 쓰는 카나리아를 보여 줘요', '실업률처럼 전략이 쓰는 자료만 차트로 보여 줘요'], ['신호형 전략 11개가 방어로 옮긴 비중을 똑같이 평균해요', '카나리아가 없는 GTAA와 PAA는 ETF마다 평균 가격과 비교해 판단해요'], 'canary'],
+  [2, '전략 순위', '모든 전략을 견줘요', '전략 15개를 수익률이나 낙폭 순서로 봐요.', ['순위로 보여 줘요', '홈에 없는 전략은 여기서 확인해요', '순위는 모두 매달 말일로 맞춰 비교해요'], ['신호형과 고정 배분을 나눠 볼 수 있어요', '60/40은 비교 기준으로 순위 사이에 넣어요'], 'strategies'],
+  [2, '전략', '전략을 들여다봐요', '토스증권의 종목 화면처럼 차트, 현재 종목, 기록을 봐요.', ['전략 안에서 종목을 볼 수 있어요'], ['토스의 주문 자리에 현재 종목을 둬요', '리밸런싱 날짜별 수익률을 막대로 비교하고, 막대를 누르면 차트가 바뀌어요', '고점보다 얼마나 떨어졌는지도 차트로 보여 줘요'], 's'],
+  [2, 'ETF', 'ETF를 살펴봐요', '캔들 차트와 지표를 보고, 어떤 전략이 언제 담았는지 확인해요.', ['많이 쓰는 지표만 넣어요'], ['이동평균, 볼린저 밴드, RSI, MACD, 거래량', '그리기 도구와 일목균형표 등은 넣지 않아요'], 'e'],
+  [2, '관심', '관심에 담아요', '하트를 누른 전략과 ETF를 한곳에 모아 봐요.', [], ['Google로 로그인한 사람만 쓸 수 있어요', '목록은 사람마다 따로 저장하고, 다른 기기에서도 보여요'], 'watch'],
+];
+const ASK = [
+  ['정한 것', ['토스증권과 최대한 비슷하게 만들어요', '메인 컬러는 붉은색이에요', 'PC, 태블릿, 모바일 화면을 모두 만들어요', '한국어와 영어를 골라 볼 수 있어요']],
+  ['이렇게 제안해요', ['브랜드 색은 진한 빨강, 상승은 밝은 빨강으로 나눠요', '한국어는 빨강 상승, 영어는 초록 상승이 기본이고 설정에서 바꿔요', '로그인은 Google 하나만 두고 관심 목록 저장에만 써요', '주문, 호가, 커뮤니티, 뉴스는 넣지 않아요', '다크 모드는 나중에 더해요']],
+  ['정해 주세요', ['영어 화면의 상승 색을 초록으로 시작할까요?', '가격을 공개 화면에 보여 주려면 Equibles의 서면 동의가 필요해요. 배포 전에 받아야 해요']],
+];
+const esc = (s) => s;
+document.querySelector('#work').innerHTML = WORK.map(([a, b, c]) => `<li class="${c}" ${c === 'on' ? 'aria-current="step"' : ''}>${a}<small>${b}</small></li>`).join('');
+document.querySelector('#ask').innerHTML = ASK.map(([a, l]) => `<section class="panel"><h2>${a}</h2><ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('');
+const lanes = document.querySelector('#lanes');
+lanes.innerHTML = LANES.map((l, i) => `<div class="lane" style="grid-row:${i + 1}">${l}</div>`).join('') + '<svg aria-hidden="true"></svg>' + STEPS.map(([row, who, name], i) => `<button class="step" data-i="${i}" style="grid-row:${row + 1};grid-column:${i + 2}"><small>${who}</small>${name}</button>`).join('');
+const steps = [...lanes.querySelectorAll('.step')];
+function wire() {
+  const b = lanes.getBoundingClientRect();
+  const r = steps.map((s) => { const q = s.getBoundingClientRect(); return { l: q.left - b.left, r: q.right - b.left, t: q.top - b.top, b: q.bottom - b.top, x: (q.left + q.right) / 2 - b.left, y: (q.top + q.bottom) / 2 - b.top }; });
+  const d = r.slice(1).map((q, i) => { const p = r[i]; return p.y === q.y ? `M${p.r} ${p.y}H${q.l - 7}` : `M${p.x} ${p.b}V${q.y - 12}Q${p.x} ${q.y} ${p.x + 12} ${q.y}H${q.l - 7}`; });
+  const z = r.at(-1); const a = r[0];
+  d.push(`M${z.x} ${z.t}V${a.y + 12}Q${z.x} ${a.y} ${z.x - 12} ${a.y}H${a.r + 7}`);
+  lanes.querySelector('svg').innerHTML = `<defs><marker id="m" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5f6b7a"/></marker></defs>${d.map((x) => `<path d="${x}" fill="none" stroke="#8b95a1" stroke-width="2" marker-end="url(#m)"/>`).join('')}<text x="${(a.r + z.x) / 2}" y="${a.y - 10}" text-anchor="middle" font-size="13" fill="#5f6b7a">다음 리밸런싱 날에 다시 시작해요</text>`;
+}
+const HASH = { home: 'home', strategies: 'strategies', month: 'month', canary: 'canary', s: 's/GTAA', rules: 's/GTAA?detail=rules', e: 'e/SPY', watch: 'watch' };
+function pick(i) {
+  steps.forEach((s, k) => s.setAttribute('aria-pressed', k === i));
+  const [, who, name, text, yes, may, shot] = STEPS[i];
+  const list = (h, l) => (l.length ? `<h3>${h}</h3><ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>` : '');
+  document.querySelector('#what').innerHTML = `<div><p class="sub">${who}</p><h2>${name}</h2><p>${text}</p></div><div>${list('정한 것', yes)}${list('제안', may)}</div><div>${shot ? `<a href="app.html#/ko/${HASH[shot]}" aria-label="${name} 화면 열기"><img src="shots/${shot}-pc-ko.jpg" alt=""></a>` : ''}</div>`;
+}
+lanes.addEventListener('click', (e) => { const s = e.target.closest('.step'); if (s) pick(Number(s.dataset.i)); });
+pick(4); wire(); addEventListener('resize', wire); document.fonts.ready.then(wire);
+</script></body></html>

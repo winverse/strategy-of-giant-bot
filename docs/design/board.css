@@ -1,0 +1,9 @@
+/* The frame of the three boards; everything else is tokens.css and app.css */
+.bar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:64px;padding:8px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .logo{margin-right:12px}
+.bar nav{display:flex;gap:4px}
+.bar nav a{display:grid;place-items:center;min-height:var(--tap);padding:0 14px;color:var(--sub);font-weight:500}
+.bar nav a[aria-current]{color:var(--brand);font-weight:700}
+.bar .right{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.go{display:inline-grid;place-items:center;min-height:var(--tap);padding:0 16px;border-radius:var(--r-control);background:var(--control);font-weight:600}
+@media (max-width:699px){.bar{position:static;padding:8px 16px}.bar .right{margin:0}.bar nav a{padding:0 10px}}
