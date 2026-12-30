@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-// Every page without its language in front; files have a dot
+// Every page without its language in front; files have a dot, sign-in has none
 export const config = {
-  matcher: ['/((?!ko(?:/|$)|en(?:/|$)|_next/|.*\\.).*)'],
+  matcher: ['/((?!ko(?:/|$)|en(?:/|$)|auth/|_next/|.*\\.).*)'],
 };

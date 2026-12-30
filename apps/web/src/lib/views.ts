@@ -255,3 +255,30 @@ export const toEtf = (
   };
 };
 export type EtfView = NonNullable<ReturnType<typeof toEtf>>;
+
+// Strategies first, then ETFs, each in the order they were added
+export const toWatchlist = (
+  plans: Plans,
+  quotes: Quote[],
+  watched: string[],
+) => {
+  const from = startOf(plans.dates, 'ytd');
+  const pick = <T extends { name: string }>(all: T[]) =>
+    watched.flatMap((name) => all.filter((x) => x.name === name));
+
+  return [
+    ...pick(plans.strategies).map(({ name, line }) => ({
+      name,
+      recent: round(line.slice(from)),
+      price: null,
+      change: returnOf(line, from),
+    })),
+    ...pick(quotes).map(({ name, recent, price, change }) => ({
+      name,
+      recent,
+      price,
+      change,
+    })),
+  ];
+};
+export type WatchView = ReturnType<typeof toWatchlist>;

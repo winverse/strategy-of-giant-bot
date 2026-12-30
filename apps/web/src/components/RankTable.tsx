@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Choice } from '@/components/Choice';
 import { Names, Pct, Spark, Stack, Tile } from '@/components/parts';
 import { useUi } from '@/components/Settings';
+import { HeartButton } from '@/components/Watch';
 import type { Order } from '@/lib/series';
 import { pct } from '@/lib/ui';
 import type { Ranking, RankRow } from '@/lib/views';
@@ -74,6 +75,9 @@ export function RankTable({
           <th className="hide-t">{t('trend')}</th>
           <th>{t('fall')}</th>
           <th>{t('now')}</th>
+          <th>
+            <span className="sr">{t('watch')}</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -91,7 +95,7 @@ export function RankTable({
               key={row.name}
               className={base ? 'base' : undefined}
               onClick={(event) => {
-                if (!base && !(event.target as HTMLElement).closest('a'))
+                if (!base && !(event.target as HTMLElement).closest('a,button'))
                   router.push(ui.path(row.name));
               }}
             >
@@ -124,6 +128,9 @@ export function RankTable({
               <td className="hide-m">{pct(row.fall)}</td>
               <td className="hide-m">
                 <Stack holdings={row.holdings} />
+              </td>
+              <td className="hide-m">
+                {!base && <HeartButton name={row.name} />}
               </td>
             </tr>
           );

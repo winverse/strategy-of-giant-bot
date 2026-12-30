@@ -4,6 +4,7 @@ import { SettingsProvider } from '@/components/Settings';
 import { Shell } from '@/components/Shell';
 import { readPlan, readUpdown } from '@/lib/settings';
 import { isLang } from '@/lib/ui';
+import { getUser } from '@/lib/user';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -23,7 +24,15 @@ export default async function Layout({
 }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const [plan, updown] = await Promise.all([readPlan(), readUpdown(lang)]);
+  const [plan, updown, user] = await Promise.all([
+    readPlan(),
+    readUpdown(lang),
+    // The page inside shows what is wrong when the API does not answer
+    getUser().catch((error) => {
+      console.error('Nobody is signed in: no answer', error);
+      return null;
+    }),
+  ]);
 
   return (
     <html lang={lang} data-updown={updown}>
@@ -38,7 +47,7 @@ export default async function Layout({
       <body>
         {/* Its own stacking context, under Base UI's portals */}
         <div className="isolate">
-          <SettingsProvider lang={lang} plan={plan} updown={updown}>
+          <SettingsProvider lang={lang} plan={plan} updown={updown} user={user}>
             <Shell>{children}</Shell>
           </SettingsProvider>
         </div>

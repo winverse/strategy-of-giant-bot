@@ -79,11 +79,15 @@ const baseUrl = () =>
 // The first call after the server starts fetches every price (about 25 s)
 const timeoutMs = 60_000;
 
-const getJson = async <T>(path: string): Promise<T> => {
-  const response = await fetch(`${baseUrl()}/api/v1${path}`, {
+export const callApi = (path: string, init?: RequestInit) =>
+  fetch(`${baseUrl()}/api/v1${path}`, {
+    ...init,
     cache: 'no-store',
     signal: AbortSignal.timeout(timeoutMs),
   });
+
+const getJson = async <T>(path: string): Promise<T> => {
+  const response = await callApi(path);
   if (!response.ok) throw new Error(`${path} answered ${response.status}`);
 
   return (await response.json()) as T;

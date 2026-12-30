@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { Candles, type Tool } from '@/components/Candles';
 import { Chips, Choice } from '@/components/Choice';
-import { Names, Pct, Spark, Tile } from '@/components/parts';
+import { Names, Pct, Tile } from '@/components/parts';
 import { useUi } from '@/components/Settings';
 import { BackButton } from '@/components/Shell';
+import { HeartButton, WatchRow } from '@/components/Watch';
 import type { Quote } from '@/lib/api';
 import { kindOf, kinds } from '@/lib/etfs';
 import type { Unit } from '@/lib/indicators';
@@ -29,17 +30,10 @@ export function EtfsScreen({ quotes }: { quotes: Quote[] }) {
             {quotes
               .filter(({ name }) => kindOf(name) === kind)
               .map(({ name, price, change, recent }) => (
-                <div key={name} className="etfrow">
-                  <Link href={ui.path(name)}>
-                    <Tile name={name} />
-                    <Names name={name} />
-                  </Link>
-                  <Spark values={recent} />
-                  <span className="num">
-                    <b>{usd(price)}</b>
-                    <Pct value={change} />
-                  </span>
-                </div>
+                <WatchRow key={name} name={name} recent={recent}>
+                  <b>{usd(price)}</b>
+                  <Pct value={change} />
+                </WatchRow>
               ))}
           </div>
         </section>
@@ -186,6 +180,7 @@ export function EtfScreen({ view }: { view: EtfView }) {
           <h1>{name}</h1>
           <p className="sub">{ui.about(name)}</p>
         </div>
+        <HeartButton name={name} />
       </header>
       <div className="two">
         <section className="panel fill">

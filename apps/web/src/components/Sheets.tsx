@@ -8,7 +8,14 @@ import { Choice } from '@/components/Choice';
 import { Close } from '@/components/icons';
 import { Names, Tile } from '@/components/parts';
 import { useSettings, useUi } from '@/components/Settings';
-import { chooseLanguage, choosePlan, chooseUpdown } from '@/lib/actions';
+import { Face, GoogleButton } from '@/components/Watch';
+import {
+  chooseLanguage,
+  choosePlan,
+  chooseUpdown,
+  deleteAccount,
+  signOut,
+} from '@/lib/actions';
 import type { Every, On } from '@/lib/api';
 import { etfNames, etfs } from '@/lib/etfs';
 import { makerOf, strategyNames } from '@/lib/strategies';
@@ -233,10 +240,88 @@ function PlanSheet() {
   );
 }
 
+function LoginSheet() {
+  const { loginFailed } = useSettings();
+  const { t } = useUi();
+  return (
+    <>
+      <Head>{t('login')}</Head>
+      {loginFailed ? (
+        <p className="ask" role="alert">
+          {t('loginFailed')}
+        </p>
+      ) : (
+        <p className="ask">{t('loginWhy')}</p>
+      )}
+      <GoogleButton />
+      <p className="sub note">{t('loginNote')}</p>
+    </>
+  );
+}
+
+function AccountSheet() {
+  const { user, open } = useSettings();
+  const { t } = useUi();
+  const [step, setStep] = useState<'start' | 'sure' | 'failed'>('start');
+  const [leaving, start] = useTransition();
+  // Signed out in another tab
+  if (!user) return <LoginSheet />;
+
+  const leave = () =>
+    start(async () => {
+      await signOut();
+      open(null);
+    });
+  const remove = () =>
+    start(async () => {
+      const result = await deleteAccount(user.email);
+      if (result === 'deleted') open(null);
+      else setStep(result === 'failed' ? 'failed' : 'start');
+    });
+
+  return (
+    <>
+      <Head>{t('account')}</Head>
+      <div className="row me">
+        <Face name={user.name} />
+        <span className="names">
+          <b>{user.name}</b>
+          <span>{user.email}</span>
+        </span>
+      </div>
+      {step !== 'start' && (
+        <p className="ask" role="alert">
+          {t(step === 'failed' ? 'deleteFailed' : 'deleteAsk')}
+        </p>
+      )}
+      {/* A second press on delete account lands on cancel */}
+      <div className="pair">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => setStep(step === 'start' ? 'sure' : 'start')}
+        >
+          {t(step === 'start' ? 'deleteAccount' : 'cancel')}
+        </button>
+        <button
+          type="button"
+          className={step === 'start' ? 'plain' : 'main-button'}
+          disabled={leaving}
+          onClick={step === 'start' ? leave : remove}
+        >
+          {t(step === 'start' ? 'logout' : 'deleteDo')}
+        </button>
+      </div>
+    </>
+  );
+}
+
 const sheets = {
   search: SearchSheet,
   settings: SettingsSheet,
   plan: PlanSheet,
+  login: LoginSheet,
+  account: AccountSheet,
 };
 
 export function Sheets() {

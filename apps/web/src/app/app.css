@@ -124,6 +124,7 @@ main>*{min-width:0}
 .item{display:flex;align-items:center;gap:10px;min-height:56px}
 .item>a{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;border-radius:var(--r-control)}
 .item .num{margin-left:auto;text-align:right;white-space:nowrap}
+.etfrow .num{text-align:right}
 .num b{display:block;font-weight:600}.num span{font-size:var(--t-13);font-weight:500}
 .side .h2{font-size:var(--t-17);margin-bottom:4px}
 .side .icon{margin-right:-12px}
@@ -359,8 +360,6 @@ main>*{min-width:0}
 .find svg{flex:none;width:20px;height:20px}
 .plot{min-height:var(--low)}
 @media(min-width:700px){.plot{min-height:var(--tall)}}
-/* Room for the heart comes back with the watchlist */
-.etfrow:not(:has(.icon)){grid-template-columns:minmax(0,1fr) 72px 88px}
-@media(max-width:359px){.etfrow:not(:has(.icon)){grid-template-columns:minmax(0,1fr) 84px}}
+.empty>b{font-size:var(--t-17);font-weight:600}
 /* Holds the hidden text for screen readers inside a row that scrolls sideways */
 .market{position:relative}

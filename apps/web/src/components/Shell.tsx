@@ -9,13 +9,16 @@ import {
   Bird,
   Calendar,
   Gear,
+  Heart,
   Home,
   Mark,
+  Person,
   Search,
   Squares,
 } from '@/components/icons';
 import { Sheets } from '@/components/Sheets';
 import { useSettings, useUi } from '@/components/Settings';
+import { Face } from '@/components/Watch';
 
 const menus = [
   { word: 'home', path: '', Icon: Home },
@@ -23,7 +26,10 @@ const menus = [
   { word: 'month', path: '/month', Icon: Calendar },
   { word: 'canary', path: '/canary', Icon: Bird },
   { word: 'etf', path: '/etf', Icon: Squares },
+  { word: 'watch', path: '/watch', Icon: Heart },
 ] as const;
+// Five fit a phone; the ETFs are at the end of the prices on home
+const tabs = menus.filter(({ word }) => word !== 'etf');
 
 export function BackButton() {
   const router = useRouter();
@@ -43,7 +49,7 @@ export function BackButton() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { open } = useSettings();
+  const { open, user } = useSettings();
   const { t, lang } = useUi();
   const page = usePathname().slice(lang.length + 1);
   const inside = /^\/(strategy|etf)\//.test(page);
@@ -89,6 +95,26 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             <Gear />
           </button>
+          {user ? (
+            <button
+              type="button"
+              className="icon"
+              aria-label={t('account')}
+              onClick={() => open('account')}
+            >
+              <Face name={user.name} small />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="icon in"
+              aria-label={t('login')}
+              onClick={() => open('login')}
+            >
+              <Person />
+              <span>{t('login')}</span>
+            </button>
+          )}
         </div>
       </header>
       <div className="wrap">
@@ -112,7 +138,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <nav className="tabs" aria-label={t('home')}>
-        {menus.map(({ word, path, Icon }) => (
+        {tabs.map(({ word, path, Icon }) => (
           <Link key={word} {...link(path)}>
             <Icon />
             <span>{t(word)}</span>

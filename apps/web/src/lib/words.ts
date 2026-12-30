@@ -17,12 +17,20 @@ export const words = {
     '관심 목록을 제외한 모든 내용은 로그인 없이 볼 수 있어요',
     'You can view everything except your watchlist without signing in.',
   ],
+  loginFailed: [
+    '로그인하지 못했어요. 다시 시도해 주세요',
+    'Sign-in failed. Please try again.',
+  ],
   account: ['내 계정', 'Account'],
   logout: ['로그아웃', 'Sign out'],
   deleteAccount: ['계정 삭제', 'Delete account'],
   deleteAsk: [
     '계정과 관심 목록을 삭제하면 복구할 수 없어요',
     'This permanently deletes your account and watchlist.',
+  ],
+  deleteFailed: [
+    '계정을 삭제하지 못했어요. 다시 시도해 주세요',
+    'Could not delete the account. Please try again.',
   ],
   deleteDo: ['삭제', 'Delete'],
   cancel: ['취소', 'Cancel'],
@@ -256,8 +264,7 @@ export const words = {
   ],
   empty: ['하트를 누르면 여기에 모여요', 'Tap a heart to save items here'],
   seeAll: ['ETF 보러 가기', 'Browse ETFs'],
-  add: ['{n} 관심 목록에 추가', 'Add {n} to watchlist'],
-  remove: ['{n} 관심 목록에서 삭제', 'Remove {n} from watchlist'],
+  inWatch: ['{n} 관심 목록에 담기', 'Watch {n}'],
   foot: [
     '모의 투자 결과예요. 비용과 세금은 반영하지 않았어요',
     'Simulated returns. Costs and taxes are not included.',

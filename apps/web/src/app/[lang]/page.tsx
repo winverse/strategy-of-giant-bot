@@ -1,10 +1,20 @@
+import type { Metadata } from 'next';
 import { HomeScreen } from '@/components/screens/Home';
 import { getPlans, getQuotes, getTakes } from '@/lib/api';
-import { titled } from '@/lib/page';
+import { alternatesOf, uiFrom } from '@/lib/page';
 import { readPlan } from '@/lib/settings';
 import { toHome } from '@/lib/views';
 
-export const generateMetadata = titled('home', '');
+// The layout's title template leaves out the page beside it
+export async function generateMetadata(
+  props: PageProps<'/[lang]'>,
+): Promise<Metadata> {
+  const { t } = await uiFrom(props);
+  return {
+    title: `${t('home')} | ${t('brand')}`,
+    alternates: alternatesOf(''),
+  };
+}
 
 export default async function Page() {
   const [plans, quotes, takes] = await Promise.all([

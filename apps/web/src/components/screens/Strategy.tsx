@@ -16,6 +16,7 @@ import { Plot } from '@/components/Plot';
 import { useUi } from '@/components/Settings';
 import { BackButton } from '@/components/Shell';
 import { EveryChoice, usePlanChoice } from '@/components/Sheets';
+import { HeartButton } from '@/components/Watch';
 import { kindOf } from '@/lib/etfs';
 import { toLine } from '@/lib/lines';
 import {
@@ -436,6 +437,7 @@ export function StrategyScreen({
             {maker && <span className="maker">{maker}</span>}
           </p>
         </div>
+        <HeartButton name={name} />
         <div className="when">
           <span className="sub">{t('next', { d: ui.day(view.next) })}</span>
           {!fixed && <PlanButton />}

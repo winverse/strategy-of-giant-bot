@@ -65,6 +65,10 @@ export function HomeScreen({
               </span>
             </Link>
           ))}
+          {/* On a phone the tab below is the watchlist's */}
+          <Link className="only-m all" href={`/${lang}/etf`}>
+            {t('allEtfs')}
+          </Link>
         </div>
       </section>
 
