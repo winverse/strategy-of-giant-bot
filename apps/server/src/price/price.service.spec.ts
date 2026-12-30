@@ -72,6 +72,18 @@ describe('PriceService.getPrices', () => {
     expect(client.getHistoricalPrices).toHaveBeenCalledTimes(1);
   });
 
+  it('조회와 다시 받기가 겹쳐도 캐시는 한 줄이다', async () => {
+    const { service, repository } = createService(async () => rawPrices);
+
+    await Promise.all([
+      service.getPrices('SPY'),
+      service.refresh('SPY'),
+      service.getPrices('SPY'),
+    ]);
+
+    expect(repository.rows).toHaveLength(1);
+  });
+
   it('일일 한도 초과(429)는 다시 시도하지 않고 바로 실패하며, 캐시에 아무것도 쓰지 않는다', async () => {
     const { service, repository, client } = createService(async () => {
       throw new EquiblesError('GSG', 429, 'Request failed');

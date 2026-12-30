@@ -9,6 +9,9 @@ export type RawHistoricalPrice = {
   volume: number;
 };
 
+// One month of an economic series, dated the 1st of that month
+export type Observation = { date: string; value: number };
+
 // {
 //   date: '2026-11-09',
 //   open: 741.95,

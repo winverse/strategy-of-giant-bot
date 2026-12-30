@@ -8,6 +8,6 @@ import { PriceService } from '#price/price.service';
 @Module({
   imports: [ConfigModule, DatabaseModule],
   providers: [EquiblesClient, PriceRepository, PriceService],
-  exports: [PriceService],
+  exports: [PriceService, EquiblesClient],
 })
 export class PriceModule {}

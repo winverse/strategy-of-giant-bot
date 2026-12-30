@@ -4,6 +4,7 @@ import { format, subMonths } from 'date-fns';
 import { ConfigService } from '#config/config.service';
 import type {
   GetHistoricalPriceData,
+  Observation,
   RawHistoricalPrice,
 } from '#price/price.types';
 
@@ -62,6 +63,28 @@ export class EquiblesClient {
       return config;
     });
     return client;
+  }
+
+  // US unemployment, percent, oldest first. A month without a survey (October
+  // 2025) comes as null or not at all
+  public async getUnemployment(): Promise<Observation[]> {
+    const startDate = format(
+      subMonths(new Date(), priceWindowMonths + 14),
+      'yyyy-MM-dd',
+    );
+
+    try {
+      const { data } = await this.client().get<{ data: Observation[] }>(
+        '/v1/economic/series/UNRATE/observations',
+        { params: { startDate, limit: pageSize } },
+      );
+
+      return data.data
+        .filter(({ value }) => typeof value === 'number')
+        .sort((a, b) => a.date.localeCompare(b.date));
+    } catch (error) {
+      throw toEquiblesError('UNRATE', error);
+    }
   }
 
   public async getHistoricalPrices(

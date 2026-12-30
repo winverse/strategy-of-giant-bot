@@ -58,6 +58,19 @@ export const scoreTicker = (
   return { name, outline, momentumScore: momentumScore(outline) };
 };
 
+// Percent the first close is above (or below) the simple average of them all.
+// Two decimals would call a hair above the average 0 and sell it; six only
+// drop the noise of the division (and the sign of -0)
+export const aboveAverage = (closes: RawHistoricalPrice[]) => {
+  const average =
+    closes.map(({ adjustedClose }) => adjustedClose).reduce(sum, 0) /
+    closes.length;
+
+  return (
+    Number(((closes[0].adjustedClose / average) * 100 - 100).toFixed(6)) || 0
+  );
+};
+
 // Percent the base month-end close is above (or below) the simple average of
 // the 10 month-end closes up to and including it
 export const scoreTrend = (
@@ -67,13 +80,7 @@ export const scoreTrend = (
 ): TickerSummary => {
   const closes = pickMonthEndPrices(prices, today, averageMonths);
   const [base] = closes;
-  const average =
-    closes.map(({ adjustedClose }) => adjustedClose).reduce(sum, 0) /
-    closes.length;
-  // Two decimals would call a hair above the average 0 and sell it; six only
-  // drop the noise of the division (and the sign of -0)
-  const aboveAverage =
-    Number(((base.adjustedClose / average) * 100 - 100).toFixed(6)) || 0;
+  const score = aboveAverage(closes);
 
   return {
     name,
@@ -81,11 +88,11 @@ export const scoreTrend = (
       {
         from: closes[closes.length - 1].date,
         to: base.date,
-        rateOfReturn: twoDecimalPoint(aboveAverage),
-        adjustedReturn: twoDecimalPoint(aboveAverage),
+        rateOfReturn: twoDecimalPoint(score),
+        adjustedReturn: twoDecimalPoint(score),
       },
     ],
-    momentumScore: aboveAverage,
+    momentumScore: score,
   };
 };
 

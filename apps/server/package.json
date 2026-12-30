@@ -11,6 +11,7 @@
     "#config/*": "./src/config/*.ts",
     "#database/*": "./src/database/*.ts",
     "#logger/*": "./src/logger/*.ts",
+    "#plan/*": "./src/plan/*.ts",
     "#price/*": "./src/price/*.ts",
     "#strategy/*": "./src/strategy/*.ts",
     "#env/*": "./config/*.ts",

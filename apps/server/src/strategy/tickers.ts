@@ -21,6 +21,11 @@ export const tickerDescriptions = {
   TIP: '물가연동 국채(TIPS)',
   BIL: '미국 초단기(1~3개월) 국채',
   DBC: '원자재',
+  VTI: '미국 전체 주식',
+  VEU: '미국 제외 전 세계 주식',
+  SCZ: '미국 제외 선진국 소형주',
+  IWD: '미국 대형 가치주',
+  IWN: '미국 소형 가치주',
 } as const;
 
 export type Ticker = keyof typeof tickerDescriptions;

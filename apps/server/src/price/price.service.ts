@@ -44,12 +44,15 @@ export class PriceService {
     const pending = this.pending.get(key);
     if (pending) return pending;
 
-    const lookup = this.lookup(ticker, date).finally(() =>
-      this.pending.delete(key),
-    );
-    this.pending.set(key, lookup);
+    return this.share(key, this.lookup(ticker, date));
+  }
+  private share(key: string, work: Promise<RawHistoricalPrice[]>) {
+    const shared = work.finally(() => {
+      if (this.pending.get(key) === shared) this.pending.delete(key);
+    });
+    this.pending.set(key, shared);
 
-    return lookup;
+    return shared;
   }
   private async lookup(
     ticker: string,
@@ -68,24 +71,53 @@ export class PriceService {
         return cachedPrices;
       }
 
-      const prices = await retry(
-        5,
-        () => this.equiblesClient.getHistoricalPrices(ticker).then(validPrices),
-        1000,
-        isTransientEquiblesError,
-      );
-
-      const row = { date, ticker, raw: prices };
-      if (cached) {
-        await this.priceRepository.replace(row);
-      } else {
-        await this.priceRepository.create(row);
-      }
-      this.fetched.add(key);
-
-      return prices;
+      return await this.fetch(ticker, date, Boolean(cached));
     } catch (error) {
       throw new InternalServerErrorException(error);
     }
+  }
+  // Fetch again though today's row is there: a newer close may be out
+  refresh(ticker: string): Promise<RawHistoricalPrice[]> {
+    const date = today();
+    const key = `${ticker}:${date}`;
+
+    return this.share(
+      key,
+      this.fetchAgain(ticker, date, this.pending.get(key)),
+    );
+  }
+  private async fetchAgain(
+    ticker: string,
+    date: string,
+    before?: Promise<unknown>,
+  ) {
+    // Two writers at once would each add a row
+    await before?.catch(() => undefined);
+
+    try {
+      const cached = await this.priceRepository.find(ticker, date);
+
+      return await this.fetch(ticker, date, Boolean(cached));
+    } catch (error) {
+      throw new InternalServerErrorException(error);
+    }
+  }
+  private async fetch(ticker: string, date: string, isCached: boolean) {
+    const prices = await retry(
+      5,
+      () => this.equiblesClient.getHistoricalPrices(ticker).then(validPrices),
+      1000,
+      isTransientEquiblesError,
+    );
+
+    const row = { date, ticker, raw: prices };
+    if (isCached) {
+      await this.priceRepository.replace(row);
+    } else {
+      await this.priceRepository.create(row);
+    }
+    this.fetched.add(`${ticker}:${date}`);
+
+    return prices;
   }
 }

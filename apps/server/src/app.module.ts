@@ -6,6 +6,7 @@ import { HttpExceptionFilter } from '#common/filters/http-exception.filter';
 import { ConfigModule } from '#config/config.module';
 import { configuration } from '#config/configuration';
 import { LoggerModule } from '#logger/logger.module';
+import { PlanModule } from '#plan/plan.module';
 import { StrategyModule } from '#strategy/strategy.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { StrategyModule } from '#strategy/strategy.module';
     ConfigModule,
     LoggerModule,
     StrategyModule,
+    PlanModule,
   ],
   providers: [
     {

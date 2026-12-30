@@ -210,7 +210,7 @@ export class StrategyService {
       throw new InternalServerErrorException(error);
     }
   }
-  // Only the 20 tickers the strategies use, so a typo never reaches Equibles
+  // Only the tickers the strategies use, so a typo never reaches Equibles
   async getCandles(
     ticker?: unknown,
     interval?: unknown,
