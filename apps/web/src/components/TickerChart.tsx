@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import {
+  firstPick,
   formatDay,
   Line,
   PeriodPicker,
   periodsOf,
-  whole,
+  sinceWhen,
 } from '@/components/PriceLine';
 import type { PortfolioPoint, Strategy } from '@/lib/api';
 import { formatPercent, formatPrice, formatRatio } from '@/lib/format';
@@ -32,7 +33,7 @@ export function TickerChart({
   tracks: Track[];
 }) {
   const periods = new Map(periodsOf(points));
-  const [picked, setPicked] = useState(periods.has('5년') ? '5년' : whole);
+  const [picked, setPicked] = useState(firstPick(periods));
   const [touched, setTouched] = useState<number | null>(null);
 
   const period = periods.get(picked) ?? { from: 0, to: points.length - 1 };
@@ -71,9 +72,7 @@ export function TickerChart({
         <p className="text-16 text-sub">
           {touched !== null
             ? `${formatDay(points[from].date)} ~ ${formatDay(points[touched].date)}`
-            : picked === whole
-              ? `${formatDay(points[0].date)}부터`
-              : `${picked} 전보다`}
+            : sinceWhen(picked, points)}
         </p>
         {held && <p className="sr-only">보유 {held}</p>}
       </div>

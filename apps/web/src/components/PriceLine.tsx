@@ -10,16 +10,32 @@ import {
   useRef,
 } from 'react';
 import type { PortfolioPoint } from '@/lib/api';
-import { monthsBack, type Period, returnOver, thin } from '@/lib/period';
+import {
+  daysBack,
+  monthsBack,
+  type Period,
+  returnOver,
+  thin,
+  yearToDate,
+} from '@/lib/period';
 
-const spans = [
-  { label: '1개월', months: 1 },
-  { label: '3개월', months: 3 },
-  { label: '1년', months: 12 },
-  { label: '3년', months: 36 },
-  { label: '5년', months: 60 },
+type Find = (points: PortfolioPoint[]) => Period | undefined;
+
+const week = '5일';
+const thisYear = '올해';
+const whole = '최대';
+
+// The periods and the order Google Finance uses, without its single day: there
+// is one close a day
+const spans: [string, Find][] = [
+  [week, (points) => daysBack(points, 5)],
+  ['1개월', (points) => monthsBack(points, 1)],
+  ['6개월', (points) => monthsBack(points, 6)],
+  [thisYear, yearToDate],
+  ['1년', (points) => monthsBack(points, 12)],
+  ['5년', (points) => monthsBack(points, 60)],
+  [whole, (points) => ({ from: 0, to: points.length - 1 })],
 ];
-export const whole = '전체';
 
 const chartHeight = 260;
 // Room for the highest and lowest labels
@@ -28,13 +44,23 @@ const inset = 32;
 export const formatDay = (date: string) => date.replaceAll('-', '.');
 
 // Each period the prices reach back to, by its name on the screen
-export const periodsOf = (points: PortfolioPoint[]): [string, Period][] => [
-  ...spans.flatMap(({ label, months }): [string, Period][] => {
-    const period = monthsBack(points, months);
+export const periodsOf = (points: PortfolioPoint[]): [string, Period][] =>
+  spans.flatMap(([label, find]): [string, Period][] => {
+    const period = find(points);
     return period ? [[label, period]] : [];
-  }),
-  [whole, { from: 0, to: points.length - 1 }],
-];
+  });
+
+export const firstPick = (periods: Map<string, Period>) =>
+  periods.has('5년') ? '5년' : whole;
+
+// What a picked period or year is measured from, in words
+export const sinceWhen = (picked: string, points: PortfolioPoint[]) => {
+  if (picked === whole) return `${formatDay(points[0].date)}부터`;
+  if (picked === week) return '5거래일 전보다';
+  // Named by its number, true even before the new year's first close
+  if (picked === thisYear) return `${points.at(-1)?.date.slice(0, 4)}년`;
+  return /^\d{4}$/.test(picked) ? `${picked}년` : `${picked} 전보다`;
+};
 
 export function PeriodPicker({
   periods,
@@ -51,9 +77,11 @@ export function PeriodPicker({
       value={[picked]}
       // Pressing the current choice would clear it: keep it instead
       onValueChange={([next]) => next && onPick(next)}
-      className="mt-2 flex"
+      // Seven targets of 44px need the page's margins on the narrowest phones
+      className="mt-2 flex max-[359px]:-mx-4"
     >
-      {[...spans.map(({ label }) => label), whole]
+      {spans
+        .map(([label]) => label)
         .filter((label) => periods.has(label))
         .map((label) => (
           <Toggle

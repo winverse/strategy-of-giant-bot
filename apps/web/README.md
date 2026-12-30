@@ -15,14 +15,11 @@ The month screen (`/month`) draws what each strategy holds this month and how
 much of it is offense or defense (`src/lib/month.ts`).
 
 The strategy screen (`/strategy/[strategy]`) draws one strategy like a stock: its
-return over a month up to the whole series, or any calendar year, with a line to
+return over five days up to the whole series, or any calendar year, with a line to
 touch for any day (`src/lib/period.ts`).
 
-The ticker screen (`/ticker/[ticker]`) still has the older look and will be
-replaced. It opens a day, week or month candlestick chart with its recent
-returns and momentum scores. The chart opens large with zoom, pan and reset. Up
-is red and down is blue, always with a sign and a second cue (hollow up candles,
-position).
+The ticker screen (`/ticker/[ticker]`) draws a ticker's price over the same
+periods, with the days each strategy held it underneath (`src/lib/holding.ts`).
 
 It reads `GET /api/v1/assets/allocations`, `GET /api/v1/assets`,
 `GET /api/v1/assets/performance`, `GET /api/v1/assets/portfolio` and

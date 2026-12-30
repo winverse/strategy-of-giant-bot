@@ -40,6 +40,23 @@ export const monthsBack = (
   return from < 0 ? undefined : { from, to: points.length - 1 };
 };
 
+// The last `days` trading days, from the close before them
+export const daysBack = (
+  points: PortfolioPoint[],
+  days: number,
+): Period | undefined => {
+  const to = points.length - 1;
+  return to < days ? undefined : { from: to - days, to };
+};
+
+// From the last close of the year before. Undefined when the prices start later.
+export const yearToDate = (points: PortfolioPoint[]): Period | undefined => {
+  const to = points.length - 1;
+  const year = points.at(-1)?.date.slice(0, 4) ?? '';
+  const from = points.findLastIndex(({ date }) => date.slice(0, 4) < year);
+  return from < 0 ? undefined : { from, to };
+};
+
 // The first day of the first full month after the strategy was published
 const publishedFrom = (strategy: Strategy) =>
   strategy === 'HAA' ? `${firstMonthAfterHaa}-01` : '';

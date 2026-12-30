@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'bun:test';
 import type { PortfolioPoint } from '@/lib/api';
 import {
+  daysBack,
   monthsBack,
   onDays,
   publishedAt,
   returnOver,
   thin,
   yearReturns,
+  yearToDate,
 } from '@/lib/period';
 
 const points = (...rows: [string, number][]): PortfolioPoint[] =>
@@ -37,6 +39,32 @@ describe('monthsBack', () => {
     expect(monthsBack(days, 2)).toEqual({ from: 0, to: 1 });
     expect(monthsBack(days, 3)).toBeUndefined();
     expect(monthsBack([], 1)).toBeUndefined();
+  });
+});
+
+describe('daysBack', () => {
+  it('거래일 수만큼 앞의 종가부터 재고, 모자라면 undefined다', () => {
+    const days = points(
+      ['2026-12-23', 100],
+      ['2026-12-24', 101],
+      ['2026-12-28', 102],
+    );
+    expect(daysBack(days, 2)).toEqual({ from: 0, to: 2 });
+    expect(daysBack(days, 3)).toBeUndefined();
+  });
+});
+
+describe('yearToDate', () => {
+  it('앞 해 마지막 종가부터 재고, 앞 해 가격이 없으면 undefined다', () => {
+    const days = points(
+      ['2025-12-30', 99],
+      ['2025-12-31', 100],
+      ['2026-01-02', 101],
+      ['2026-12-28', 110],
+    );
+    expect(yearToDate(days)).toEqual({ from: 1, to: 3 });
+    expect(yearToDate(days.slice(2))).toBeUndefined();
+    expect(yearToDate([])).toBeUndefined();
   });
 });
 

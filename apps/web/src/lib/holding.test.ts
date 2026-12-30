@@ -95,4 +95,14 @@ describe('dateTicks', () => {
       dateTicks(years, { from: 0, to: 47 }).map(({ label }) => label),
     ).toEqual(['2024', '2025', '2026']);
   });
+
+  it('며칠짜리 기간은 날짜를 적는다', () => {
+    const days = ['18', '21', '22', '23', '24', '28'].map((day) => ({
+      date: `2026-12-${day}`,
+      value: 1,
+    }));
+    expect(
+      dateTicks(days, { from: 0, to: 5 }).map(({ label }) => label),
+    ).toEqual(['12.21', '12.22', '12.23', '12.24']);
+  });
 });

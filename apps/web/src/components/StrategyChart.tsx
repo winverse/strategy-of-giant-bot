@@ -5,11 +5,12 @@ import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { useState } from 'react';
 import { LineSample, strokeOf } from '@/components/marks';
 import {
+  firstPick,
   formatDay,
   Line,
   PeriodPicker,
   periodsOf,
-  whole,
+  sinceWhen,
 } from '@/components/PriceLine';
 import { isStrategy, type PortfolioPoint, type Strategy } from '@/lib/api';
 import type { LineName } from '@/lib/compare';
@@ -47,7 +48,7 @@ export function StrategyChart({
       period,
     ]),
   ]);
-  const [picked, setPicked] = useState(periods.has('5년') ? '5년' : whole);
+  const [picked, setPicked] = useState(firstPick(periods));
   const [touched, setTouched] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
 
@@ -85,11 +86,7 @@ export function StrategyChart({
         <p className="text-16 text-sub tabular-nums">
           {touched !== null
             ? `${formatDay(points[period.from].date)} ~ ${formatDay(points[touched].date)}`
-            : /^\d{4}$/.test(picked)
-              ? `${picked}년`
-              : picked === whole
-                ? `${formatDay(points[0].date)}부터`
-                : `${picked} 전보다`}
+            : sinceWhen(picked, points)}
           {touched === null &&
             early.length > 0 &&
             ` · ${early[0] === strategy ? '' : `${early[0]} `}발표 전 포함`}
