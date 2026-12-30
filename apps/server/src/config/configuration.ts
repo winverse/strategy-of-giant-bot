@@ -18,6 +18,8 @@ function configValidator(config: Config) {
       password: Joi.string().allow('').required(),
     }),
     financeApiKey: Joi.string().required(),
+    geminiApiKey: Joi.string(),
+    claudeApiKey: Joi.string(),
   });
 
   const { error } = schema.validate(config);

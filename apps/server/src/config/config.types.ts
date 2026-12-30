@@ -16,4 +16,6 @@ export interface Config {
   app: AppConfig;
   database: DatabaseConfig;
   financeApiKey: string;
+  geminiApiKey?: string;
+  claudeApiKey?: string;
 }
