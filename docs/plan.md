@@ -91,10 +91,11 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 **Sign-in** is Google only, and only the watchlist needs it; every other screen is open. Each reader sees their own list, on any device.
 
 - Pressing a heart while signed out opens the sign-in sheet, and that item is saved right after signing in. The watchlist screen shows the Google button until then. Nothing is kept in the browser.
-- Tables: `User` (id, Google's account id unique, email, name), `WatchItem` (user, strategy or ETF name, added at; one row per user and name; deleted with the user) and `Session` (user, hashed token, expires at).
+- Tables: `Users` (id, Google's account id unique, email, name), `WatchItems` (user, strategy or ETF name, added at; one row per user and name; deleted with the user) and `Sessions` (user, hashed token, expires at after 30 days).
+- Built in `apps/server/src/user` and `apps/web/src/app/auth`: the authorization code flow with PKCE. The web server keeps the state and the verifier in a ten-minute cookie, and asks the API for everything else.
 - The server takes the user from the session cookie only (HttpOnly, Secure, SameSite=Lax), never from the request, so no one can read or change another reader's list. Names are checked against the known strategies and ETFs.
 - The account sheet has sign out and delete account (which deletes the list and the sessions).
-- Before launch: a Google OAuth client, and a privacy policy page, which Google asks for.
+- Before launch: a Google OAuth client for the real address (the current one accepts only `http://localhost:3000` and test users), and a privacy policy page, which Google asks for.
 
 `/` sends the reader to `/ko` or `/en` by the browser's language: Korean for Korean, English for every other language. The choice can be changed in settings only, and is remembered.
 

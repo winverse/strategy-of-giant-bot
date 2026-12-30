@@ -101,7 +101,9 @@ bun run build      # dist/main.js and the Next.js build
 bun run check      # Biome
 ```
 
-The server reads `apps/server/config/development.ts` (gitignored; copy `config/default.ts` and fill it in).
+The server reads `apps/server/config/development.ts` (gitignored; copy `config/default.ts` and fill it in). Run `bun run prisma:push` in `apps/server` after a change to the tables.
+
+Sign-in needs an OAuth client of the type web application from [Google Cloud](https://console.cloud.google.com/auth/clients), with the redirect URI `<site>/auth/google/callback`. The site is `siteUrl` in the config, `http://localhost:3000` when left out; open it at exactly that address.
 
 # Server structure
 
@@ -110,6 +112,7 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
 - `plan/`: the 15 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
 - `take/`: today's AI takes, one line a day from Gemini and one from Claude (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
+- `user/`: sign-in with Google, sessions and each reader's watchlist (`/sign-in/google/*`, `/session`, `/me`). Needs `googleClientId` and `googleClientSecret`; without them only the watchlist is closed
 - `price/`: Equibles prices and their daily cache
 - `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 
