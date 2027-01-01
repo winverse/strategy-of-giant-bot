@@ -20,7 +20,8 @@ export const toCloses = (rows: Row[]): KoreaClose[] => {
     .map(({ basDt, clpr, vs }) => ({
       date: `${basDt.slice(0, 4)}-${basDt.slice(4, 6)}-${basDt.slice(6)}`,
       close: Number(clpr),
-      base: Number(clpr) - Number(vs),
+      // An empty change would read as none
+      base: vs.trim() ? Number(clpr) - Number(vs) : Number.NaN,
     }))
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(({ date, close, base }) => {

@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { addDays } from 'date-fns';
+import { addDays, addHours } from 'date-fns';
 import {
   crossingName,
   fixedNames,
@@ -68,7 +68,8 @@ export class UserService {
   // The privacy policy says a session is kept for 30 days at most
   @Cron('0 15 * * * *')
   async forgetExpired() {
-    await this.users.deleteExpiredSessions(new Date());
+    // Those that would pass it before the next run go now
+    await this.users.deleteExpiredSessions(addHours(new Date(), 1));
   }
 
   private async userOf(authorization: unknown) {

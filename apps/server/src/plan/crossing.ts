@@ -15,7 +15,8 @@ const holding = (name: string, ratio: number, defenseRatio = 0): Holding => ({
 
 // One signal for each close, from the share in defense at each
 export const crossingOf = (shares: number[]): Signal[] => {
-  let isOut = false;
+  // The crossing before the first day is not known, so the nearer side stands in
+  let isOut = shares[0] > (limits.out + limits.back) / 2;
   return shares.map((share) => {
     if (share > limits.out) isOut = true;
     else if (share < limits.back) isOut = false;

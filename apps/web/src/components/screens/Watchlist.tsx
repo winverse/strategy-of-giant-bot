@@ -43,6 +43,10 @@ export function WatchlistScreen({ view }: { view: WatchView }) {
   const rows = view.filter(({ name }) => watched.includes(name));
   // Strategies bought in Korea are left out in English
   const shown = lang === 'ko' ? watched : watched.filter((x) => !isKorea(x));
+  // Kept in reach of their hearts while there are no prices in Korea
+  const closed = shown.filter(
+    (name) => isKorea(name) && !view.some((row) => row.name === name),
+  );
   // Going back shows the page as it was, without a heart added since
   const router = useRouter();
   const missing = saved
@@ -79,6 +83,11 @@ export function WatchlistScreen({ view }: { view: WatchView }) {
                   <Pct value={change} />
                 </>
               )}
+            </WatchRow>
+          ))}
+          {closed.map((name) => (
+            <WatchRow key={name} name={name} recent={[]}>
+              <span className="sub">{t('noPrice')}</span>
             </WatchRow>
           ))}
         </div>

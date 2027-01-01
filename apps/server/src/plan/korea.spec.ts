@@ -93,6 +93,36 @@ describe('국내 ETF로 바꾸기', () => {
     expect(() => alignTo(['2025-12-26'], prices)).toThrow();
   });
 
+  it('종가가 빠진 ETF가 있는 날에는 아무것도 사지 않고, 모두 있는 날의 값으로 산다', () => {
+    const of = (values: [string, number][]) =>
+      values.map(([date, value]) => ({ date, value }));
+    const prices = new Map([
+      [
+        'a',
+        of([
+          ['2026-01-05', 1],
+          ['2026-01-06', 2],
+          ['2026-01-07', 3],
+        ]),
+      ],
+      [
+        'b',
+        of([
+          ['2026-01-05', 10],
+          ['2026-01-07', 30],
+        ]),
+      ],
+    ]);
+    const { fills } = alignTo(
+      ['2026-01-05', '2026-01-06', '2026-01-07'],
+      prices,
+    );
+
+    expect(fills?.by).toEqual([2, 2, undefined]);
+    expect(fills?.prices.a.slice(0, 2)).toEqual([3, 3]);
+    expect(fills?.prices.b.slice(0, 2)).toEqual([30, 30]);
+  });
+
   it('신호 다음 종가에 갈아타고, 아직 종가가 없는 신호는 수익에 넣지 않는다', () => {
     const { run } = createSimulator(
       {
@@ -139,4 +169,13 @@ it('값이 빠진 날이 있으면 받지 않는다', () => {
       { basDt: '20260105', clpr: '0', vs: '0' },
     ]),
   ).toThrow();
+});
+
+it('전일 대비가 비어 있으면 보합으로 읽지 않고 거부한다', () => {
+  expect(() =>
+    toCloses([
+      { basDt: '20260105', clpr: '10000', vs: '0' },
+      { basDt: '20260106', clpr: '10500', vs: ' ' },
+    ]),
+  ).toThrow('2026-01-06');
 });

@@ -30,13 +30,17 @@ export function Today({
     Math.ceil(Math.max(...calls.flatMap((x) => [x.before, x.now])) / 20) * 20;
   const at = (share: number) => `${(share / end) * 100}%`;
 
-  const taskName = (task: Task) =>
+  const nameOfKind = (task: Task) =>
     task.kind === 'swap'
       ? t('do_swap', {
           a: t(`a_${task.from}`),
           b: t(`a_${task.to}`).toLowerCase(),
         })
       : t(`do_${task.kind}`);
+  const taskName = (task: Task) => {
+    const name = nameOfKind(task);
+    return task.on ? t('do_on', { d: ui.day(task.on), a: name }) : name;
+  };
   const names = (all: string[]) => (
     <span className="via">
       {all.map((name) => (

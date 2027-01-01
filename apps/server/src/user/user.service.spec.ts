@@ -122,10 +122,14 @@ describe('UserService', () => {
     const ann = await signIn('ann');
     setSystemTime(new Date('2026-12-30T23:59:00Z'));
     expect((await service.getMe(ann)).name).toBe('ann');
-    await service.forgetExpired();
-    expect(sessions()).toHaveLength(1);
     setSystemTime(new Date('2026-12-31T00:00:00Z'));
     await expect(service.getMe(ann)).rejects.toThrow('Not signed in');
+
+    // 한 시간마다 지우므로, 그사이에 30일이 되는 것은 미리 지운다
+    setSystemTime(new Date('2026-12-30T22:15:00Z'));
+    await service.forgetExpired();
+    expect(sessions()).toHaveLength(1);
+    setSystemTime(new Date('2026-12-30T23:15:00Z'));
     await service.forgetExpired();
     expect(sessions()).toEqual([]);
   });

@@ -123,35 +123,45 @@ export const alignTo = (
   const late = all.find(({ closes }) => closes[0].date > days[0]);
   if (late) throw new Error(`no price of ${late.code} on ${days[0]}`);
 
-  const by = days.map((day) => {
-    const index = days.findIndex(
-      (other) =>
-        other > day &&
-        all[0].closes.some(
-          ({ date }) => date > day && date <= other && date <= pricesTo,
-        ),
+  const valuesBy = new Map(
+    all.map(({ code, closes }) => [
+      code,
+      new Map(closes.map(({ date, value }) => [date, value])),
+    ]),
+  );
+  // The next day every ETF has a close on, so none is bought at a later price
+  const shared = all[0].closes
+    .map(({ date }) => date)
+    .filter(
+      (date) =>
+        date <= pricesTo &&
+        [...valuesBy.values()].every((own) => own.has(date)),
     );
+  const tradedOn = days.map((day) => shared.find((date) => date > day));
+  const by = tradedOn.map((traded) => {
+    const index = traded ? days.findIndex((day) => day >= traded) : -1;
     return index < 0 ? undefined : index;
   });
-  const pick = (
-    choose: (closes: KoreaClose[], day: string) => KoreaClose | undefined,
-  ) =>
+  const pick = (choose: (code: string, closes: KoreaClose[]) => number[]) =>
     Object.fromEntries(
-      all.map(({ code, closes }) => {
-        const known = closes.filter(({ date }) => date <= pricesTo);
-        return [
-          code,
-          days.map((day) => choose(known, day)?.value ?? Number.NaN),
-        ];
-      }),
+      all.map(({ code, closes }) => [code, choose(code, closes)]),
     );
 
   return {
     pricesTo,
-    closes: pick((closes, day) => closes.findLast(({ date }) => date <= day)),
+    closes: pick((_, closes) => {
+      const known = closes.filter(({ date }) => date <= pricesTo);
+      return days.map(
+        (day) => known.findLast(({ date }) => date <= day)?.value ?? Number.NaN,
+      );
+    }),
     fills: {
       by,
-      prices: pick((closes, day) => closes.find(({ date }) => date > day)),
+      prices: pick((code) =>
+        tradedOn.map((date) =>
+          date ? (valuesBy.get(code)?.get(date) ?? Number.NaN) : Number.NaN,
+        ),
+      ),
     },
   };
 };

@@ -249,9 +249,10 @@ export const createBook = (read: Readings) => {
         // Held at the month's end, before any trade at that close
         const latest = to === dates.length - 1;
         const day =
-          run.days.findLast((i) =>
-            latest ? i <= start + to : i < start + to,
-          ) ?? run.days[0];
+          run.days.findLast((i) => {
+            const done = simulator.doneBy(i) ?? days.length;
+            return latest ? done <= start + to : done < start + to;
+          }) ?? run.days[0];
         return {
           ...recordOf(day),
           month: dates[to].slice(0, 7),

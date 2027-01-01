@@ -121,5 +121,5 @@ export const createSimulator = (
       finalOf(name, key) >= finalOf(name, top) ? key : top,
     );
 
-  return { run, best, finalOf };
+  return { run, best, finalOf, doneBy };
 };

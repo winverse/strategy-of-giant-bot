@@ -73,7 +73,13 @@ it('매일 확인하는 전략은 바뀐 날만 할 일이 되고, 다음 신호
 
   expect(daily('SPY', 'SPY').tasks).toEqual([]);
   expect(daily('SPY', 'BIL').tasks).toEqual([
-    { kind: 'swap', from: 'stock', to: 'short', names: ['CANARY'] },
+    {
+      kind: 'swap',
+      from: 'stock',
+      to: 'short',
+      on: '2027-01-04',
+      names: ['CANARY'],
+    },
   ]);
   expect(daily('SPY', 'BIL').next).toEqual({
     date: '2027-01-08',

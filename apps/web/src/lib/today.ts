@@ -32,7 +32,8 @@ export const callOf = (before: number, now: number): Call => {
   return 'keep';
 };
 
-export type Task = { names: string[] } & (
+// `on` is set when the trade waits for a later close
+export type Task = { names: string[]; on?: string } & (
   | { kind: 'swap'; from: Group; to: Group }
   // Within a group, back to fixed weights, or no change at a signal
   | { kind: 'inside' | 'even' | 'same' }
@@ -72,6 +73,7 @@ export const toToday = ({ asOf, strategies }: Plans) => {
     const task = taskOf(s);
     // Checked at every close, so an unchanged one is no news
     if (s.kind === 'daily' && task.kind === 'same') continue;
+    if (s.kind === 'daily') task.on = s.next;
     const key = JSON.stringify(task);
     const same = tasks.get(key);
     if (same) same.names.push(s.name);

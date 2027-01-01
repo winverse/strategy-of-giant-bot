@@ -40,7 +40,7 @@ export function WatchRow({
         <Tile name={name} />
         <Names name={name} />
       </Link>
-      <Spark values={recent} />
+      {recent.length > 0 ? <Spark values={recent} /> : <span />}
       <span className="num">{children}</span>
       <HeartButton name={name} />
     </div>

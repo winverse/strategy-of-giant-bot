@@ -10,6 +10,11 @@ it('55%를 넘으면 주식을 10%만 남기고, 45% 아래로 내려와야 다�
   expect(stocks).toEqual([100, 100, 10, 10, 10, 100, 100]);
 });
 
+it('첫날 전의 신호는 모르므로 가까운 쪽에서 시작한다', () => {
+  expect(crossingOf([51])[0].mode).toBe('defense');
+  expect(crossingOf([50])[0].mode).toBe('offense');
+});
+
 it('빠졌을 때 단기채 몫만 방어로 센다', () => {
   const [{ mode, holdings, scores }] = crossingOf([80]);
 
