@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { Config } from '#config/config.types';
+import { configFrom } from '#config/environment';
 
 function configValidator(config: Config) {
   const schema = Joi.object().keys({
@@ -20,6 +21,8 @@ function configValidator(config: Config) {
     financeApiKey: Joi.string().required(),
     geminiApiKey: Joi.string(),
     claudeApiKey: Joi.string(),
+    publicDataKey: Joi.string().allow(''),
+    secUserAgent: Joi.string().allow(''),
     googleClientId: Joi.string(),
     googleClientSecret: Joi.string(),
     siteUrl: Joi.string().uri({ scheme: ['http', 'https'] }),
@@ -32,17 +35,17 @@ function configValidator(config: Config) {
   }
 }
 
-export const configuration = () => {
+const readConfig = (): Config => {
+  if (process.env.NODE_ENV === 'production') return configFrom(process.env);
+
   // bun test sets NODE_ENV=test, so tests read config/test.ts and never the real keys
-  const envFiles: Record<string, string> = {
-    production: 'production',
-    test: 'test',
-  };
-  const envfileName = envFiles[process.env.NODE_ENV ?? ''] ?? 'development';
-
+  const name = process.env.NODE_ENV === 'test' ? 'test' : 'development';
   // Load synchronously, so the config is ready before any provider reads it
-  const { config }: { config: Config } = require(`#env/${envfileName}`);
+  return require(`#env/${name}`).config;
+};
 
+export const configuration = () => {
+  const config = readConfig();
   configValidator(config);
 
   return config;

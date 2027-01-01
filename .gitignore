@@ -3,3 +3,6 @@ node_modules
 
 # verification runs (.claude/skills/verify-giants-api)
 .verify/
+
+# docker compose
+.env

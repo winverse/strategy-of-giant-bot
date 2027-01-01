@@ -14,10 +14,15 @@ export interface DatabaseConfig {
 
 export interface Config {
   app: AppConfig;
-  database: DatabaseConfig;
+  // For write-env on a developer's machine; the server itself reads DATABASE_URL
+  database?: DatabaseConfig;
   financeApiKey: string;
   geminiApiKey?: string;
   claudeApiKey?: string;
+  // data.go.kr, for the prices of ETFs listed in Korea
+  publicDataKey?: string;
+  // Who is asking, as the SEC wants every program to say: a name and an address
+  secUserAgent?: string;
   googleClientId?: string;
   googleClientSecret?: string;
   // Where readers open the site; Google sends them back there

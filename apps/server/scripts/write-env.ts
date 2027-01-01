@@ -3,12 +3,8 @@ import fs from 'node:fs';
 import type { Config } from '#config/config.types';
 
 class WriteEnv {
-  isDev = false;
-  constructor() {
-    this.isDev = process.env.NODE_ENV !== 'production';
-  }
   public async write() {
-    const baseFileName = this.isDev ? 'development' : 'production';
+    const baseFileName = 'development';
     const configFilePath = path.resolve(
       process.cwd(),
       `config/${baseFileName}.ts`,
@@ -20,6 +16,7 @@ class WriteEnv {
 
     const { config }: { config: Config } = await import(configFilePath);
 
+    if (!config.database) throw new Error('No database in the config');
     const { provider, userName, password, host, database, port } =
       config.database;
 
