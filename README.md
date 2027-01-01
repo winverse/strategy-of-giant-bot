@@ -78,6 +78,7 @@ This project uses month-end, dividend-adjusted closing prices, and rebalances at
 ## Frontend
  - Next.js 16 (App Router, React Compiler)
  - Tailwind CSS 4, Base UI
+ - [TradingView Lightweight Charts™](https://www.tradingview.com/), Copyright (c) 2025 TradingView, Inc.
 
 ## Backend
  - NestJS 12 on Fastify 5
@@ -85,6 +86,7 @@ This project uses month-end, dividend-adjusted closing prices, and rebalances at
 
 ## Data
  - [Equibles](https://equibles.com): stock market data API
+- [data.go.kr 15094806](https://www.data.go.kr/data/15094806/openapi.do), Financial Services Commission of Korea: daily prices of ETFs listed in Korea
 
 ## Tooling
  - Bun (runtime, package manager, test runner)
@@ -105,15 +107,28 @@ The server reads `apps/server/config/development.ts` (gitignored; copy `config/d
 
 Sign-in needs an OAuth client of the type web application from [Google Cloud](https://console.cloud.google.com/auth/clients), with the redirect URI `<site>/auth/google/callback`. The site is `siteUrl` in the config, `http://localhost:3000` when left out; open it at exactly that address.
 
+# Docker
+
+```sh
+cp .env.example .env       # fill it in
+docker compose up --build  # Postgres, the tables, the server and the site
+```
+
+The site is at `http://localhost:3000`, on this machine only; the server and the database stay inside. `apps/server/Dockerfile` and `apps/web/Dockerfile` also build on their own from the repository root.
+
+With `NODE_ENV=production` the server reads environment variables only (`apps/server/src/config/environment.ts`), and the images hold no keys. The first start spends about 101 Equibles requests.
+
 # Server structure
 
 `apps/server/src` is grouped by domain.
 
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
-- `plan/`: the 15 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
-- `take/`: today's AI takes, one line a day from Gemini and one from Claude (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
+- `plan/`: the 16 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
+- `take/`: the AI line on home, why the strategies stand where they do; Claude writes it once a day and Gemini checks it (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
+- `investor/`: what six well-known investors bought and sold, from their quarterly 13F filings on SEC EDGAR (`/investors`). Needs `secUserAgent` (`SEC_USER_AGENT`), a name and email address the SEC asks of every program; without it the site leaves them out
 - `user/`: sign-in with Google, sessions and each reader's watchlist (`/sign-in/google/*`, `/session`, `/me`). Needs `googleClientId` and `googleClientSecret`; without them only the watchlist is closed
-- `price/`: Equibles prices and their daily cache
+- `plan/korea.ts`: six of those strategies bought with ETFs listed in Korea, in won (`/plans/korea`; `null` without `PUBLIC_DATA_KEY`). The site shows them in Korean only
+- `price/`: Equibles prices and their daily cache, and prices in Korea (`korea.client.ts`, kept in memory)
 - `config/`, `database/`, `logger/`, `common/`: code that every domain shares
 
 Rules:
@@ -128,7 +143,7 @@ Rules:
 - [X] Organize data for each ticker (outline)
 - [X] Calculate momentum scores from the outline
 - [X] Build the text report from momentum scores
-- [ ] Docker
+- [X] Docker
 - [ ] Deploy to AWS
 - [X] Plan and build the frontend
 

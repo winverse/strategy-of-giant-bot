@@ -44,14 +44,14 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 
 | Path | Screen | Toss Securities counterpart |
 | --- | --- | --- |
-| `/{lang}` | Home: price strip, chart and ranking of the top 3 | Home, live chart |
-| `/{lang}/strategies` | Strategies: the whole ranking, by period, order and kind | Live chart, all stocks |
-| `/{lang}/month` | Holdings: the previous ones beside the current ones, the 1-month return, and the asset mix of the last 12 months | My investments |
-| `/{lang}/canary` | Canary: how much of the signal-based strategies has stepped aside, and why | none |
-| `/{lang}/strategy/{name}` | Strategy: chart, holdings, monthly holdings, rules | Stock page |
-| `/{lang}/etf` | ETFs: all 25, by kind | Stock screener |
-| `/{lang}/etf/{ticker}` | ETF: candles, indicators, which strategies hold it | Stock page |
-| `/{lang}/watch` | The signed-in reader's own watchlist (mobile tab) | Watchlist |
+| `/` | Home: price strip, chart and ranking of the top 3 | Home, live chart |
+| `/screener` | Strategies: the whole ranking, by period, order and kind | `/screener` |
+| `/holdings` | Holdings: the previous ones beside the current ones, the 1-month return, and the asset mix of the last 12 months | My investments |
+| `/canary` | Canary: when stepping aside and buying crossed, day by day, and why | none |
+| `/strategies/{name}`, `/history`, `/rules` | Strategy: chart, holdings, monthly holdings, rules | `/stocks/{code}/order` and its tabs |
+| `/stocks` | ETFs: all 25, by kind | Stock screener |
+| `/stocks/{ticker}` | ETF: candles, indicators, which strategies hold it | `/stocks/{code}/order` |
+| `/watchlist` | The signed-in reader's own watchlist (mobile tab) | Watchlist |
 | over any screen | Search, settings (language, colours of up and down) | Search, settings |
 
 **Strategies.** Eleven trade on a signal and follow the rebalancing plan below. Four hold fixed weights, reset on the last trading day of each year. 60/40 is the reference and has no rank.
@@ -95,9 +95,9 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 - Built in `apps/server/src/user` and `apps/web/src/app/auth`: the authorization code flow with PKCE. The web server keeps the state and the verifier in a ten-minute cookie, and asks the API for everything else.
 - The server takes the user from the session cookie only (HttpOnly, Secure, SameSite=Lax), never from the request, so no one can read or change another reader's list. Names are checked against the known strategies and ETFs.
 - The account sheet has sign out and delete account (which deletes the list and the sessions).
-- Before launch: a Google OAuth client for the real address (the current one accepts only `http://localhost:3000` and test users), and a privacy policy page, which Google asks for.
+- Before launch: a Google OAuth client for the real address (the current one accepts only `http://localhost:3000` and test users), and the privacy policy page (`/privacy`, built) finished with a contact address (`CONTACT_EMAIL`), the date it takes effect and where the site is hosted.
 
-`/` sends the reader to `/ko` or `/en` by the browser's language: Korean for Korean, English for every other language. The choice can be changed in settings only, and is remembered.
+Addresses carry no language, as on Toss Securities: each page answers in the browser's language, Korean for Korean and English for every other. `/ko/...` and `/en/...` also work, for links and search engines, and keep that language afterwards. The choice can be changed in settings only, and is remembered.
 
 ### Home
 
@@ -109,7 +109,7 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 
 ### Strategies
 
-- The whole ranking, 15 rows, with the same period and order as home, and a filter: all, signal-based, fixed mix. 60/40 stands at its place without a rank, so one sees who beat it.
+- The whole ranking, 16 rows, with the same period and order as home, and a filter: all, signal-based, fixed mix. 60/40 stands at its place without a rank, so one sees who beat it.
 - On a phone the tabs are home, strategies, holdings, canary and watchlist; the ETF list opens from the end of the price strip on home.
 
 ### Canary
@@ -119,8 +119,16 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 - HAA watches TIP; DAA watches BND and VWO; VAA's four offensive ETFs are its canaries. GTAA, PAA and ADM have none, so the ETFs they choose from are shown. LAA also watches US unemployment.
 - **Decided**: chart the figures the strategies decide by, and only those. Six small charts over 24 months, each with its threshold and the risky side filled: US unemployment against its 12-month average (LAA), SPY against its 200-day average (LAA, 200-day), the 1-year return of SPY less BIL (GEM), and the scores of TIP (HAA), BND (DAA, BAA) and VWO (DAA, VAA, BAA). VIX, rates and inflation stay out until a strategy uses them.
 - These charts show the latest close; the list of strategies under them shows the values on each one's rebalancing day, so the two can differ. A line on the panel says so.
-- The same percent for the last 24 months stands underneath. Each column is what was held at the end of that month.
+- **Decided**: how the percent changed matters most, so the screen opens with two lines by day, stepping aside and buying, over SPY in the same days. They cross at 50%. Each crossover has a dot, its date and what SPY did until the next one; days where stepping aside leads are shaded. A day at exactly 50% keeps the side before it. What was held after each close counts, so the line moves on the rebalancing days picked.
 - Yellow is stepping aside and ink is buying: the gain and loss colours change with the language, so they are not used. The screen says it is not investment advice.
+
+### Canary 55/45 (our own strategy)
+
+- **Decided**: a strategy from the canary's own percent. Above 55% in defense it keeps 10% in SPY and puts the rest in BIL; below 45% it goes back to 100% SPY; between the two it stays as it was.
+- It is checked at every close, whatever rebalancing day is picked, and trades at the next close: the eleven signals are known only after a close. Its percent is worked out daily, so it differs from the canary screen's, which follows the days picked.
+- It is not one of the signal strategies, so it never counts in the average it reads.
+- Tested from 2008 before it was added, with a cost for each trade and against SPY, a 200-day rule and a fixed mix with the same average in stocks. It fell far less than any of them but earned less than SPY, and since 2018 about the same as the fixed mix. Reading once a month instead depended too much on the day.
+- 55 and 45 were picked after seeing those results. So the page opens with SPY and the fixed mix beside it, marks every day before it was made, says what it is bad at, and home's top 3 leaves it out.
 
 ### Strategy
 
@@ -145,19 +153,22 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 
 ## Data
 
-- ETF charts: TradingView's Lightweight Charts (Apache 2.0). Its licence asks for the notice and a link to tradingview.com on the page; the footer of the ETF screen carries both, so the logo on the chart is off.
+- ETF charts: TradingView's Lightweight Charts (Apache 2.0). Its licence asks for the notice and a link to tradingview.com on the page; the library's own logo on the chart is the link, and the notice is in the code and the README.
+- Equibles credit: a small "Data by Equibles" link beside the prices on every screen that shows them. Its text has to stay; a logo alone does not meet the condition we were given.
 - TradingView's library only draws. The candles are Equibles prices, and the moving averages, Bollinger Bands, RSI and MACD are worked out in our own code. Equibles also serves them (`GET /v1/stocks/{ticker}/technicals`, 66 indicators, up to 10 a request); it has no price chart to place on a site, only earnings call widgets. Checked on 2026-12-30.
+- Strategies with a K- name are bought with ETFs listed in Korea and shown in Korean only, in a list of their own (`/screener?market=kr`), so returns in won and in dollars are never ranked together. Signals still come from the US ETFs; each trade uses the next close in Korea. Each ETF is the one that holds the same thing at the lowest full cost (fees, other expenses and trading), weighed with how easily it trades. Four were listed after 2020, so an older ETF's moves stand in until their first day, and the strategy page names both with the date. Only strategies whose every ETF has a counterpart are made: HAA, GTAA, MA200, AW, PP and BUF. DBC has none, and its share stays in dollar cash.
+- Prices in Korea: the Financial Services Commission's open data, a business day late. Distributions are put back from each day's base price.
 - Prices: Equibles, credited on every screen. Dividend-adjusted closes on the rebalancing days decide the strategies; candles show prices as traded.
 - Returns are simulated and leave out costs and taxes. Every screen with a return says so in one line.
 - Volatility, yearly average and months up are new; they come from the daily series the server already returns.
 
 ## Consent
 
-Equibles' terms (section 6, read 2026-12-30) let Free and Plus show stock prices, or figures worked out from them, to end users only with their written consent; Pro may. Until there is consent the boards stay behind a password and prices stay out of this public repository. The site is not opened before that.
+Equibles' terms (section 6, read 2026-12-30) let Free and Plus show stock prices, or figures worked out from them, to end users only with their written consent; Pro may. Given on 2026-12-31: prices at least 15 minutes old, with a visible, linked "Data by Equibles" beside them. So the site shows closes only, and prices still stay out of this public repository.
 
 ## Shipping
 
-1. `Dockerfile` for `apps/server` and `apps/web`, and a compose file that runs both with Postgres.
+1. Done: `Dockerfile` for `apps/server` and `apps/web`, and `compose.yaml`, which runs both with Postgres. Values come from environment variables (`.env.example`).
 2. Pulumi, domain and hosting: later.
 
 ## Open
@@ -177,11 +188,12 @@ node scripts/design/shots.mjs                                   # pictures for t
 scripts/design/deploy.sh                                        # https://giants-strategy-flow.pages.dev
 ```
 
-## Today's AI takes
+## What to do today (first card on home)
 
-- Home shows one line from Gemini (the five-year ranking) and one from Claude (the market signals), in Korean and English, labeled as AI writing and not advice.
-- The server writes them once a day after new prices and stores them. Visitors read the stored lines, so traffic does not add cost.
-- The models get only our own calculated figures. A line is dropped when a number is not in the figures, when it sounds like trading advice, when it is too long, or when the other model finds a claim the figures do not support. Three tries, then that line is left out.
-- Built in `apps/server/src/take`: tried twice an hour, at most six rounds a day, stored in the `Takes` table, read from `GET /api/v1/takes`. Lines about an older close are not shown.
-- Prototype: `scripts/design/ai-note.ts`. Claude uses `claude-opus-5-6`; Gemini uses Flash, then Flash-Lite when Flash does not answer (Pro has no free quota).
+- The headline and the table of four assets come from the rules, not from AI: the average weights of the signal-based strategies now against the same day last month. Up 5 points or more reads as adding, down 5 or more as cutting; less is no change. Each row draws the move from last month's weight to now's, and only the moves have colour.
+- To do today lists the strategies whose signal came at the last close, grouped by what they do, then the next signal date. With none it says there is nothing to do.
+- One AI line says why. Claude writes it, Gemini checks it, and code drops unknown numbers and advice. Tried twice an hour, at most six rounds a day, stored in the `Takes` table. A line about an older close is not shown.
+- The models get only our own calculated figures. Claude uses `claude-opus-5-6`; Gemini uses Flash, then Flash-Lite when Flash does not answer (Pro has no free quota). Prototype: `scripts/design/ai-note.ts`. Readers see stored lines, so traffic does not add cost.
 - Keys: `geminiApiKey` and `claudeApiKey` in the local config. When deployed, every secret comes from environment variables, never from the image.
+- Well-known investors come from 13F filings (SEC EDGAR, public data): the largest purchase and sale by money, counted from changes in shares so a price move is not a trade. The card shows the quarter's end and says filings are up to 45 days late and leave out cash. Corrections (13F-HR/A) are not read.
+- Before launch: have the wording checked against Korean investment-advice rules, since the card says cut and add.
