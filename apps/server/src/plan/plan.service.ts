@@ -10,12 +10,20 @@ import { retry } from '#common/utils/async';
 import { type Book, createBook } from '#plan/book';
 import { latestClose } from '#plan/calendar';
 import { planTickers } from '#plan/catalog';
-import type { Every, Gauge, Plans, TickerQuote } from '#plan/plan.types';
+import { koreaCodes } from '#plan/korea';
+import type {
+  Every,
+  Gauge,
+  KoreaPlans,
+  Plans,
+  TickerQuote,
+} from '#plan/plan.types';
 import { Readings } from '#plan/readings';
 import {
   EquiblesClient,
   isTransientEquiblesError,
 } from '#price/equibles.client';
+import { type KoreaClose, KoreaClient } from '#price/korea.client';
 import { PriceService } from '#price/price.service';
 import type { RawHistoricalPrice } from '#price/price.types';
 
@@ -31,6 +39,9 @@ const waitAfterFailure = 60_000;
 const atOnce = 5;
 
 type Prices = Map<string, RawHistoricalPrice[]>;
+// Prices in Korea come out once a day, and a request is cheap
+const koreaEvery = 3 * 60 * 60_000;
+
 type State = { prices: Prices; read: Readings; book: Book };
 
 const newest = (prices: RawHistoricalPrice[] = []) =>
@@ -45,17 +56,71 @@ export class PlanService {
   private state?: State;
   private loading?: Promise<State>;
   private checkedAt = 0;
+  private korea?: {
+    at: number;
+    prices: Promise<Map<string, KoreaClose[]>>;
+  };
+  private koreaPlans?: {
+    book: Book;
+    prices: Map<string, KoreaClose[]>;
+    plans: ReturnType<Book['korea']>;
+  };
   private failed?: { at: number; error: unknown };
 
   constructor(
     private readonly priceService: PriceService,
     private readonly equiblesClient: EquiblesClient,
+    private readonly koreaClient: KoreaClient,
   ) {}
 
   async getPlans(every?: unknown, on?: unknown): Promise<Plans> {
     const plan = this.toPlan(every, on);
 
     return this.answer(({ book }) => book.plans(...plan));
+  }
+
+  // null without a key for the prices in Korea
+  async getKoreaPlans(
+    every?: unknown,
+    on?: unknown,
+  ): Promise<KoreaPlans | null> {
+    const plan = this.toPlan(every, on);
+    if (!this.koreaClient.isOn) return null;
+
+    const prices = await this.koreaPrices().catch((error) => {
+      throw new InternalServerErrorException(error);
+    });
+    return this.answer(({ book }) => {
+      if (this.koreaPlans?.book !== book || this.koreaPlans.prices !== prices)
+        this.koreaPlans = { book, prices, plans: book.korea(prices) };
+      return this.koreaPlans.plans(...plan);
+    });
+  }
+
+  // Everyone shares one load. When a new one fails the old prices stay, and
+  // without any the next try waits a minute
+  private koreaPrices() {
+    const { korea } = this;
+    if (korea && Date.now() - korea.at < koreaEvery) return korea.prices;
+
+    const at = Date.now();
+    const prices = Promise.all(
+      koreaCodes.map(
+        async (code) => [code, await this.koreaClient.getCloses(code)] as const,
+      ),
+    )
+      .then((all) => new Map(all))
+      .catch((error) => {
+        this.logger.error(`no new prices in Korea: ${error}`);
+        this.korea = {
+          at: Date.now() - koreaEvery + waitAfterFailure,
+          prices: korea?.prices ?? prices,
+        };
+        if (korea) return korea.prices;
+        throw error;
+      });
+    this.korea = { at, prices };
+    return prices;
   }
 
   async getGauges(): Promise<Gauge[]> {

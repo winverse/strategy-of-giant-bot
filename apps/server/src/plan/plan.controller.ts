@@ -11,6 +11,15 @@ export class PlanController {
     return await this.planService.getPlans(every, on);
   }
 
+  // The same strategies bought with ETFs listed in Korea
+  @Get('/plans/korea')
+  async getKoreaPlans(
+    @Query('every') every: unknown,
+    @Query('on') on: unknown,
+  ) {
+    return { plans: await this.planService.getKoreaPlans(every, on) };
+  }
+
   @Get('/gauges')
   async getGauges() {
     return await this.planService.getGauges();

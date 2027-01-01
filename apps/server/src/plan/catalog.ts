@@ -1,4 +1,5 @@
 import type {
+  CrossingName,
   FixedName,
   PlanName,
   SignalName,
@@ -20,6 +21,7 @@ export const signalNames: SignalName[] = [
   'MA200',
 ];
 export const fixedNames: FixedName[] = ['AW', 'PP', 'GB', 'BUF'];
+export const crossingName: CrossingName = 'CANARY';
 
 type Groups = Partial<Record<'canary' | 'offense' | 'defense', string[]>>;
 
@@ -42,8 +44,10 @@ const boldDefense: Ticker[] = ['TIP', 'DBC', 'BIL', 'IEF', 'TLT', 'LQD', 'BND'];
 
 // Unemployment is watched like a ticker but never bought
 export const UNEMPLOYMENT = 'UE';
+// So is the share of the signal strategies' money in defense
+export const FLEE = 'FLEE';
 
-export const groupsOf: Record<SignalName, Groups> = {
+export const groupsOf: Record<SignalName | CrossingName, Groups> = {
   HAA: tickersByStrategy.HAA,
   DAA: tickersByStrategy.DAA,
   VAA: tickersByStrategy.VAA,
@@ -66,6 +70,7 @@ export const groupsOf: Record<SignalName, Groups> = {
     defense: ['SHY'],
   },
   MA200: { canary: ['SPY'], offense: ['SPY'], defense: ['BIL'] },
+  CANARY: { canary: [FLEE], offense: ['SPY'], defense: ['BIL'] },
 };
 
 // Percent, put back on the last trading day of each year
@@ -103,7 +108,9 @@ export const weightsOf: Record<FixedName | '60/40', [Ticker, number][]> = {
 export const isFixed = (name: PlanName): name is FixedName =>
   (fixedNames as string[]).includes(name);
 
-export const watchedOf = (name: SignalName): Omit<Watched, 'score'>[] =>
+export const watchedOf = (
+  name: SignalName | CrossingName,
+): Omit<Watched, 'score'>[] =>
   (['canary', 'offense', 'defense'] as const).flatMap((group) =>
     (groupsOf[name][group] ?? []).map((ticker) => ({ name: ticker, group })),
   );

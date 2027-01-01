@@ -9,20 +9,20 @@ import {
   lineSchema,
   reviewPrompt,
   reviewSchema,
-  topics,
   writePrompt,
 } from '#take/prompts';
 import { TakeRepository } from '#take/take.repository';
 import type { Author, Line, Takes, Writer } from '#take/take.types';
 
-const authors: Author[] = ['Gemini', 'Claude'];
+// Gemini only checks: one line says why, and a second would repeat it
+const authors: Author[] = ['Claude'];
 const triesPerLine = 3;
 // Half an hour apart, because a busy model can stay busy for a while. Then the
 // day goes without that line, so a bad day cannot keep spending
 const roundsPerDay = 6;
 
-// One line a day from each model about that day's figures. They are written
-// once and stored; readers never wait for a model or cost anything
+// One line a day on why the strategies stand where they do. It is written once
+// and stored; readers never wait for a model or cost anything
 @Injectable()
 export class TakeService {
   private readonly logger = new Logger(TakeService.name);
@@ -57,8 +57,11 @@ export class TakeService {
   // Just after renew() looks for a new close
   @Cron('0 3,33 * * * *')
   async write() {
-    // Each line needs both models: one writes, the other checks
-    if (this.isWriting || !authors.every((x) => this.writers[x].isReady))
+    // A line needs both models: one writes, the other checks
+    if (
+      this.isWriting ||
+      !Object.values(this.writers).every(({ isReady }) => isReady)
+    )
       return;
 
     this.isWriting = true;
@@ -105,10 +108,7 @@ export class TakeService {
     const reviewer = this.writers[author === 'Claude' ? 'Gemini' : 'Claude'];
 
     for (let i = 0; i < triesPerLine; i++) {
-      const line = await writer.ask(
-        writePrompt(topics[author], facts),
-        lineSchema,
-      );
+      const line = await writer.ask(writePrompt(facts), lineSchema);
       const faults = isLine(line) ? faultsOf(line, facts) : ['not a line'];
       if (isLine(line) && !faults.length) {
         const { right, why } = (await reviewer.ask(

@@ -11,8 +11,10 @@ import {
 import { BadRequestException } from '@nestjs/common';
 import { addDay, isTradingDay } from '#plan/calendar';
 import { planTickers } from '#plan/catalog';
+import { koreaCodes } from '#plan/korea';
 import { PlanService } from '#plan/plan.service';
 import type { EquiblesClient } from '#price/equibles.client';
+import type { KoreaClient } from '#price/korea.client';
 import type { PriceService } from '#price/price.service';
 
 // 전략 전체를 여러 번 계산해서 바쁜 컴퓨터에서는 5초를 넘는다
@@ -49,19 +51,36 @@ const unemployment = Array.from({ length: 100 }, (_, i) => ({
 }));
 
 const createService = () => {
-  const market = { last: '2026-12-28', broken: false, late: '' };
+  const market = {
+    last: '2026-12-28',
+    broken: false,
+    late: '',
+    korea: 'on' as 'on' | 'off' | 'broken',
+  };
   const answer = async (ticker: string) => {
     if (market.broken) throw new Error('429');
     return pricesUntil(ticker === market.late ? '2026-12-28' : market.last);
   };
   const prices = { getPrices: mock(answer), refresh: mock(answer) };
+  const korea = {
+    get isOn() {
+      return market.korea !== 'off';
+    },
+    getCloses: mock(async () => {
+      if (market.korea === 'broken') throw new Error('500');
+      return pricesUntil('2026-12-28')
+        .reverse()
+        .map(({ date, close }) => ({ date, value: close * 2 }));
+    }),
+  };
   const service = new PlanService(
     prices as unknown as PriceService,
     {
       getUnemployment: mock(async () => unemployment),
     } as unknown as EquiblesClient,
+    korea as unknown as KoreaClient,
   );
-  return { service, prices, market };
+  return { service, prices, korea, market };
 };
 
 describe('PlanService', () => {
@@ -82,8 +101,52 @@ describe('PlanService', () => {
     expect(prices.getPrices).toHaveBeenCalledTimes(planTickers.length);
     expect(plans.asOf).toBe('2026-12-28');
     expect(plans.dates[0]).toBe('2020-12-31');
-    expect(plans.strategies).toHaveLength(15);
+    expect(plans.strategies).toHaveLength(16);
     expect(plans.strategies[0].months).toHaveLength(24);
+  });
+
+  it('날마다의 방어 비중은 그날 종가 뒤에 들고 있는 것의 평균이다', async () => {
+    const { service } = createService();
+    const share = (held: { defenseRatio: number }[]) =>
+      held.reduce((sum, { defenseRatio }) => sum + defenseRatio, 0);
+
+    for (const every of ['month', 'week', 'day']) {
+      const { dates, stepAside, strategies } = await service.getPlans(every);
+      const signals = strategies.filter(({ kind }) => kind === 'signal');
+      const mean = (shares: number[]) =>
+        shares.reduce((a, b) => a + b, 0) / signals.length;
+
+      expect(stepAside).toHaveLength(dates.length);
+      expect(stepAside.at(-1)).toBeCloseTo(
+        mean(signals.map(({ now }) => share(now.holdings))),
+        1,
+      );
+      // 월말 전날에는 월말에 바꾸기 전 것을 들고 있다
+      const { to } = signals[0].months[10];
+      expect(stepAside[to - 1]).toBeCloseTo(
+        mean(signals.map(({ months }) => share(months[10].holdings))),
+        1,
+      );
+    }
+  });
+
+  it('카나리아 전략은 신호 전략의 평균에 들지 않도록 따로 표시한다', async () => {
+    const { service } = createService();
+    const { strategies } = await service.getPlans();
+    expect(strategies.at(-1)).toMatchObject({ name: 'CANARY', kind: 'daily' });
+  });
+
+  it('한 달 전에 들고 있던 것은 그날까지의 마지막 신호다', async () => {
+    const { service } = createService();
+    for (const every of ['month', 'day']) {
+      const { strategies } = await service.getPlans(every);
+      for (const { now, before, monthAgo, months } of strategies) {
+        expect((before?.date ?? '9') < now.date).toBe(true);
+        // 11월 28일은 11월 말에 바꾸기 전이다
+        if (now.date.slice(0, 7) === '2026-12' && now.mode !== 'hold')
+          expect(monthAgo).toEqual(months.at(-2)?.holdings ?? []);
+      }
+    }
   });
 
   it('새 종가가 나오면 그때 새로 받고, 받는 동안에는 앞의 값으로 답한다', async () => {
@@ -162,6 +225,44 @@ describe('PlanService', () => {
 
     await expect(service.getPlans(every, on)).rejects.toBeInstanceOf(
       BadRequestException,
+    );
+  });
+
+  it('국내 ETF 전략은 키가 있을 때만 나온다', async () => {
+    const { service, korea, market } = createService();
+    market.korea = 'off';
+    expect(await service.getKoreaPlans()).toBeNull();
+
+    market.korea = 'on';
+    const [plans] = await Promise.all([
+      service.getKoreaPlans(),
+      service.getKoreaPlans('week', '3'),
+    ]);
+    expect(korea.getCloses).toHaveBeenCalledTimes(koreaCodes.length);
+    expect(plans?.pricesTo).toBe('2026-12-28');
+    expect(plans?.strategies.map(({ name }) => name)[0]).toBe('K-HAA');
+    for (const { now, line } of plans?.strategies ?? []) {
+      expect(now.holdings.every(({ name }) => koreaCodes.includes(name))).toBe(
+        true,
+      );
+      expect(line).toHaveLength(plans?.dates.length ?? 0);
+    }
+  });
+
+  it('국내 시세를 새로 못 받으면 전에 받은 값으로 답한다', async () => {
+    const { service, korea, market } = createService();
+    market.korea = 'broken';
+    await expect(service.getKoreaPlans()).rejects.toThrow();
+    market.korea = 'on';
+    await expect(service.getKoreaPlans()).rejects.toThrow();
+
+    setSystemTime(new Date('2026-12-29T03:02:00Z'));
+    const before = await service.getKoreaPlans();
+    market.korea = 'broken';
+    setSystemTime(new Date('2026-12-29T07:00:00Z'));
+    expect(await service.getKoreaPlans()).toEqual(before);
+    expect(korea.getCloses.mock.calls.length).toBeGreaterThan(
+      koreaCodes.length * 2,
     );
   });
 });

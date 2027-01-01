@@ -4,8 +4,15 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { addDays } from 'date-fns';
-import { fixedNames, planTickers, signalNames } from '#plan/catalog';
+import {
+  crossingName,
+  fixedNames,
+  planTickers,
+  signalNames,
+} from '#plan/catalog';
+import { koreaNames } from '#plan/korea';
 import { GoogleClient } from '#user/google.client';
 import { UserRepository } from '#user/user.repository';
 import type { Me } from '#user/user.types';
@@ -14,6 +21,8 @@ const sessionDays = 30;
 const watchable = new Set<string>([
   ...signalNames,
   ...fixedNames,
+  crossingName,
+  ...koreaNames.map(([name]) => name),
   ...planTickers,
 ]);
 
@@ -47,7 +56,6 @@ export class UserService {
     const now = new Date();
     const token = randomBytes(32).toString('base64url');
     const expiresAt = addDays(now, sessionDays);
-    await this.users.deleteExpiredSessions(now);
     await this.users.createSession({
       tokenHash: hashOf(token),
       userId: id,
@@ -55,6 +63,12 @@ export class UserService {
     });
 
     return { token, expiresAt: expiresAt.toISOString() };
+  }
+
+  // The privacy policy says a session is kept for 30 days at most
+  @Cron('0 15 * * * *')
+  async forgetExpired() {
+    await this.users.deleteExpiredSessions(new Date());
   }
 
   private async userOf(authorization: unknown) {

@@ -14,12 +14,10 @@ const holding = (defenseRatio: number) => ({
 });
 const plans = {
   asOf: '2026-12-29',
-  dates: ['2020-12-31', '2021-12-29', '2026-12-29'],
-  benchmark: [100, 110, 143],
   strategies: [
-    { name: 'HAA', kind: 'signal', rankLine: [100, 100, 144], ...holding(100) },
-    { name: 'LAA', kind: 'signal', rankLine: [100, 200, 240], ...holding(0) },
-    { name: 'BUF', kind: 'fixed', rankLine: [100, 100, 159.2], ...holding(0) },
+    { name: 'HAA', kind: 'signal', ...holding(100) },
+    { name: 'LAA', kind: 'signal', ...holding(0) },
+    { name: 'BUF', kind: 'fixed', ...holding(0) },
   ],
 } as unknown as Plans;
 const gauges: Gauge[] = [
@@ -28,13 +26,14 @@ const gauges: Gauge[] = [
     usedBy: ['MA200'],
     risky: 'below',
     isRisky: true,
+    since: null,
     rows: [['2026-12-29', 736.27, 737.77]],
   },
 ];
 
 const good: Line = {
-  ko: '버핏 90/10이 +59.2%예요.',
-  en: 'Buffett 90/10: +59.2%.',
+  ko: '방어 자산이 50%예요.',
+  en: 'Defensive assets: 50%.',
 };
 
 const createService = ({
@@ -77,15 +76,9 @@ const createService = ({
 };
 
 describe('factsOf', () => {
-  it('5년 순위는 5년 전 종가부터, 방어 비중은 신호형 전략만 평균낸다', () => {
+  it('방어 비중은 신호형 전략만 평균낸다', () => {
     const facts = factsOf(plans, gauges);
 
-    expect(facts.fiveYearRankingRebalancedAtMonthEnd).toEqual([
-      { rank: 1, strategy: 'Buffett 90/10', totalReturn: '+59.2%' },
-      { rank: 2, strategy: 'HAA', totalReturn: '+44.0%' },
-      { rank: 3, strategy: 'LAA', totalReturn: '+20.0%' },
-    ]);
-    expect(facts.benchmark6040).toBe('+30.0%');
     expect(facts.defense.averageShareOfMoneyInDefensiveAssets).toBe('50%');
     expect(facts.marketSignals[0]).toMatchObject({
       value: '$736.27',
@@ -115,15 +108,12 @@ describe('TakeService', () => {
     await service.write();
     await service.write();
 
-    expect(rows).toHaveLength(2);
-    // 한 번은 쓰고, 한 번은 Claude의 글을 확인한다
-    expect(gemini.ask).toHaveBeenCalledTimes(2);
+    expect(rows).toHaveLength(1);
+    // Claude의 글을 확인만 한다
+    expect(gemini.ask).toHaveBeenCalledTimes(1);
     expect(await service.getTakes()).toEqual({
       date: '2026-12-29',
-      takes: [
-        { author: 'Gemini', ...good },
-        { author: 'Claude', ...good },
-      ],
+      takes: [{ author: 'Claude', ...good }],
     });
   });
 
@@ -133,7 +123,7 @@ describe('TakeService', () => {
     });
     await service.write();
 
-    expect(rows.map(({ en }) => en)).toEqual([good.en, good.en]);
+    expect(rows.map(({ en }) => en)).toEqual([good.en]);
   });
 
   it('다른 모델이 틀렸다고 하면 저장하지 않고, 하루 여섯 번까지만 해 본다', async () => {
@@ -141,8 +131,8 @@ describe('TakeService', () => {
     for (let i = 0; i < 8; i++) await service.write();
 
     expect(rows).toEqual([]);
-    // 세 번씩 쓰고 세 번씩 확인하기를 여섯 차례
-    expect(claude.ask).toHaveBeenCalledTimes(36);
+    // 세 번씩 쓰기를 여섯 차례
+    expect(claude.ask).toHaveBeenCalledTimes(18);
   });
 
   it('새 종가가 나오면 앞날의 글은 보여 주지 않는다', async () => {

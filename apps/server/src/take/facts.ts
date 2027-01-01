@@ -32,14 +32,7 @@ const gaugeValue = (id: Gauge['id'], value: number) => {
 // The figures the home and canary screens show, so a line can only repeat what
 // a reader sees
 export const factsOf = (plans: Plans, gauges: Gauge[]) => {
-  const { asOf, dates, strategies, benchmark } = plans;
-  const since = `${Number(asOf.slice(0, 4)) - 5}${asOf.slice(4)}`;
-  const from = Math.max(
-    0,
-    dates.findLastIndex((date) => date <= since),
-  );
-  const total = (line: number[]) =>
-    (line[line.length - 1] / line[from] - 1) * 100;
+  const { asOf, strategies } = plans;
   const signals = strategies.filter(({ kind }) => kind === 'signal');
   const defense =
     signals
@@ -65,16 +58,6 @@ export const factsOf = (plans: Plans, gauges: Gauge[]) => {
         usedBy: usedBy.map(nameOf),
       };
     }),
-    fiveYearRankingRebalancedAtMonthEnd: strategies
-      .map(({ name, rankLine }) => ({ name, value: total(rankLine) }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 3)
-      .map(({ name, value }, i) => ({
-        rank: i + 1,
-        strategy: nameOf(name),
-        totalReturn: signed(value, 1, '%'),
-      })),
-    benchmark6040: signed(total(benchmark), 1, '%'),
   };
 };
 export type Facts = ReturnType<typeof factsOf>;

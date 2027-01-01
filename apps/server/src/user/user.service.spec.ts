@@ -118,12 +118,16 @@ describe('UserService', () => {
 
   it('30일이 지나면 다시 로그인해야 한다', async () => {
     setSystemTime(new Date('2026-12-01T00:00:00Z'));
-    const { service, signIn } = createService();
+    const { service, signIn, sessions } = createService();
     const ann = await signIn('ann');
     setSystemTime(new Date('2026-12-30T23:59:00Z'));
     expect((await service.getMe(ann)).name).toBe('ann');
+    await service.forgetExpired();
+    expect(sessions()).toHaveLength(1);
     setSystemTime(new Date('2026-12-31T00:00:00Z'));
     await expect(service.getMe(ann)).rejects.toThrow('Not signed in');
+    await service.forgetExpired();
+    expect(sessions()).toEqual([]);
   });
 
   it.each([undefined, '', 'Bearer ', 'Bearer x', `Basic ${'a'.repeat(43)}`])(
