@@ -7,11 +7,13 @@ and Base UI, in Korean (`/ko`) and English (`/en`). Light theme only.
 | Path | Screen |
 | --- | --- |
 | `/` | home: prices, the top 3 strategies, canary, ranking |
-| `/strategies` | all 15 strategies and 60/40, ranked |
-| `/strategy/[name]` | one strategy like a stock: chart, holdings, returns by rebalancing day, years, rules |
-| `/month` | what every strategy holds now and held before |
+| `/screener` | all 16 strategies and 60/40, ranked |
+| `/strategies/[name]` | one strategy like a stock: chart, holdings, returns by rebalancing day, years, rules |
+| `/holdings` | what every strategy holds now and held before |
 | `/canary` | how much of the money the strategies moved to safety, and the figures they decide by |
-| `/etf`, `/etf/[ticker]` | the ETFs; candles with indicators |
+| `/stocks`, `/stocks/[ticker]` | the ETFs; candles with indicators |
+| `/watchlist` | each reader's hearts |
+| `/privacy` | the privacy policy |
 
 - `src/proxy.ts` sends a path without a language to the reader's one. The
   language, the rebalancing plan and the gain and loss colours are cookies
@@ -22,8 +24,8 @@ and Base UI, in Korean (`/ko`) and English (`/en`). Light theme only.
   worked out in the browser (`src/lib/series.ts`), except the plan, which the
   server simulates.
 - All text is in `src/lib/words.ts`, each in both languages.
-- Candles use TradingView Lightweight Charts 5.4.0 (Apache-2.0, attribution in the
-  footer of the ETF screen). Data credit: Equibles (https://equibles.com).
+- Candles use TradingView Lightweight Charts 5.4.0 (Apache-2.0, its logo on
+  the chart is the attribution). Data credit: "Data by Equibles" beside prices.
 
 `GIANTS_API_URL` sets the API origin (default `http://localhost:5002`, the
 server's dev port). Put it in `apps/web/.env.local` when the server runs elsewhere.

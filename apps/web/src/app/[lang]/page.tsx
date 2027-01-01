@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HomeScreen } from '@/components/screens/Home';
-import { getPlans, getQuotes, getTakes } from '@/lib/api';
+import { getInvestors, getPlans, getQuotes, getTakes } from '@/lib/api';
 import { alternatesOf, uiFrom } from '@/lib/page';
 import { readPlan } from '@/lib/settings';
 import { toHome } from '@/lib/views';
@@ -9,19 +9,20 @@ import { toHome } from '@/lib/views';
 export async function generateMetadata(
   props: PageProps<'/[lang]'>,
 ): Promise<Metadata> {
-  const { t } = await uiFrom(props);
+  const { t, lang } = await uiFrom(props);
   return {
     title: `${t('home')} | ${t('brand')}`,
-    alternates: alternatesOf(''),
+    alternates: alternatesOf(lang, ''),
   };
 }
 
 export default async function Page() {
-  const [plans, quotes, takes] = await Promise.all([
+  const [plans, quotes, takes, investors] = await Promise.all([
     getPlans(await readPlan()),
     getQuotes(),
     getTakes(),
+    getInvestors(),
   ]);
 
-  return <HomeScreen {...toHome(plans, quotes, takes)} />;
+  return <HomeScreen {...toHome(plans, quotes, takes, investors)} />;
 }

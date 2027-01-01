@@ -76,7 +76,7 @@ function MixMap({ mixes }: { mixes: MonthView['mixes'] }) {
   return (
     <div className="mixmap">
       {mixes.map(({ name, months }) => (
-        <Link key={name} href={`${ui.path(name)}?detail=history`}>
+        <Link key={name} href={`${ui.path(name)}/history`}>
           <b>{ui.label(name)}</b>
           {months.map(({ month, holdings }) => {
             const mix = mixOf(holdings);

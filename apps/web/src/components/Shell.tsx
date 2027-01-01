@@ -19,28 +19,29 @@ import {
 import { Sheets } from '@/components/Sheets';
 import { useSettings, useUi } from '@/components/Settings';
 import { Face } from '@/components/Watch';
+import { bare } from '@/lib/back';
 
 const menus = [
-  { word: 'home', path: '', Icon: Home },
-  { word: 'strategies', path: '/strategies', Icon: Bars },
-  { word: 'month', path: '/month', Icon: Calendar },
+  { word: 'home', path: '/', Icon: Home },
+  { word: 'strategies', path: '/screener', Icon: Bars },
+  { word: 'month', path: '/holdings', Icon: Calendar },
   { word: 'canary', path: '/canary', Icon: Bird },
-  { word: 'etf', path: '/etf', Icon: Squares },
-  { word: 'watch', path: '/watch', Icon: Heart },
+  { word: 'etf', path: '/stocks', Icon: Squares },
+  { word: 'watch', path: '/watchlist', Icon: Heart },
 ] as const;
 // Five fit a phone; the ETFs are at the end of the prices on home
 const tabs = menus.filter(({ word }) => word !== 'etf');
 
 export function BackButton() {
   const router = useRouter();
-  const { t, lang } = useUi();
+  const { t } = useUi();
   return (
     <button
       type="button"
       className="icon back"
       aria-label={t('back')}
       onClick={() =>
-        window.history.length > 1 ? router.back() : router.push(`/${lang}`)
+        window.history.length > 1 ? router.back() : router.push('/')
       }
     >
       <Back />
@@ -49,16 +50,16 @@ export function BackButton() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { open, user } = useSettings();
-  const { t, lang } = useUi();
-  const page = usePathname().slice(lang.length + 1);
-  const inside = /^\/(strategy|etf)\//.test(page);
+  const { open, lang, user } = useSettings();
+  const { t } = useUi();
+  const page = bare(usePathname());
+  const inside = /^\/(strategies|stocks)\//.test(page);
   const isCurrent = (path: string) =>
     path === page ||
-    (path === '/strategies' && page.startsWith('/strategy/')) ||
-    (path === '/etf' && page.startsWith('/etf/'));
+    (path === '/screener' && page.startsWith('/strategies/')) ||
+    (path === '/stocks' && page.startsWith('/stocks/'));
   const link = (path: string) => ({
-    href: `/${lang}${path}`,
+    href: path,
     'aria-current': isCurrent(path) ? ('page' as const) : undefined,
   });
 
@@ -66,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <header className={`top ${inside ? 'in' : ''}`}>
         {inside && <BackButton />}
-        <Link className="logo" href={`/${lang}`}>
+        <Link className="logo" href="/">
           <Mark />
           <span>{t('brand')}</span>
         </Link>
@@ -121,19 +122,20 @@ export function Shell({ children }: { children: ReactNode }) {
         <main>
           {children}
           <footer className="foot">
-            {page !== '/canary' && <span>{t('foot')}</span>}
-            <a href="https://equibles.com" target="_blank" rel="noopener">
-              {t('credit')}
-            </a>
-            {page.startsWith('/etf/') && (
-              <a
-                href="https://www.tradingview.com/"
-                target="_blank"
-                rel="noopener"
-              >
-                TradingView Lightweight Charts™ © 2025 TradingView, Inc.
-              </a>
+            {page !== '/canary' && page !== '/privacy' && (
+              <span>{t('foot')}</span>
             )}
+            {(page === '/screener' || page.startsWith('/strategies/K-')) &&
+              lang === 'ko' && (
+                <a
+                  href="https://www.data.go.kr/data/15094806/openapi.do"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {t('krCredit')}
+                </a>
+              )}
+            <Link href="/privacy">{t('privacy')}</Link>
           </footer>
         </main>
       </div>

@@ -1,6 +1,13 @@
 /// <reference types="bun" />
 import { expect, it } from 'bun:test';
-import { birdsOf, daysBeforePublished } from '@/lib/strategies';
+import {
+  baseOf,
+  birdsOf,
+  daysBeforePublished,
+  isStrategy,
+  koreaNames,
+  tileOf,
+} from '@/lib/strategies';
 
 const seen = (score: number, name = 'SPY') => [
   { name, group: 'canary' as const, score },
@@ -28,4 +35,11 @@ it('발표 전 날짜만 센다', () => {
   const dates = ['2023-02-27', '2023-02-28', '2023-03-01'];
   expect(daysBeforePublished('HAA', dates)).toBe(2);
   expect(daysBeforePublished('DAA', dates)).toBe(0);
+});
+
+it('K- 전략은 원래 전략의 이름표와 발표일을 쓴다', () => {
+  expect(koreaNames.map(baseOf).every(isStrategy)).toBe(true);
+  expect(isStrategy('K-DAA')).toBe(false);
+  expect(tileOf('K-MA200')).toBe('200');
+  expect(daysBeforePublished('K-HAA', ['2023-02-28', '2023-03-01'])).toBe(1);
 });

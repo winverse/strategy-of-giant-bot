@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { backTo, failedAt } from '@/lib/back';
 
 describe('backTo', () => {
-  it.each(['/ko', '/en/etf/SPY', '/ko/strategy/BAA-G12'])(
+  it.each(['/ko', '/stocks/SPY', '/strategies/BAA-G12/rules'])(
     '이 사이트의 화면이면 그대로 돌아간다: %s',
     (path) => {
       expect(backTo(path)).toBe(path);
@@ -24,7 +24,7 @@ describe('backTo', () => {
 });
 
 it('실패하면 있던 화면에 표시를 달아 보낸다', () => {
-  expect(failedAt('/ko/etf').headers.get('location')).toBe(
-    '/ko/etf?signin=failed',
+  expect(failedAt('/stocks').headers.get('location')).toBe(
+    '/stocks?signin=failed',
   );
 });

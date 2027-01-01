@@ -6,7 +6,7 @@ import { Choice } from '@/components/Choice';
 import { Down, KindSign } from '@/components/icons';
 import { useSettings, useUi } from '@/components/Settings';
 import type { Holding } from '@/lib/api';
-import { kindOf } from '@/lib/etfs';
+import { isEtf, kindOf } from '@/lib/etfs';
 import { type Period, periodNames } from '@/lib/series';
 import { isStrategy, MIX, tileOf } from '@/lib/strategies';
 import { pct, share, toneOf, type Ui } from '@/lib/ui';
@@ -60,13 +60,14 @@ export function Stack({
 }: {
   holdings: Pick<Holding, 'name' | 'ratio'>[];
 }) {
+  const { label } = useUi();
   return (
     <span className={`stack ${holdings.length > 1 ? 'many' : ''}`}>
       <span className="keys">
         {holdings.map(({ name, ratio }) => (
-          <span key={name} title={`${name} ${share(ratio)}`}>
+          <span key={name} title={`${label(name)} ${share(ratio)}`}>
             <Dot name={name} />
-            {name}
+            {label(name)}
             <small>{share(ratio)}</small>
           </span>
         ))}
@@ -90,15 +91,37 @@ export function Stack({
 
 export function HoldingRows({ holdings }: { holdings: Holding[] }) {
   const ui = useUi();
-  return holdings.map(({ name, ratio }) => (
-    <Link key={name} className="item" href={ui.path(name)}>
-      <Tile name={name} />
-      <Names name={name} />
-      <span className="num">
-        <b>{share(ratio)}</b>
-      </span>
-    </Link>
-  ));
+  return holdings.map(({ name, ratio, from }) => {
+    const row = (
+      <>
+        <Tile name={name} />
+        <Names name={name}>
+          {from && (
+            <>
+              {ui.about(name)}
+              <span>
+                {ui.t('insteadOf', {
+                  n: [...new Set(from.map((x) => x.name))].join('·'),
+                })}
+              </span>
+            </>
+          )}
+        </Names>
+        <span className="num">
+          <b>{share(ratio)}</b>
+        </span>
+      </>
+    );
+    return isEtf(name) ? (
+      <Link key={name} className="item" href={ui.path(name)}>
+        {row}
+      </Link>
+    ) : (
+      <div key={name} className="item">
+        {row}
+      </div>
+    );
+  });
 }
 
 // A small line without axes, coloured by where it ended
@@ -193,12 +216,28 @@ export function PlanButton({ children }: { children?: ReactNode }) {
   );
 }
 
+// Equibles lets its prices be shown with these words beside them, linked
+// without nofollow; a logo alone does not meet that
+export function Credit() {
+  return (
+    <a
+      className="by"
+      href="https://equibles.com"
+      target="_blank"
+      rel="noopener"
+    >
+      Data by Equibles
+    </a>
+  );
+}
+
 export function When({ asOf, plan }: { asOf: string; plan?: string }) {
   const ui = useUi();
   return (
     <div className="when">
       <b>{ui.t('asOf', { d: ui.day(asOf) })}</b>
       <PlanButton>{plan && ui.planDay(plan)}</PlanButton>
+      <Credit />
     </div>
   );
 }

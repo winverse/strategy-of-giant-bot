@@ -13,6 +13,7 @@ import {
 import { Plot } from '@/components/Plot';
 import { OrderChoice, RankNote, RankTable } from '@/components/RankTable';
 import { useUi } from '@/components/Settings';
+import { Today } from '@/components/Today';
 import { toLine } from '@/lib/lines';
 import { type Order, type Period, rank, startOf } from '@/lib/series';
 import { usd } from '@/lib/ui';
@@ -28,7 +29,9 @@ export function HomeScreen({
   defense,
   leaving,
   mostHeld,
-  takes,
+  today,
+  why,
+  investors,
 }: HomeView) {
   const ui = useUi();
   const { t, lang } = ui;
@@ -36,7 +39,12 @@ export function HomeScreen({
   const [order, setOrder] = useState<Order>('byReturn');
   const { dates, rows, benchmark } = ranking;
   const from = startOf(dates, period);
-  const ranked = rank(rows, from, order);
+  // Not our own: its lines were picked with these returns in view
+  const ranked = rank(
+    rows.filter(({ kind }) => kind !== 'daily'),
+    from,
+    order,
+  );
   const top = [
     ...ranked.slice(0, 3).map((row, i) => ({ ...row, at: i + 1 })),
     ...rank([benchmark], from, order),
@@ -44,6 +52,7 @@ export function HomeScreen({
 
   return (
     <>
+      <Today today={today} why={why?.[lang]} investors={investors} />
       <section className="panel">
         <When asOf={ranking.asOf} plan={ranking.rankDay} />
         <div className="strip">
@@ -66,7 +75,7 @@ export function HomeScreen({
             </Link>
           ))}
           {/* On a phone the tab below is the watchlist's */}
-          <Link className="only-m all" href={`/${lang}/etf`}>
+          <Link className="only-m all" href="/stocks">
             {t('allEtfs')}
           </Link>
         </div>
@@ -75,7 +84,7 @@ export function HomeScreen({
       <div className="two first">
         <section className="panel fill">
           <div className="headbar">
-            <h1 className="h2">{t('top3')}</h1>
+            <h2 className="h2">{t('top3')}</h2>
             <PeriodChoice value={period} onChange={setPeriod} />
           </div>
           <RankNote ranking={ranking} />
@@ -89,7 +98,7 @@ export function HomeScreen({
           <section className="panel">
             <Link
               className="row between"
-              href={`/${lang}/canary`}
+              href="/canary"
               style={{ minHeight: 'var(--tap)' }}
             >
               <h2 className="h2">{t('canary')}</h2>
@@ -113,7 +122,7 @@ export function HomeScreen({
           <section className="panel grow">
             <Link
               className="row between"
-              href={`/${lang}/month`}
+              href="/holdings"
               style={{ minHeight: 'var(--tap)' }}
             >
               <h2 className="h2">{t('mostHeld')}</h2>
@@ -133,21 +142,6 @@ export function HomeScreen({
         </div>
       </div>
 
-      {takes.takes.length > 0 && (
-        <section className="panel">
-          <h2 className="h2">{t('aiNote')}</h2>
-          <div className="says">
-            {takes.takes.map((take) => (
-              <figure key={take.author}>
-                <figcaption>{take.author}</figcaption>
-                <blockquote>{take[lang]}</blockquote>
-              </figure>
-            ))}
-          </div>
-          <p className="sub">{t('aiFrom', { d: ui.day(takes.date) })}</p>
-        </section>
-      )}
-
       <section className="panel">
         <div className="headbar">
           <h2 className="h2">
@@ -156,7 +150,7 @@ export function HomeScreen({
           <OrderChoice value={order} onChange={setOrder} />
         </div>
         <RankTable rows={top} from={from} order={order} />
-        <Link className="more" href={`/${lang}/strategies`}>
+        <Link className="more" href="/screener">
           {t('allStrategies', { n: rows.length })}
         </Link>
       </section>

@@ -19,6 +19,8 @@ import {
   type Unit,
 } from '@/lib/indicators';
 
+// TradingView Lightweight Charts™, Copyright (c) 2025 TradingView, Inc.
+// https://www.tradingview.com/
 export type Tool = 'ma' | 'bb' | 'rsi' | 'macd';
 
 const averages = [
@@ -59,8 +61,8 @@ export function Candles({
     const chart = createChart(el, {
       autoSize: true,
       layout: {
-        // Its notice and link stand in the page's footer
-        attributionLogo: false,
+        // The logo links to them, which the licence asks for
+        attributionLogo: true,
         background: { color: 'transparent' },
         textColor: color('--sub'),
         fontFamily: color('--font'),

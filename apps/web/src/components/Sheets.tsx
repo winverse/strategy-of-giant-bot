@@ -2,7 +2,7 @@
 
 import { Dialog } from '@base-ui/react/dialog';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState, useTransition } from 'react';
 import { Choice } from '@/components/Choice';
 import { Close } from '@/components/icons';
@@ -18,7 +18,14 @@ import {
 } from '@/lib/actions';
 import type { Every, On } from '@/lib/api';
 import { etfNames, etfs } from '@/lib/etfs';
-import { makerOf, strategyNames } from '@/lib/strategies';
+import { bare } from '@/lib/back';
+import {
+  baseOf,
+  isKorea,
+  koreaNames,
+  makerOf,
+  strategyNames,
+} from '@/lib/strategies';
 import type { Lang } from '@/lib/ui';
 import { type Word, words } from '@/lib/words';
 
@@ -41,12 +48,12 @@ function Head({ children }: { children: ReactNode }) {
 }
 
 // Everything one may type for it, in both languages
-const known = [...strategyNames, ...etfNames].map((name) => {
+const known = [...strategyNames, ...koreaNames, ...etfNames].map((name) => {
   const own: Record<string, readonly string[]> = words;
   const text = [
     name,
-    ...(own[`s_${name}`] ?? []),
-    ...(own[`n_${name}`] ?? []),
+    ...(own[`s_${baseOf(name)}`] ?? []),
+    ...(own[`n_${baseOf(name)}`] ?? []),
     makerOf(name) ?? '',
     ...((etfs as Record<string, readonly string[]>)[name]?.slice(1) ?? []),
   ];
@@ -58,7 +65,11 @@ function SearchSheet() {
   const ui = useUi();
   const [query, setQuery] = useState('');
   const found = known
-    .filter(({ text }) => text.includes(query.trim().toLowerCase()))
+    .filter(
+      ({ name, text }) =>
+        text.includes(query.trim().toLowerCase()) &&
+        (ui.lang === 'ko' || !isKorea(name)),
+    )
     .slice(0, 8);
 
   return (
@@ -105,13 +116,13 @@ const colours = [
 function SettingsSheet() {
   const { lang, updown } = useSettings();
   const { t } = useUi();
-  const router = useRouter();
   const pathname = usePathname();
   const [, start] = useTransition();
   const speak = (picked: Lang) =>
     start(async () => {
       await chooseLanguage(picked);
-      router.replace(`/${picked}${pathname.slice(lang.length + 1)}`);
+      // The whole page, as its language is in <html>
+      window.location.assign(bare(pathname));
     });
 
   return (

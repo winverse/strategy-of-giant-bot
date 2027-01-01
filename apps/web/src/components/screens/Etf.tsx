@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useState } from 'react';
+import { type CSSProperties, Fragment, useState } from 'react';
 import { Candles, type Tool } from '@/components/Candles';
 import { Chips, Choice } from '@/components/Choice';
-import { Names, Pct, Tile } from '@/components/parts';
+import { Credit, Names, Pct, Tile } from '@/components/parts';
 import { useUi } from '@/components/Settings';
 import { BackButton } from '@/components/Shell';
 import { HeartButton, WatchRow } from '@/components/Watch';
@@ -20,7 +20,10 @@ export function EtfsScreen({ quotes }: { quotes: Quote[] }) {
   const ui = useUi();
   return (
     <>
-      <h1 className="sr">{ui.t('etf')}</h1>
+      <div className="headbar only-by">
+        <h1 className="h2">{ui.t('etf')}</h1>
+        <Credit />
+      </div>
       {kinds.map((kind) => (
         <section key={kind} className="panel">
           <h2 className="h2" style={{ marginBottom: 4 }}>
@@ -45,7 +48,7 @@ export function EtfsScreen({ quotes }: { quotes: Quote[] }) {
 const shownHolders = 5;
 const changePeriods: Period[] = ['p1m', 'p6m', 'ytd', 'p1y'];
 
-function Side({ view }: { view: EtfView }) {
+export function Side({ view }: { view: EtfView }) {
   const ui = useUi();
   const { t } = ui;
   const { candles, price } = view;
@@ -112,8 +115,13 @@ function Side({ view }: { view: EtfView }) {
   );
 }
 
-// Which months each strategy held it, darker for more
-function Past({ view }: { view: EtfView }) {
+// A narrow screen starts at the latest months
+const toEnd = (box: HTMLDivElement | null) => {
+  if (box) box.scrollLeft = box.scrollWidth;
+};
+
+// How much of it each strategy held month by month, in percent
+export function Past({ view }: { view: EtfView }) {
   const ui = useUi();
   const past = view.holders.filter(
     ({ fixed, months }) => fixed || months.some((ratio) => ratio > 0),
@@ -123,9 +131,9 @@ function Past({ view }: { view: EtfView }) {
   return (
     <section className="panel">
       <h2 className="h2" style={{ marginBottom: 12 }}>
-        {ui.t('heldHistory')}
+        {ui.t('heldHistory')} (%)
       </h2>
-      <div className="cells">
+      <div className="cells" ref={toEnd}>
         {past.map(({ name, months }) => (
           <Fragment key={name}>
             <b>
@@ -142,21 +150,18 @@ function Past({ view }: { view: EtfView }) {
               <i
                 key={view.months[i]}
                 title={`${ui.month(view.months[i])} ${ui.label(name)} ${share(ratio)}`}
-                style={
-                  ratio
-                    ? {
-                        background: `var(--${kindOf(view.name)}-on)`,
-                        opacity: 0.35 + 0.65 * (ratio / 100),
-                      }
-                    : undefined
-                }
-              />
+                aria-hidden="true"
+                className={ratio ? 'on' : undefined}
+                style={{ '--share': ratio / 100 } as CSSProperties}
+              >
+                {ratio > 0 && Math.round(ratio)}
+              </i>
             ))}
           </Fragment>
         ))}
         <span />
         {view.months.map((month, i) => (
-          <em key={month}>{i % 6 === 0 && ui.month(month)}</em>
+          <em key={month}>{i % 3 === 0 && ui.month(month)}</em>
         ))}
       </div>
     </section>
@@ -191,6 +196,7 @@ export function EtfScreen({ view }: { view: EtfView }) {
                 {move > 0.004 ? '+' : move < -0.004 ? '−' : ''}
                 {usd(Math.abs(move))} (<Pct value={change} />)
               </p>
+              <Credit />
             </div>
             <Choice
               label={t('chart')}

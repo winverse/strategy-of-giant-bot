@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react';
 import { Chips } from '@/components/Choice';
 import { Arrow } from '@/components/icons';
 import {
+  Credit,
   HoldingRows,
   Pct,
   PeriodChoice,
@@ -29,8 +30,17 @@ import {
   yearsIn,
   yearsOf,
 } from '@/lib/series';
-import { daysBeforePublished, makerOf, UNEMPLOYMENT } from '@/lib/strategies';
-import { pct, signed, toneOf } from '@/lib/ui';
+import {
+  baseOf,
+  daysBeforePublished,
+  FLEE,
+  isKorea,
+  type Measure,
+  MIX,
+  makerOf,
+  UNEMPLOYMENT,
+} from '@/lib/strategies';
+import { pct, share, signed, toneOf } from '@/lib/ui';
 import type { StrategyView } from '@/lib/views';
 import type { Word } from '@/lib/words';
 
@@ -39,20 +49,20 @@ export type Detail = 'byYear' | 'history' | 'rules';
 function Chart({ view }: { view: StrategyView }) {
   const ui = useUi();
   const { t } = ui;
-  const [period, setPeriod] = useState<Period>('p5y');
-  const [compared, setCompared] = useState<string[]>([]);
+  const [period, setPeriod] = useState<Period>('p1y');
+  const [compared, setCompared] = useState<string[]>(view.peers);
   const [read, setRead] = useState<number | null>(null);
   const { dates, line, name } = view;
   const from = startOf(dates, period);
   const total = returnOf(line, from);
   const last = dates[dates.length - 1];
   const early = Math.max(0, daysBeforePublished(name, dates) - from);
+  const placeOf = (other: string) =>
+    view.peers.includes(other) ? 2 : other === MIX ? 1 : 0;
   const others = view.others
     .map((x) => ({ ...x, total: returnOf(x.line, from) }))
-    // The benchmark first, then the best
-    .sort((a, b) =>
-      a.name === '60/40' ? -1 : b.name === '60/40' ? 1 : b.total - a.total,
-    );
+    // Its own two, the benchmark, then the best
+    .sort((a, b) => placeOf(b.name) - placeOf(a.name) || b.total - a.total);
   const own = toLine(ui, view, from, 0);
   const picked = compared.flatMap((x) =>
     others.filter((other) => other.name === x),
@@ -71,6 +81,10 @@ function Chart({ view }: { view: StrategyView }) {
               {ui.lang === 'ko' ? ' ~ ' : ' – '}
               {ui.day(last, last.slice(0, 4) !== dates[from].slice(0, 4))}
             </p>
+            {view.pricesTo && (
+              <p className="sub">{t('won', { d: ui.day(view.pricesTo) })}</p>
+            )}
+            <Credit />
           </div>
           <PeriodChoice value={period} onChange={setPeriod} />
         </div>
@@ -214,8 +228,23 @@ function DayPanel({ view }: { view: StrategyView }) {
   const low = Math.min(0, ...values);
   const span = high - low || 1;
   const zero = (-low / span) * 120;
-  const best = values.indexOf(high);
   const chosen = bars.findIndex(({ key }) => key === plan);
+  // The later of two equal days, as the plan itself is chosen
+  const best = values.lastIndexOf(Math.max(...values));
+  const worst = values.indexOf(Math.min(...values));
+  const marks = [
+    { mark: 'chosen', at: chosen },
+    ...(bars.length > 1
+      ? ([
+          { mark: 'best', at: best },
+          { mark: 'worst', at: worst },
+        ] as const)
+      : []),
+  ] as const;
+  // Over its bar only where no earlier one is near; the line above has them all
+  const named: number[] = [];
+  for (const { at } of marks)
+    if (named.every((other) => Math.abs(other - at) >= 7)) named.push(at);
 
   return (
     <section className="panel" aria-busy={pending}>
@@ -228,18 +257,44 @@ function DayPanel({ view }: { view: StrategyView }) {
         </div>
         <EveryChoice />
       </div>
+      {bars.length > 1 && (
+        <p className="daykey">
+          {marks.map(
+            ({ mark, at }) =>
+              bars[at] &&
+              // Said once, as the highest or lowest, when it is that too
+              !(mark === 'chosen' && (at === best || at === worst)) && (
+                <span key={mark}>
+                  <i className={mark} />
+                  {t(`day_${mark}`)}
+                  {mark !== 'chosen' &&
+                    at === chosen &&
+                    ` · ${t('day_chosen')}`}{' '}
+                  <b>
+                    {ui.planDay(bars[at].key)} {pct(bars[at].value, 1)}
+                  </b>
+                </span>
+              ),
+          )}
+        </p>
+      )}
       <div className={`days n${bars.length}`}>
         {bars.map(({ key, value }, i) => {
-          const named =
-            i === chosen ||
-            (i === best && Math.abs(i - chosen) > 5) ||
-            bars.length < 6;
           const tall = (Math.abs(value) / span) * 120;
           const text = `${ui.planDay(key)} ${pct(value, 1)}`;
           return (
             <button
               key={key}
               type="button"
+              className={
+                bars.length < 2
+                  ? undefined
+                  : i === best
+                    ? 'best'
+                    : i === worst
+                      ? 'worst'
+                      : undefined
+              }
               aria-pressed={i === chosen}
               aria-label={text}
               title={text}
@@ -252,7 +307,7 @@ function DayPanel({ view }: { view: StrategyView }) {
                     )
               }
             >
-              {named && (
+              {(bars.length < 6 || named.includes(i)) && (
                 <b
                   style={{
                     bottom: zero + Math.max(0, value / span) * 120 + 26,
@@ -348,6 +403,34 @@ function History({ view }: { view: StrategyView }) {
   );
 }
 
+// What buying in Korea changes
+const withGoods = ['HAA', 'GTAA', 'AW'];
+function KoreaNote({ view: { name, fixed, joins } }: { view: StrategyView }) {
+  const ui = useUi();
+  const { t } = ui;
+  const notes: Word[] = [
+    ...(fixed ? [] : (['krRule'] as const)),
+    'krHedge',
+    ...(withGoods.includes(baseOf(name)) ? (['krGoods'] as const) : []),
+  ];
+  return (
+    <div className="sub" style={{ marginTop: 16 }}>
+      {notes.map((note) => (
+        <p key={note}>{t(note)}</p>
+      ))}
+      {joins.map((join) => (
+        <p key={join.name}>
+          {ui.about(join.name)}:{' '}
+          {t('krJoin', {
+            d: ui.day(join.date, true),
+            b: ui.about(join.before),
+          })}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Rules({ view }: { view: StrategyView }) {
   const ui = useUi();
   const { t } = ui;
@@ -355,53 +438,178 @@ function Rules({ view }: { view: StrategyView }) {
   if (view.fixed)
     return (
       <>
-        <p className="b">{t('holdRule')}</p>
+        <p className="b">{t(isKorea(name) ? 'krHold' : 'holdRule')}</p>
         <div className="fit">
           <HoldingRows holdings={now.holdings} />
         </div>
       </>
     );
 
-  const rule = (step: 1 | 2 | 3) => t(`r_${name}${step}` as Word);
+  return (
+    <>
+      <RuleFlow view={view} />
+      {view.daily && (
+        <ul className="sub limits">
+          {(['dailyAim', 'dailyMiss', 'dailyFit', 'dailyOther'] as const).map(
+            (note) => (
+              <li key={note}>{t(note)}</li>
+            ),
+          )}
+        </ul>
+      )}
+    </>
+  );
+}
+
+// From the signal to what is bought. An arrow, or a step's name, moves on: the
+// step gets the frame, and the way taken so far stays drawn
+function RuleFlow({ view }: { view: StrategyView }) {
+  const ui = useUi();
+  const { t } = ui;
+  const { now } = view;
+  const [step, setStep] = useState(0);
+  const name = baseOf(view.name);
+  const rule = (key: string) => t(key as Word);
+  const stateOf = (at: number, taken = true) =>
+    !taken || at > step ? '' : at === step ? 'on' : 'done';
+  // The crossing keeps some stocks when out, but went one way only
+  const lit = view.branches.map(({ group, share }) =>
+    view.daily ? group === now.mode : share > 0.01,
+  );
+  const stepName = (at: number, word: Word, note?: string) => (
+    <h3>
+      <button
+        type="button"
+        aria-current={step === at ? 'step' : undefined}
+        onClick={() => setStep(at)}
+      >
+        <i>{at + 1}</i>
+        {t(word)}
+        {note && <span>{note}</span>}
+      </button>
+    </h3>
+  );
+  const chip = (
+    option: { name: string; score: number | null; measure: Measure },
+    picked = false,
+  ) => {
+    const jobs = option.name === UNEMPLOYMENT;
+    const flee = option.name === FLEE;
+    return (
+      <span key={option.name} className={picked ? 'picked' : undefined}>
+        <b>{jobs ? t('ue') : flee ? t('flee') : option.name}</b>
+        {option.score !== null && (
+          <span className={jobs || flee ? '' : toneOf(option.score)}>
+            {flee
+              ? share(option.score)
+              : signed(option.score, ui.unit(option.measure))}
+          </span>
+        )}
+      </span>
+    );
+  };
+
   return (
     <div className="flow">
-      <div>
-        <h3>
-          {t('signal')} · {t('basis', { d: ui.day(now.date) })}
-        </h3>
-        <div className="box on">
-          <p>{rule(1)}</p>
-          <div className="scores">
-            {view.birds.map((bird) => {
-              const jobs = bird.name === UNEMPLOYMENT;
-              return (
-                <span key={bird.name}>
-                  <b>{jobs ? t('ue') : bird.name}</b>{' '}
-                  <span className={jobs ? '' : toneOf(bird.score)}>
-                    {signed(bird.score, ui.unit(bird.measure))}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
+      <div className="step">
+        {stepName(0, 'signal', t('basis', { d: ui.day(now.date) }))}
+        <div className={`box ${stateOf(0)}`}>
+          <p>{rule(`r_${name}1`)}</p>
+          <div className="scores">{view.birds.map((bird) => chip(bird))}</div>
         </div>
       </div>
-      <Arrow />
-      <div>
-        <h3>{t('picks')}</h3>
-        <div className={`box ${now.mode === 'defense' ? '' : 'on'}`}>
-          <p>{t('offense')}</p>
-          <span className="sub">{rule(2)}</span>
-        </div>
-        <div className={`box ${now.mode === 'offense' ? '' : 'on'}`}>
-          <p>{t('defense')}</p>
-          <span className="sub">{rule(3)}</span>
+      <Way
+        to={t('picks')}
+        next={step === 0}
+        lit={lit.map((x) => x && step >= 1)}
+        onPress={() => setStep(1)}
+      />
+      <div className="step">
+        {stepName(1, 'picks')}
+        <div className="forks">
+          {view.branches.map(({ group, share: part, options }, i) => (
+            <div key={group} className={`box ${stateOf(1, lit[i])}`}>
+              <div className="row between">
+                <span className="sub">{rule(`w_${name}${i + 2}`)}</span>
+                <b className={lit[i] ? '' : 'sub'}>
+                  {t(group)} {share(part)}
+                </b>
+              </div>
+              <p>{rule(`r_${name}${i + 2}`)}</p>
+              {options.length > 1 && (
+                <div className="scores">
+                  {options.map((option) => chip(option, option.picked))}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
-      <Arrow />
+      <Way
+        merge
+        to={t('buys')}
+        next={step === 1}
+        lit={lit.map((x) => x && step >= 2)}
+        onPress={() => setStep(2)}
+      />
+      <div className="step">
+        {stepName(2, 'buys')}
+        <div className={`box ${stateOf(2)}`}>
+          <HoldingRows holdings={now.holdings} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The lines between two steps, one for each branch, and the arrow to press
+function Way({
+  to,
+  next,
+  lit,
+  merge,
+  onPress,
+}: {
+  to: string;
+  next: boolean;
+  lit: boolean[];
+  merge?: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useUi();
+  const ways = [25, 75].map((y, i) => ({
+    y,
+    lit: lit[i],
+    d: merge ? `M0 ${y}H50V50H100` : `M0 50H50V${y}H100`,
+  }));
+  return (
+    <div className={`way ${lit.some(Boolean) ? 'lit' : ''}`}>
       <div>
-        <h3>{t('buys')}</h3>
-        <HoldingRows holdings={now.holdings} />
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {/* The lit one on top of the part they share */}
+          {ways
+            .toSorted((a, b) => Number(a.lit) - Number(b.lit))
+            .map((way) => (
+              <path
+                key={way.y}
+                d={way.d}
+                className={way.lit ? 'lit' : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+        </svg>
+        <button
+          type="button"
+          className={next ? 'next' : undefined}
+          aria-label={t('nextStep', { n: to })}
+          onClick={onPress}
+        >
+          <Arrow />
+        </button>
       </div>
     </div>
   );
@@ -418,7 +626,7 @@ export function StrategyScreen({
 }) {
   const ui = useUi();
   const { t } = ui;
-  const { name, fixed } = view;
+  const { name, fixed, daily } = view;
   const maker = makerOf(name);
   // Fixed weights have no months to tell apart
   const tabs = (['byYear', 'history', 'rules'] as const).filter(
@@ -439,14 +647,29 @@ export function StrategyScreen({
         </div>
         <HeartButton name={name} />
         <div className="when">
-          <span className="sub">{t('next', { d: ui.day(view.next) })}</span>
-          {!fixed && <PlanButton />}
+          <span className="sub">
+            {daily
+              ? t('checkedDaily')
+              : t(isKorea(name) ? 'nextBasis' : 'next', {
+                  d: ui.day(view.next),
+                })}
+          </span>
+          {!fixed && !daily && <PlanButton />}
         </div>
       </header>
       <Chart view={view} />
-      {!fixed && <DayPanel view={view} />}
+      {!fixed && !daily && <DayPanel view={view} />}
       <section className="panel">
-        <Tabs.Root defaultValue={tabs.includes(detail) ? detail : 'byYear'}>
+        <Tabs.Root
+          defaultValue={tabs.includes(detail) ? detail : 'byYear'}
+          onValueChange={(tab) =>
+            window.history.replaceState(
+              null,
+              '',
+              `${ui.path(name)}${tab === 'byYear' ? '' : `/${tab}`}`,
+            )
+          }
+        >
           <Tabs.List className="pills">
             {tabs.map((tab) => (
               <Tabs.Tab key={tab} value={tab}>
@@ -460,6 +683,9 @@ export function StrategyScreen({
               <Fragment key={tab}>
                 <Tabs.Panel value={tab}>
                   <Panel view={view} />
+                  {tab === 'rules' && isKorea(name) && (
+                    <KoreaNote view={view} />
+                  )}
                 </Tabs.Panel>
               </Fragment>
             );

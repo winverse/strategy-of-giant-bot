@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Choice } from '@/components/Choice';
 import { PeriodChoice, When } from '@/components/parts';
@@ -39,8 +40,19 @@ export function GroupChoice({
   );
 }
 
-export function StrategiesScreen({ ranking }: { ranking: Ranking }) {
-  const { t } = useUi();
+export function StrategiesScreen({
+  us,
+  kr,
+}: {
+  us: Ranking;
+  // null in English, and while there are no prices
+  kr: Ranking | null;
+}) {
+  const ui = useUi();
+  const { t } = ui;
+  // In the address, so coming back from a strategy finds the same list
+  const market = useSearchParams().get('market') === 'kr' ? 'kr' : 'us';
+  const ranking = (market === 'kr' && kr) || us;
   const [period, setPeriod] = useState<Period>('p5y');
   const [order, setOrder] = useState<Order>('byReturn');
   const [group, setGroup] = useState<Group>('all');
@@ -62,10 +74,30 @@ export function StrategiesScreen({ ranking }: { ranking: Ranking }) {
             {t('strategies')} <span className="sub">{chosen.length}</span>
           </h1>
           <When asOf={ranking.asOf} plan={ranking.rankDay} />
+          {ranking.pricesTo && (
+            <p className="sub">{t('won', { d: ui.day(ranking.pricesTo) })}</p>
+          )}
         </div>
         <PeriodChoice value={period} onChange={setPeriod} />
       </div>
       <div className="headbar">
+        {kr && (
+          <Choice
+            label={t('marketKind')}
+            value={market}
+            options={[
+              ['us', t('us')],
+              ['kr', t('kr')],
+            ]}
+            onChange={(next) =>
+              window.history.replaceState(
+                null,
+                '',
+                next === 'kr' ? '/screener?market=kr' : '/screener',
+              )
+            }
+          />
+        )}
         <GroupChoice value={group} onChange={setGroup} />
         <OrderChoice value={order} onChange={setOrder} />
       </div>

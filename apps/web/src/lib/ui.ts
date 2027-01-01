@@ -1,5 +1,11 @@
-import { type Etf, etfs, isEtf } from '@/lib/etfs';
-import { isStrategy, type Measure, MIX } from '@/lib/strategies';
+import { type Etf, etfs, isEtf, koreaEtfOf } from '@/lib/etfs';
+import {
+  baseOf,
+  isKorea,
+  isStrategy,
+  type Measure,
+  MIX,
+} from '@/lib/strategies';
 import { type Word, words } from '@/lib/words';
 
 export const languages = ['ko', 'en'] as const;
@@ -78,18 +84,23 @@ const createUi = (lang: Lang) => {
 
   const etfName = (name: Etf) => etfs[name][at + 1];
   // The short name: HAA, 200-day average, SPY
-  const label = (name: string) =>
-    has(`n_${name}`) ? t(`n_${name}` as Word) : name;
+  const label = (name: string): string => {
+    if (isKorea(name)) return `K-${label(baseOf(name))}`;
+    return has(`n_${name}`)
+      ? t(`n_${name}` as Word)
+      : (koreaEtfOf(name)?.label ?? name);
+  };
   // What it is, in words
   const about = (name: string) => {
     if (name === MIX) return t('mixName');
-    if (isStrategy(name)) return t(`s_${name}` as Word);
-    return isEtf(name) ? etfName(name) : '';
+    if (isStrategy(name))
+      return t((has(`s_${name}`) ? `s_${name}` : `s_${baseOf(name)}`) as Word);
+    return isEtf(name) ? etfName(name) : (koreaEtfOf(name)?.product ?? '');
   };
   const unit = (measure: Measure) =>
     measure === 'jobs' ? t('points') : measure === 'score' ? '' : '%';
   const path = (name: string) =>
-    `/${lang}/${isStrategy(name) ? 'strategy' : 'etf'}/${name}`;
+    `/${isStrategy(name) ? 'strategies' : 'stocks'}/${name}`;
 
   return {
     lang,

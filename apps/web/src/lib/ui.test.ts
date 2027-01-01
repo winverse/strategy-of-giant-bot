@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, it } from 'bun:test';
 import { etfNames } from '@/lib/etfs';
-import { strategyNames } from '@/lib/strategies';
+import { koreaNames, strategyNames } from '@/lib/strategies';
 import { pct, share, signed, toneOf, uiOf, usd } from '@/lib/ui';
 import { words } from '@/lib/words';
 
@@ -44,8 +44,11 @@ it('모든 말은 두 언어로 있다', () => {
 
 it('전략과 ETF마다 설명이 있고 주소가 다르다', () => {
   for (const ui of [ko, en])
-    for (const name of [...strategyNames, ...etfNames])
+    for (const name of [...strategyNames, ...koreaNames, ...etfNames])
       expect([name, ui.about(name)]).not.toEqual([name, '']);
-  expect(ko.path('HAA')).toBe('/ko/strategy/HAA');
-  expect(en.path('SPY')).toBe('/en/etf/SPY');
+  expect(ko.label('K-MA200')).toBe('K-200일선');
+  expect(ko.label('360750')).toBe('미국 S&P 500');
+  expect(ko.path('K-HAA')).toBe('/strategies/K-HAA');
+  expect(ko.path('HAA')).toBe('/strategies/HAA');
+  expect(en.path('SPY')).toBe('/stocks/SPY');
 });

@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Heart } from '@/components/icons';
-import { Pct } from '@/components/parts';
+import { Credit, Pct } from '@/components/parts';
 import { useSettings, useUi } from '@/components/Settings';
 import { GoogleButton, WatchRow } from '@/components/Watch';
+import { isKorea } from '@/lib/strategies';
 import { usd } from '@/lib/ui';
 import type { WatchView } from '@/lib/views';
 
@@ -23,12 +24,12 @@ function Guest() {
 }
 
 function Empty() {
-  const { t, lang } = useUi();
+  const { t } = useUi();
   return (
     <div className="empty">
       <Heart />
       <b>{t('empty')}</b>
-      <Link className="main-button" href={`/${lang}/etf`}>
+      <Link className="main-button" href="/stocks">
         {t('seeAll')}
       </Link>
     </div>
@@ -37,9 +38,11 @@ function Empty() {
 
 export function WatchlistScreen({ view }: { view: WatchView }) {
   const { t } = useUi();
-  const { user, watched, saved } = useSettings();
+  const { lang, user, watched, saved } = useSettings();
   // A heart taken off here leaves at once
   const rows = view.filter(({ name }) => watched.includes(name));
+  // Strategies bought in Korea are left out in English
+  const shown = lang === 'ko' ? watched : watched.filter((x) => !isKorea(x));
   // Going back shows the page as it was, without a heart added since
   const router = useRouter();
   const missing = saved
@@ -51,10 +54,13 @@ export function WatchlistScreen({ view }: { view: WatchView }) {
 
   return (
     <section className="panel">
-      <h1 className="h2">{t('watch')}</h1>
+      <div className="row between">
+        <h1 className="h2">{t('watch')}</h1>
+        {user && shown.length > 0 && <Credit />}
+      </div>
       {!user ? (
         <Guest />
-      ) : !watched.length ? (
+      ) : !shown.length ? (
         <Empty />
       ) : (
         <div className="grid2">

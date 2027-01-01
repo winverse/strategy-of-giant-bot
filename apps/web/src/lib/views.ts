@@ -3,6 +3,8 @@ import type {
   Candle,
   Gauge,
   Holding,
+  Investor,
+  KoreaPlans,
   Plans,
   PlanView,
   Quote,
@@ -11,18 +13,23 @@ import type {
 } from '@/lib/api';
 import { returnOf, startOf } from '@/lib/series';
 import {
+  baseOf,
   birdsOf,
+  branchesOf,
   defenseOf,
   measureOf,
   MIX,
   type Measure,
 } from '@/lib/strategies';
+import { toToday } from '@/lib/today';
 
 // What each screen needs of the plans, and nothing more: all of it goes to the
 // browser. Pure, on the Next server
 
 const round = (line: number[]) => line.map((value) => Number(value.toFixed(3)));
-const signalsOf = ({ strategies }: Plans) =>
+// Plans of either market
+type AnyPlans = Omit<Plans, 'stepAside'> & Partial<KoreaPlans>;
+const signalsOf = ({ strategies }: AnyPlans) =>
   strategies.filter(({ kind }) => kind === 'signal');
 const heldIn = (holdings: Holding[], name: string) =>
   holdings
@@ -33,6 +40,10 @@ const mixHoldings = [
   { name: 'SPY', ratio: 60 },
   { name: 'AGG', ratio: 40 },
 ];
+const koreaMixHoldings = [
+  { name: '360750', ratio: 60 },
+  { name: '0085P0', ratio: 40 },
+];
 
 export type RankRow = {
   name: string;
@@ -41,7 +52,7 @@ export type RankRow = {
   line: number[];
   holdings: Pick<Holding, 'name' | 'ratio'>[];
 };
-export const toRanking = (plans: Plans) => {
+export const toRanking = (plans: AnyPlans) => {
   const rows: RankRow[] = plans.strategies.map((s) => ({
     name: s.name,
     kind: s.kind,
@@ -51,6 +62,8 @@ export const toRanking = (plans: Plans) => {
   }));
   return {
     asOf: plans.asOf,
+    // Korea only
+    pricesTo: plans.pricesTo,
     dates: plans.dates,
     // Why a strategy's own page shows another return than its rank
     differs: plans.on === 'best' && plans.every !== 'day',
@@ -61,24 +74,18 @@ export const toRanking = (plans: Plans) => {
       kind: 'benchmark',
       plan: 'y',
       line: round(plans.benchmark),
-      holdings: mixHoldings,
+      holdings: plans.pricesTo ? koreaMixHoldings : mixHoldings,
     } satisfies RankRow,
   };
 };
 export type Ranking = ReturnType<typeof toRanking>;
 
-const defenseShare = (plans: Plans, month: number) => {
-  const all = signalsOf(plans);
-  return Math.round(
-    all.reduce(
-      (sum, s) =>
-        sum + s.months[month].holdings.reduce((a, x) => a + x.defenseRatio, 0),
-      0,
-    ) / all.length,
-  );
-};
-
-export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
+export const toHome = (
+  plans: Plans,
+  quotes: Quote[],
+  takes: Takes,
+  investors: Investor[],
+) => {
   const { strategies } = plans;
   const held = new Map<string, number>();
   for (const { now } of strategies)
@@ -92,12 +99,15 @@ export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
 
   return {
     ranking: toRanking(plans),
-    takes,
+    today: toToday(plans),
+    // Nothing until a model has written about this close
+    why: takes.date === plans.asOf ? takes.takes[0] : undefined,
+    investors,
     strip: ['SPY', 'QQQ', 'VEA', 'TLT', 'GLD'].map((name) => {
       const quote = quoteOf(name);
       return { ...quote, recent: quote.recent.slice(-60) };
     }),
-    defense: defenseShare(plans, signalsOf(plans)[0].months.length - 1),
+    defense: Math.round(plans.stepAside[plans.stepAside.length - 1]),
     leaving: Object.fromEntries(
       signalsOf(plans).map((s) => [s.name, defenseOf(s.now.holdings)]),
     ),
@@ -112,22 +122,34 @@ export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
 };
 export type HomeView = ReturnType<typeof toHome>;
 
-export const toStrategy = (plans: Plans, name: string) => {
+export const toStrategy = (plans: AnyPlans, name: string) => {
   const own = plans.strategies.find((s) => s.name === name);
   if (!own) return null;
 
   return {
     dates: plans.dates,
+    pricesTo: plans.pricesTo,
     every: plans.every,
     name,
     fixed: own.kind === 'fixed',
+    daily: own.kind === 'daily',
+    peers: (own.peers ?? []).map(({ name }) => name),
+    // Korea only
+    joins: own.joins ?? [],
     plan: own.plan,
     next: own.next,
     line: round(own.line),
     now: own.now,
-    birds: birdsOf(name, own.now.watched).map((bird) => ({
+    birds: birdsOf(baseOf(name), own.now.watched).map((bird) => ({
       ...bird,
-      measure: measureOf(name, bird),
+      measure: measureOf(baseOf(name), bird),
+    })),
+    branches: branchesOf(baseOf(name), own.now).map((branch) => ({
+      ...branch,
+      options: branch.options.map((option) => ({
+        ...option,
+        measure: measureOf(baseOf(name), option),
+      })),
     })),
     months: own.months
       .slice(-12)
@@ -140,6 +162,10 @@ export const toStrategy = (plans: Plans, name: string) => {
     finals: own.finals,
     movesPerYear: own.movesPerYear,
     others: [
+      ...(own.peers ?? []).map((peer) => ({
+        name: peer.name,
+        line: round(peer.line),
+      })),
       { name: MIX, line: round(plans.benchmark) },
       ...plans.strategies
         .filter((s) => s.name !== name)
@@ -172,7 +198,16 @@ export const toMonth = (plans: Plans) => {
 };
 export type MonthView = ReturnType<typeof toMonth>;
 
-export const toCanary = (plans: Plans, gauges: Gauge[]) => {
+// The S&P 500's closes on the plans' days, or the one before a day without
+const closesOn = (dates: string[], candles: Candle[]) => {
+  let at = 0;
+  return dates.map((date) => {
+    while (at + 1 < candles.length && candles[at + 1].time <= date) at += 1;
+    return Number(candles[at].close.toFixed(2));
+  });
+};
+
+export const toCanary = (plans: Plans, gauges: Gauge[], spy: Candle[]) => {
   const signals = signalsOf(plans);
   const rows = signals.map(({ name, now }) => ({
     name,
@@ -185,10 +220,9 @@ export const toCanary = (plans: Plans, gauges: Gauge[]) => {
   }));
   return {
     asOf: plans.asOf,
-    history: signals[0].months.map(({ month }, i) => ({
-      month,
-      defense: defenseShare(plans, i),
-    })),
+    dates: plans.dates,
+    flee: plans.stepAside,
+    spy: closesOn(plans.dates, spy),
     rows,
     gauges,
   };
@@ -259,20 +293,25 @@ export type EtfView = NonNullable<ReturnType<typeof toEtf>>;
 // Strategies first, then ETFs, each in the order they were added
 export const toWatchlist = (
   plans: Plans,
+  korea: KoreaPlans | null,
   quotes: Quote[],
   watched: string[],
 ) => {
-  const from = startOf(plans.dates, 'ytd');
   const pick = <T extends { name: string }>(all: T[]) =>
     watched.flatMap((name) => all.filter((x) => x.name === name));
-
-  return [
-    ...pick(plans.strategies).map(({ name, line }) => ({
+  const thisYear = ({ dates, strategies }: AnyPlans) => {
+    const from = startOf(dates, 'ytd');
+    return pick(strategies).map(({ name, line }) => ({
       name,
       recent: round(line.slice(from)),
       price: null,
       change: returnOf(line, from),
-    })),
+    }));
+  };
+
+  return [
+    ...thisYear(plans),
+    ...(korea ? thisYear(korea) : []),
     ...pick(quotes).map(({ name, recent, price, change }) => ({
       name,
       recent,

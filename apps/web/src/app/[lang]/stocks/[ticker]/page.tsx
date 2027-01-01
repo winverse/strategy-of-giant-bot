@@ -7,7 +7,7 @@ import { alternatesOf, uiFrom } from '@/lib/page';
 import { readPlan } from '@/lib/settings';
 import { toEtf } from '@/lib/views';
 
-type Props = PageProps<'/[lang]/etf/[ticker]'>;
+type Props = PageProps<'/[lang]/stocks/[ticker]'>;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const [{ ticker }, ui] = await Promise.all([props.params, uiFrom(props)]);
@@ -15,7 +15,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   return {
     title: `${ticker} ${ui.about(ticker)}`,
-    alternates: alternatesOf(`/etf/${ticker}`),
+    alternates: alternatesOf(ui.lang, `/stocks/${ticker}`),
   };
 }
 
