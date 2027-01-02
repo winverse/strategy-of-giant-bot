@@ -3,12 +3,6 @@ export interface AppConfig {
   readonly port: number;
 }
 
-export interface TelegramConfig {
-  readonly token: string;
-  readonly reading: string;
-  readonly error: string;
-}
-
 export interface DatabaseConfig {
   readonly provider: string;
   readonly host: string;
@@ -20,7 +14,15 @@ export interface DatabaseConfig {
 
 export interface Config {
   app: AppConfig;
-  telegram: TelegramConfig;
-  database: DatabaseConfig;
+  // For write-env on a developer's machine; the server itself reads DATABASE_URL
+  database?: DatabaseConfig;
   financeApiKey: string;
+  geminiApiKey?: string;
+  claudeApiKey?: string;
+  // data.go.kr, for the prices of ETFs listed in Korea
+  publicDataKey?: string;
+  googleClientId?: string;
+  googleClientSecret?: string;
+  // Where readers open the site; Google sends them back there
+  siteUrl?: string;
 }

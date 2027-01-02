@@ -8,6 +8,9 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "target": "es2022",
+    "lib": [
+      "es2023"
+    ],
     "sourceMap": true,
     "outDir": "./dist",
     "types": [

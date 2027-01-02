@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { StrategyService } from '#strategy/strategy.service';
 
 @Controller({
@@ -17,8 +17,36 @@ export class StrategyController {
     return await this.strategyService.getReport(strategy);
   }
 
-  @Post('/')
-  async sendReports() {
-    await this.strategyService.sendReports();
+  @Get('/allocations')
+  async getAllocation(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getAllocation(strategy);
+  }
+
+  @Get('/history')
+  async getHistory(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getHistory(strategy);
+  }
+
+  @Get('/performance')
+  async getPerformance(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getPerformance(strategy);
+  }
+
+  @Get('/portfolio')
+  async getPortfolio(@Query('strategy') strategy: unknown) {
+    return await this.strategyService.getPortfolio(strategy);
+  }
+
+  @Get('/benchmark')
+  async getBenchmark() {
+    return await this.strategyService.getBenchmark();
+  }
+
+  @Get('/candles')
+  async getCandles(
+    @Query('ticker') ticker: unknown,
+    @Query('interval') interval: unknown,
+  ) {
+    return await this.strategyService.getCandles(ticker, interval);
   }
 }

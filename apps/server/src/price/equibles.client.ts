@@ -4,8 +4,23 @@ import { format, subMonths } from 'date-fns';
 import { ConfigService } from '#config/config.service';
 import type {
   GetHistoricalPriceData,
+  Observation,
   RawHistoricalPrice,
 } from '#price/price.types';
+
+// History the dashboard reads: five whole calendar years and the current one need
+// the allocation at the December before them (up to 72 month-ends back), and
+// each of those scores looks back 13 months; plus margin
+export const priceWindowMonths = 88;
+
+export const priceWindowStart = (now: Date) =>
+  subMonths(now, priceWindowMonths);
+
+// Equibles caps limit at 500 and pages with offset and meta.hasMore
+const pageSize = 500;
+// 88 months of trading days (about 1,850 rows) fit in four pages; a fifth is
+// a safety margin
+const maxPages = 5;
 
 // An Equibles failure without the axios request attached: an AxiosError carries
 // the request config and headers, so logging it would print the API key.
@@ -50,24 +65,54 @@ export class EquiblesClient {
     return client;
   }
 
+  // US unemployment, percent, oldest first. A month without a survey (October
+  // 2025) comes as null or not at all
+  public async getUnemployment(): Promise<Observation[]> {
+    const startDate = format(
+      subMonths(new Date(), priceWindowMonths + 14),
+      'yyyy-MM-dd',
+    );
+
+    try {
+      const { data } = await this.client().get<{ data: Observation[] }>(
+        '/v1/economic/series/UNRATE/observations',
+        { params: { startDate, limit: pageSize } },
+      );
+
+      return data.data
+        .filter(({ value }) => typeof value === 'number')
+        .sort((a, b) => a.date.localeCompare(b.date));
+    } catch (error) {
+      throw toEquiblesError('UNRATE', error);
+    }
+  }
+
   public async getHistoricalPrices(
     ticker: string,
   ): Promise<RawHistoricalPrice[]> {
-    // 12 months of month-end prices, with a margin for holidays
-    const startDate = format(subMonths(new Date(), 14), 'yyyy-MM-dd');
+    const startDate = format(priceWindowStart(new Date()), 'yyyy-MM-dd');
+    const prices: RawHistoricalPrice[] = [];
 
     try {
-      const { data } = await this.client().get<GetHistoricalPriceData>(
-        `/v1/stocks/${ticker}/prices`,
-        {
-          params: {
-            startDate,
-            limit: 500,
+      // Newest first, at most 500 rows a page: about 88 months is four pages
+      for (let page = 0; page < maxPages; page++) {
+        const { data } = await this.client().get<GetHistoricalPriceData>(
+          `/v1/stocks/${ticker}/prices`,
+          {
+            params: {
+              startDate,
+              limit: pageSize,
+              offset: page * pageSize,
+            },
           },
-        },
-      );
+        );
 
-      return data?.data ?? [];
+        prices.push(...(data?.data ?? []));
+
+        if (!data?.meta?.hasMore) break;
+      }
+
+      return prices;
     } catch (error) {
       throw toEquiblesError(ticker, error);
     }

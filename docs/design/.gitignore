@@ -1,0 +1,8 @@
+# Equibles prices and pictures of them: not for a public repository
+data.js
+plans.js
+# Written by AI from those prices, new each day
+notes.js
+shots/
+# The boards' password
+.env

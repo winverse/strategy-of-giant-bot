@@ -1,0 +1,22 @@
+# Only what the images are built from; no keys, no local state
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/logs
+**/coverage
+**/.env*
+**/*.tsbuildinfo
+apps/server/config/*
+!apps/server/config/default.ts
+!apps/server/config/test.ts
+.git
+.github
+.claude
+.verify
+docs
+scripts
+private
+*.md
+**/*.local.*
+.DS_Store

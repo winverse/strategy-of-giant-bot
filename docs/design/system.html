@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22%23c8102e%22/%3E%3Cpath%20d=%22M12%2012h24v8H20v8h32v24H12v-8h32v-8H12zM44%2012h8v8h-8z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<title>Stratitan 디자인 시스템</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="board.css">
+<style>
+body{background:var(--panel)}
+.doc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:0 24px 80px}
+.toc{position:sticky;top:64px;align-self:start;padding-top:32px}
+.toc a{display:flex;align-items:center;min-height:var(--tap);padding:0 12px;border-radius:var(--r-tile);color:var(--sub);font-weight:500}.toc a:hover{color:var(--ink);background:var(--hover)}
+.doc section{padding:36px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
+.doc section:last-child{border:0}
+.doc h2{font-size:var(--t-26);font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+.doc h3{font-size:var(--t-17);font-weight:700;margin:28px 0 10px}
+.lead{color:var(--sub);max-width:640px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.sw div{font-size:var(--t-13);color:var(--sub)}.sw i{display:block;height:64px;border-radius:var(--r-button);margin-bottom:8px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}.sw b{display:block;color:var(--ink);font-size:var(--t-15)}
+.ex{padding:20px;border-radius:var(--r-panel);background:var(--page);display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.ex.w{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.type p{display:flex;align-items:baseline;gap:24px;padding:10px 0;border-bottom:1px solid var(--line)}.type p span:first-child{width:120px;flex:none;font-size:var(--t-13);color:var(--sub)}
+.rule{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rule ul{padding:16px 20px;border-radius:var(--r-button);background:var(--hover)}.rule li{padding:5px 0}.rule b{display:block;margin-bottom:4px;font-weight:700}
+.t2{width:100%;border-collapse:collapse}.t2 th,.t2 td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}.t2 th{color:var(--sub);font-weight:500;font-size:var(--t-13)}
+@media (max-width:899px){.doc{grid-template-columns:minmax(0,1fr);padding:0 16px 48px}.toc{display:none}.rule{grid-template-columns:1fr}.scroll{overflow-x:auto}.t2{min-width:560px}.doc .ex{padding:16px}}
+</style></head><body>
+<header class="bar"><a class="logo" href="app.html"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--brand)"/><path d="M11 11h26v10H21v6h32v26H11V43h32v-6H11zM43 11h10v10H43z" fill="#fff"/></svg><span>Stratitan</span></a>
+<nav aria-label="보드"><a href="plan.html">기획 플로우</a><a href="system.html" aria-current="page">디자인 시스템</a><a href="flow.html">디자인 플로우</a></nav>
+<div class="right"><a class="go" href="app.html">시안 열기</a></div></header>
+<div class="doc"><nav class="toc" aria-label="차례"><a href="#logo">로고</a><a href="#colour">색</a><a href="#type">글자</a><a href="#shape">간격과 모서리</a><a href="#parts">부품</a><a href="#chart">차트</a><a href="#screen">화면 크기</a><a href="#word">언어와 문구</a></nav>
+<div id="doc"></div></div>
+<script src="words.js"></script>
+<script>
+const value = (n, el = document.documentElement) => getComputedStyle(el).getPropertyValue(n).trim();
+const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return ((x + 0.05) / (y + 0.05)).toFixed(1); };
+const swatch = (list, green) => `<div class="sw">${list.map(([n, use, on]) => { const probe = document.documentElement; if (green) probe.dataset.updown = 'green'; const v = value(n); if (green) delete probe.dataset.updown; return `<div><i style="background:${v}"></i><b>${use}</b>${n} ${v}${on ? `<br>흰 바탕 대비 ${contrast(v, '#ffffff')}:1` : ''}</div>`; }).join('')}</div>`;
+const heart = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5S3 15.4 3 9.2A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 9 2.5c0 6.200-9 11.300-9 11.300z"/></svg>';
+const glyph = { stock: '<path d="m4 16 5-6 4 4 7-8"/>', bond: '<path d="M6 3.500h12v17H6zM9.500 9h5M9.500 13h5"/>', goods: '<path d="M7 3.500h10v17H7zM7 9h10M7 15h10"/>', estate: '<path d="M4 20.500V10l8-6 8 6v10.500zM10 20.500v-6h4v6"/>', cash: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v10M9 9.500h4.500a1.800 1.800 0 0 1 0 3.600h-3a1.800 1.800 0 0 0 0 3.600"/>' };
+const tile = (k) => `<span class="tile" style="background:var(--${k}-weak);color:var(--${k}-on)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph[k]}</svg></span>`;
+const s = (id, title, lead, body) => `<section id="${id}"><h2>${title}</h2><p class="lead">${lead}</p>${body}</section>`;
+document.querySelector('#doc').innerHTML = [
+  s('logo', '로고', '블록으로 만든 S의 어깨 위에 블록 하나가 더 놓여 있어요.', `
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;margin-top:16px"><img src="logo.svg" width="112" height="112" alt="Stratitan 로고"><img src="logo.svg" width="32" height="32" alt="32픽셀 로고"><img src="logo-small.svg" width="16" height="16" alt="16픽셀 로고"><b style="font-size:34px;letter-spacing:-.01em;color:var(--ink)">Stratitan</b></div>
+    <p style="margin-top:16px">16픽셀 크기에서는 선 굵기와 간격을 픽셀에 맞춘 작은 로고를 써요. 영문 이름은 첫 글자를 대문자로 적어요.</p>`),
+  s('colour', '색', '토스증권처럼 흰 면과 옅은 회색 바탕이 대부분이고, 색은 뜻이 있을 때만 써요.', `
+    <h3>브랜드</h3>${swatch([['--brand', '로고, 선택한 메뉴, 주 버튼', 1], ['--brand-weak', '브랜드 옅은 면']])}
+    <h3>바탕과 글자</h3>${swatch([['--page', '화면 바탕'], ['--panel', '면'], ['--control', '버튼 바탕'], ['--line', '구분선'], ['--ink', '중요한 글자', 1], ['--text', '본문', 1], ['--sub', '보조 글자', 1]])}
+    <h3>등락 색상, 한국어 기본값</h3>${swatch([['--up', '상승 글자', 1], ['--up-mark', '상승 선과 막대'], ['--up-weak', '상승 면'], ['--down', '하락 글자', 1], ['--down-mark', '하락 선과 막대'], ['--down-weak', '하락 면']])}
+    <h3>등락 색상, 영어 기본값</h3>${swatch([['--up', '상승 글자', 1], ['--up-mark', '상승 선과 막대'], ['--up-weak', '상승 면'], ['--down', '하락 글자', 1], ['--down-mark', '하락 선과 막대'], ['--down-weak', '하락 면']], true)}
+    <h3>카나리아</h3>${swatch([['--flee', '도망칠 때'], ['--flee-soft', '지난달 막대'], ['--stay', '살 때']])}
+    <h3>비교하는 선</h3>${swatch([['--line-1', '첫째'], ['--line-2', '둘째'], ['--line-3', '셋째'], ['--line-4', '넷째'], ['--mix', '60/40, 점선']])}
+    <h3>자산 종류</h3>${swatch([['--stock', '주식'], ['--bond', '채권'], ['--goods', '원자재'], ['--estate', '부동산'], ['--cash', '현금성 자산']])}
+    <h3>자산 아이콘 바탕</h3>${swatch([['--stock-weak', '주식'], ['--bond-weak', '채권'], ['--goods-weak', '원자재'], ['--estate-weak', '부동산'], ['--cash-weak', '현금성 자산']])}
+    <h3>자산 아이콘</h3>${swatch([['--stock-on', '주식', 1], ['--bond-on', '채권', 1], ['--goods-on', '원자재', 1], ['--estate-on', '부동산', 1], ['--cash-on', '현금성 자산', 1]])}
+    <h3>빨강 두 가지</h3><div class="rule"><ul><b>진한 빨강은 브랜드</b><li>로고, 선택한 메뉴, 주 버튼, 누른 하트</li><li>가격과 수익률에는 쓰지 않아요</li></ul><ul><b>밝은 빨강은 가격</b><li>오르내린 숫자, 선, 막대에만 써요</li><li>+, − 기호를 늘 함께 적어요</li></ul></div>`),
+  s('type', '글자', 'Pretendard 하나로 일곱 크기만 써요. 크기보다 굵기와 색으로 먼저 나눠요.', `<div class="type">${[['--t-34', '+12.34%', 700], ['--t-26', '문서 제목', 700], ['--t-20', '전략 비교', 700], ['--t-17', '현재 종목', 700], ['--t-15', '미국 S&P 500', 500], ['--t-13', '하이브리드 자산배분', 400], ['--t-12', '차트 눈금 2026', 400]].map(([n, x, w]) => `<p><span>${value(n)}, 굵기 ${w}</span><span style="font-size:var(${n});font-weight:${w}">${x}</span></p>`).join('')}</div>`),
+  s('shape', '간격과 모서리', '간격은 4의 배수로 맞춰요. 누르는 곳은 가로와 세로 모두 44px 이상이에요.', `<div class="ex">${[['--r-tile', '작은 버튼'], ['--r-control', '타일, 칩'], ['--r-button', '큰 버튼'], ['--r-panel', '면']].map(([n, u]) => `<div style="text-align:center;font-size:var(--t-13)"><i style="display:block;width:96px;height:72px;margin-bottom:8px;background:var(--panel);border-radius:var(${n})"></i>${u} ${value(n)}</div>`).join('')}</div>`),
+  s('parts', '부품', '토스증권에서 자주 보는 부품을 전략에 맞게 바꿨어요.', `
+    <h3>하나 고르기</h3><div class="ex w"><div class="seg" role="group" aria-label="기간">${['1개월', '6개월', '올해', '1년', '5년', '최대'].map((x) => `<button aria-pressed="${x === '5년'}">${x}</button>`).join('')}</div></div>
+    <h3>여러 개 켜기</h3><div class="ex w"><button class="chip" aria-pressed="true">이동평균</button><button class="chip" aria-pressed="false">볼린저 밴드</button><button class="chip" aria-pressed="false">DAA</button></div>
+    <h3>탭</h3><div class="ex w"><div class="pills" role="tablist" style="margin:0">${['연도별', '월별 보유', '규칙'].map((x, i) => `<button role="tab" aria-selected="${!i}">${x}</button>`).join('')}</div></div>
+    <h3>주 버튼과 하트</h3><div class="ex w"><button class="main-button" style="margin:0">ETF 보러 가기</button><button class="icon heart" aria-pressed="false" aria-label="관심에 추가">${heart}</button><button class="icon heart" aria-pressed="true" aria-label="관심에서 빼기">${heart}</button></div>
+    <h3>전략과 ETF 표시</h3><div class="ex w">${['HAA', 'GTAA', 'G12', '90/10'].map((x) => `<span class="tile own">${x}</span>`).join('')}<span style="width:16px"></span>${Object.keys(glyph).map(tile).join('')}</div>
+    <h3>목록 한 줄</h3><div class="ex w"><div class="item" style="width:320px">${tile('stock')}<span class="names"><b>SPY</b><span>미국 S&P 500</span></span><span class="num"><b>$738.58</b><span class="down">−0.22%</span></span></div></div>
+    <h3>수익률 칸</h3><div class="ex w"><span class="pct up">+12.34%</span><span class="pct down">−7.96%</span></div>
+    <h3>종목 막대</h3><div class="ex w"><span class="stack" style="width:320px"><span class="keys"><span><i class="dot" style="background:var(--stock)"></i>SPY<small>20%</small></span><span><i class="dot" style="background:var(--estate)"></i>VNQ<small>20%</small></span><span><i class="dot" style="background:var(--cash)"></i>BIL<small>60%</small></span></span><span class="thin"><i style="flex:20;background:var(--stock)"></i><i style="flex:20;background:var(--estate)"></i><i style="flex:60;background:var(--cash)"></i></span></span></div>`),
+  s('chart', '차트', '한눈에 비교되는 모양을 먼저 고르고, 글은 이름과 숫자만 적어요.', `<div class="scroll"><table class="t2"><tr><th>보여 줄 것</th><th>모양</th><th>정해 둔 것</th></tr>
+    <tr><td>전략 비교</td><td>선 다섯 개</td><td>선 끝에 이름을 적어요. 60/40은 회색 점선이에요</td></tr><tr><td>전략 하나</td><td>면을 채운 선</td><td>오르면 상승 색, 내리면 하락 색이에요. 발표 전 기간은 회색 바탕이에요</td></tr><tr><td>고점 대비 낙폭</td><td>아래로 내려가는 회색 면</td><td>수익률 차트와 날짜를 맞춰요</td></tr><tr><td>ETF 가격</td><td>캔들과 거래량</td><td>이동평균 5·20·60·120, 볼린저 밴드 20·2, RSI 14, MACD 12·26·9</td></tr><tr><td>현재 종목</td><td>도넛, 막대</td><td>자산 종류 색을 쓰고 ETF 이름을 적어요</td></tr><tr><td>보유 기록</td><td>달마다 한 칸</td><td>많이 담을수록 진해요</td></tr></table></div>`),
+  s('screen', '화면 크기', '같은 내용을 화면 너비에 맞춰 다시 놓아요.', `<div class="scroll"><table class="t2"><tr><th></th><th>PC, 1200px부터</th><th>태블릿, 700px부터</th><th>모바일</th></tr>
+    <tr><td class="b">메뉴</td><td>위 메뉴, 검색창</td><td>위 메뉴, 검색 아이콘</td><td>아래 탭 네 개</td></tr><tr><td class="b">홈 오른쪽</td><td>카나리아와 현재 종목. 왼쪽 차트와 위아래를 맞춰요</td><td>메뉴에서 열어요</td><td>탭에서 열어요</td></tr><tr><td class="b">홈</td><td>차트 아래 순위표</td><td>「추이」 열을 빼요</td><td>순위, 이름, 수익률만 남겨요</td></tr><tr><td class="b">전략</td><td>차트 옆에 현재 종목과 기간 성과</td><td>차트 아래로 내려요</td><td>한 줄로 쌓아요</td></tr></table></div>`),
+  s('word', '언어와 문구', '한국어와 영어를 나란히 적고, 하나라도 비면 화면이 만들어지지 않아요.', `<div class="rule"><ul><b>한국어</b><li>짧은 이름과 숫자로 적어요</li><li>문장은 해요체로 써요</li><li>agy와 GPT가 문구를 확인해요</li></ul><ul><b>English</b><li>Sentence case, short labels</li><li>Dates as Dec 28, 2026</li><li>Checked by agy and GPT</li></ul></div>
+    <h3>모든 문구</h3><div class="scroll"><table class="t2"><tr><th>한국어</th><th>English</th></tr>${Object.values(window.WORDS).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div>`),
+].join('');
+</script></body></html>

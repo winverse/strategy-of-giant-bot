@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start one isolated verification instance of the giants-strategy-bot API:
-# a throwaway Postgres (own data dir and port), the Prisma schema pushed into it,
+# a throwaway Postgres (own data dir and port), the Prisma contract applied to it,
 # and the real server (bun src/main.ts) on its own port. Writes run/state.env.
 set -euo pipefail
 
@@ -24,7 +24,7 @@ for port in "$API_PORT" "$PG_PORT"; do
   lsof -iTCP:"$port" -sTCP:LISTEN -n -P >/dev/null 2>&1 && die "port $port is in use; pick others with VERIFY_API_PORT / VERIFY_PG_PORT"
 done
 [ -f "$SERVER/config/development.ts" ] || die "missing apps/server/config/development.ts (holds the Equibles key)"
-[ -d "$REPO/node_modules/.prisma/client" ] || die "Prisma client not generated; run: cd apps/server && bun run prisma:generate"
+[ -f "$SERVER/src/database/contract/contract.json" ] || die "Prisma contract not emitted; run: cd apps/server && bun run prisma:generate"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 EVIDENCE="$BASE/evidence/$STAMP"
@@ -49,9 +49,9 @@ pg_ctl -D "$RUN/pgdata" -o "-p $PG_PORT -k $RUN -c listen_addresses=127.0.0.1" -
 echo "PG_PID=$(head -1 "$RUN/pgdata/postmaster.pid")" >>"$RUN/state.env"
 createdb -h 127.0.0.1 -p "$PG_PORT" -U "$PG_USER" "$PG_DB"
 
-echo "launch: prisma db push"
-(cd "$SERVER" && DATABASE_URL="$DATABASE_URL" bunx --bun prisma db push) >"$RUN/prisma.log" 2>&1 \
-  || die "prisma db push failed; see $RUN/prisma.log (then run cleanup.sh)"
+echo "launch: prisma db update"
+(cd "$SERVER" && DATABASE_URL="$DATABASE_URL" bunx prisma db update --no-advance-ref --no-interactive) >"$RUN/prisma.log" 2>&1 \
+  || die "prisma db update failed; see $RUN/prisma.log (then run cleanup.sh)"
 
 echo "launch: server on 127.0.0.1:$API_PORT"
 # cwd must be apps/server: Bun reads tsconfig.json from the cwd, and without its

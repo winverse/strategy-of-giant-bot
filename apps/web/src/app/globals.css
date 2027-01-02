@@ -1,1 +1,5 @@
-@layer reset, base, tokens, recipes, utilities;
+@import 'tailwindcss';
+@import './tokens.css';
+/* The prototype's own sheet (docs/design/app.css). In a layer under Tailwind's
+   utilities, so a class on an element can still change one thing */
+@import './app.css' layer(components);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # How much of today's Equibles quota is left for the developer's key?
-#   quota.sh [needed]     needed defaults to 17 (a full pass from an empty cache)
+#   quota.sh [needed]     needed defaults to 110 (an empty cache: 25 tickers, 4 pages each, and unemployment)
 # Sends ONE small Equibles request (it counts against the quota) and prints the
 # X-RateLimit-* headers. Exit 0 only if Remaining >= needed. The key is read from
 # apps/server/config/development.ts and passed to curl on stdin, never printed.
@@ -9,7 +9,7 @@ set -euo pipefail
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(cd "$SKILL_DIR/../../.." && pwd)"
 SERVER="$REPO/apps/server"
-needed="${1:-17}"
+needed="${1:-110}"
 
 key="$(cd "$SERVER" && bun -e 'const { config } = await import("./config/development.ts"); process.stdout.write(config.financeApiKey ?? "")')"
 [ -n "$key" ] || { echo "quota: no financeApiKey in apps/server/config/development.ts" >&2; exit 1; }

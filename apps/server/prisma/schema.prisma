@@ -1,7 +1,3 @@
-generator client {
-  provider = "prisma-client-js"
-}
-
 datasource db {
   provider = "postgresql"
 }
@@ -11,4 +7,47 @@ model Tickers {
   raw    Json[] @db.JsonB
   ticker String @db.VarChar(20)
   date   String @db.VarChar(10)
+}
+
+// One line an AI wrote about a day's figures
+model Takes {
+  id     String @id @default(cuid())
+  date   String @db.VarChar(10)
+  author String @db.VarChar(20)
+  ko     String @db.VarChar(200)
+  en     String @db.VarChar(300)
+
+  @@unique([date, author])
+}
+
+model Users {
+  id       String       @id @default(cuid())
+  googleId String       @unique @db.VarChar(255)
+  email    String       @db.VarChar(320)
+  name     String       @db.VarChar(200)
+  sessions Sessions[]
+  watched  WatchItems[]
+}
+
+// A browser that is signed in. The browser keeps the token, only its hash is here
+model Sessions {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  userId    String
+  user      Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// A strategy or an ETF someone marked with a heart
+model WatchItems {
+  id      String   @id @default(cuid())
+  name    String   @db.VarChar(20)
+  addedAt DateTime @default(now())
+  userId  String
+  user    Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
 }

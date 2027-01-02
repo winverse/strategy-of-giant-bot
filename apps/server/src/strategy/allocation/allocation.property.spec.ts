@@ -1,17 +1,24 @@
-// VAA/DAA 매수 판단의 속성 검사 (.claude/skills/verify-allocation-rules 참고).
+// VAA/DAA/HAA/GTAA 매수 판단의 속성 검사 (.claude/skills/verify-allocation-rules 참고).
 // 생성한 모멘텀 점수로 실제 배분 함수와 메시지 함수를 돌리고, 모든 판단을
 // README.md의 전략 규칙과 맞춰 본다.
 import { describe, it } from 'bun:test';
-import fc from 'fast-check';
-import type { MomentumScoreSummary } from '#strategy/strategy.types';
+import * as fc from 'fast-check';
+import type { MomentumScoreSummary, Strategy } from '#strategy/strategy.types';
 import { tickersByStrategy } from '#strategy/tickers';
 
-// 뮤턴트 실행기가 VAA_IMPL·DAA_IMPL·MESSAGE_IMPL로 일부러 망가뜨린 사본을 끼워 넣는다.
+// 뮤턴트 실행기가 VAA_IMPL·DAA_IMPL·HAA_IMPL·GTAA_IMPL·MESSAGE_IMPL로 일부러 망가뜨린 사본을 끼워 넣는다.
 const load = (envName: string, path: string) =>
   require(process.env[envName] ?? path);
 const { allocateVAA }: typeof import('./vaa') = load('VAA_IMPL', './vaa');
 const { allocateDAA }: typeof import('./daa') = load('DAA_IMPL', './daa');
-const { vaaMessage, daaMessage }: typeof import('../report/message') = load(
+const { allocateHAA }: typeof import('./haa') = load('HAA_IMPL', './haa');
+const { allocateGTAA }: typeof import('./gtaa') = load('GTAA_IMPL', './gtaa');
+const {
+  vaaMessage,
+  daaMessage,
+  haaMessage,
+  gtaaMessage,
+}: typeof import('../report/message') = load(
   'MESSAGE_IMPL',
   '../report/message',
 );
@@ -27,9 +34,9 @@ const score = fc.oneof(
   fc.integer({ min: -30000, max: 30000 }).map((n) => n / 100),
 );
 
-// 종목마다 점수는 하나다. 두 그룹에 있는 종목(DAA의 VWO, LQD)은
+// 종목마다 점수는 하나다. 두 그룹에 있는 종목(DAA의 VWO, LQD, HAA의 IEF)은
 // StrategyService.getMomentumScores에서처럼 양쪽 점수가 같다.
-const scoresFor = (strategy: 'VAA' | 'DAA') => {
+const scoresFor = (strategy: Strategy) => {
   const names = [...new Set(Object.values(tickersByStrategy[strategy]).flat())];
   return fc
     .tuple(...names.map(() => score))
@@ -37,7 +44,7 @@ const scoresFor = (strategy: 'VAA' | 'DAA') => {
 };
 
 const toSummary = (
-  strategy: 'VAA' | 'DAA',
+  strategy: Strategy,
   scores: Record<string, number>,
 ): MomentumScoreSummary[] =>
   Object.entries(tickersByStrategy[strategy]).map(([group, names]) => ({
@@ -56,7 +63,7 @@ const toSummary = (
     })),
   }));
 
-const groupOf = (strategy: 'VAA' | 'DAA', group: string): string[] =>
+const groupOf = (strategy: Strategy, group: string): string[] =>
   tickersByStrategy[strategy][group];
 
 const max = (values: number[]) => Math.max(...values);
@@ -101,11 +108,11 @@ describe('배분 규칙 (속성 검사)', () => {
           message.includes(
             `${anyNegative ? '안전' : '공격'}자산 중 구매 종목은 ${picked.name} 이며`,
           ),
-          'V4: 텔레그램 메시지에 같은 종목과 그룹이 나온다',
+          'V4: 리포트 글에 같은 종목과 그룹이 나온다',
           detail,
         );
       }),
-      { numRuns: NUM_RUNS, includeErrorInReport: true },
+      { numRuns: NUM_RUNS },
     );
   });
 
@@ -176,7 +183,137 @@ describe('배분 규칙 (속성 검사)', () => {
           detail,
         );
       }),
-      { numRuns: NUM_RUNS, includeErrorInReport: true },
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it('HAA는 카나리아 TIP이 0보다 클 때만 공격 자산 상위 4개를 25%씩 사고, 0 이하인 종목의 몫과 방어 모드 전액은 BIL·IEF 중 높은 쪽에 넣는다', () => {
+    fc.assert(
+      fc.property(scoresFor('HAA'), (scores) => {
+        const [canary] = groupOf('HAA', 'canary');
+        const offense = groupOf('HAA', 'offense');
+        const defense = groupOf('HAA', 'defense');
+        const summary = toSummary('HAA', scores);
+        const haa = allocateHAA(summary);
+        const message = haaMessage(summary, haa, today);
+
+        const offensive = scores[canary] > 0;
+        const cash = haa.cashTicker.name;
+        const picked = haa.offenseTickers;
+        const unpicked = offense.filter((n) => !picked.includes(n));
+        const detail = { scores, haa };
+
+        assertThat(
+          haa.isDefensive === !offensive,
+          'H1: 카나리아 점수가 0보다 클 때만 공격 모드다 (0은 방어)',
+          detail,
+        );
+        assertThat(
+          defense.includes(cash) &&
+            scores[cash] === max(defense.map((name) => scores[name])),
+          'H2: 안전 자산은 BIL, IEF 중 점수가 높은 쪽이다',
+          detail,
+        );
+        assertThat(
+          offensive ||
+            (picked.length === 0 &&
+              haa.allocations.length === 1 &&
+              haa.allocations[0].name === cash &&
+              haa.allocations[0].ratio === 100),
+          'H3: 방어 모드는 안전 자산 하나에 100%를 넣고 공격 자산은 사지 않는다',
+          detail,
+        );
+        assertThat(
+          !offensive ||
+            (picked.length === 4 &&
+              new Set(picked).size === 4 &&
+              picked.every((n) => offense.includes(n)) &&
+              picked.every((p) =>
+                unpicked.every((u) => scores[p] >= scores[u]),
+              )),
+          'H4: 공격 모드는 서로 다른 공격 자산 상위 4개를 고른다 (경계 동점은 어느 쪽이든)',
+          detail,
+        );
+
+        const expectedByName = new Map<string, number>();
+        const add = (name: string, ratio: number) =>
+          expectedByName.set(name, (expectedByName.get(name) ?? 0) + ratio);
+        if (offensive) {
+          for (const name of picked) add(scores[name] > 0 ? name : cash, 25);
+        } else {
+          add(cash, 100);
+        }
+        const total = haa.allocations.reduce((sum, a) => sum + a.ratio, 0);
+        assertThat(
+          total === 100 &&
+            haa.allocations.length === expectedByName.size &&
+            haa.allocations.every(
+              (a) => expectedByName.get(a.name) === a.ratio,
+            ),
+          'H5: 점수가 0보다 큰 상위 종목은 25%씩, 0 이하인 종목의 25%는 안전 자산에 가고, 비중 합은 정확히 100%다',
+          { ...detail, total },
+        );
+        assertThat(
+          haa.allocations.every((a) =>
+            message.includes(`${a.name} ${a.ratio}%`),
+          ) &&
+            message.includes(`${canary}의 모멘텀 스코어는 ${scores[canary]}`),
+          'H6: 리포트 글에 같은 카나리아 점수와 종목별 비중이 나온다',
+          detail,
+        );
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it('GTAA는 10개월 평균보다 높은 자산만 20%씩 사고, 나머지 몫은 모두 BIL에 넣는다', () => {
+    fc.assert(
+      fc.property(scoresFor('GTAA'), (scores) => {
+        const offense = groupOf('GTAA', 'offense');
+        const [cash] = groupOf('GTAA', 'defense');
+        const summary = toSummary('GTAA', scores);
+        const gtaa = allocateGTAA(summary);
+        const message = gtaaMessage(summary, gtaa, today);
+        const ratioOf = (name: string) =>
+          gtaa.allocations
+            .filter((a) => a.name === name)
+            .reduce((sum, a) => sum + a.ratio, 0);
+        const below = offense.filter((name) => scores[name] <= 0);
+        const detail = { scores, gtaa };
+
+        assertThat(
+          offense.every(
+            (name) => ratioOf(name) === (below.includes(name) ? 0 : 20),
+          ),
+          'G1: 평균보다 높은(0 초과) 자산은 20%, 나머지는 0%다',
+          detail,
+        );
+        assertThat(
+          ratioOf(cash) === 20 * below.length,
+          'G2: 평균 이하인 자산의 20%씩은 모두 BIL로 간다',
+          detail,
+        );
+        assertThat(
+          gtaa.allocations.every((a) => a.ratio > 0) &&
+            new Set(gtaa.allocations.map(({ name }) => name)).size ===
+              gtaa.allocations.length,
+          'G3: 사는 종목만 한 번씩 적는다',
+          detail,
+        );
+        assertThat(
+          message.includes(
+            `종목별 매수 금액 비율: ${[
+              ...offense
+                .filter((name) => !below.includes(name))
+                .map((name) => `${name} 20%`),
+              ...(below.length ? [`${cash} ${20 * below.length}%`] : []),
+            ].join(', ')}\n`,
+          ),
+          'G4: 리포트 글에 같은 종목과 비중이 나온다',
+          detail,
+        );
+      }),
+      { numRuns: NUM_RUNS },
     );
   });
 });

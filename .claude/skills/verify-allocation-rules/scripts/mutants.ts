@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Proves the allocation property check can fail: applies one break at a time to a
-// COPY of vaa.ts, daa.ts or report/message.ts, runs the property spec against the
+// COPY of vaa.ts, daa.ts, haa.ts, gtaa.ts or report/message.ts, runs the property spec against the
 // copy, and expects every break to be caught. The real files are never written.
 //
 // Usage (from anywhere): bun .claude/skills/verify-allocation-rules/scripts/mutants.ts
@@ -24,6 +24,16 @@ const targets = {
     file: 'allocation/daa.ts',
     env: 'DAA_IMPL',
     impl: './daa.__mutant__',
+  },
+  haa: {
+    file: 'allocation/haa.ts',
+    env: 'HAA_IMPL',
+    impl: './haa.__mutant__',
+  },
+  gtaa: {
+    file: 'allocation/gtaa.ts',
+    env: 'GTAA_IMPL',
+    impl: './gtaa.__mutant__',
   },
   message: {
     file: 'report/message.ts',
@@ -109,8 +119,95 @@ const mutants: Mutant[] = [
     name: 'DAA message prints the offense share instead of each weight',
     expect: 'D6',
     target: 'message',
-    find: '.map(({ name, ratio }) => `${name} ${ratio}%`)',
-    replace: '.map(({ name }) => `${name} ${daa.offenseRatio}%`)',
+    // HAA's message has the same .map line, so start from the DAA-only text before it
+    find: '${daa.allocations\n      .map(({ name, ratio }) => `${name} ${ratio}%`)',
+    replace:
+      '${daa.allocations\n      .map(({ name }) => `${name} ${daa.offenseRatio}%`)',
+  },
+  {
+    name: 'HAA treats a zero canary score as offense',
+    expect: 'H1',
+    target: 'haa',
+    find: 'canary.momentumScore <= 0',
+    replace: 'canary.momentumScore < 0',
+  },
+  {
+    name: 'HAA picks cash in list order, not by score',
+    expect: 'H2',
+    target: 'haa',
+    find: 'topByScore(defense, 1)',
+    replace: 'defense.slice(0, 1)',
+  },
+  {
+    name: 'HAA defensive mode puts only 75% in cash',
+    expect: 'H3',
+    target: 'haa',
+    find: 'isDefensive ? 100 :',
+    replace: 'isDefensive ? 75 :',
+  },
+  {
+    name: 'HAA picks offense tickers in list order, not by score',
+    expect: 'H4',
+    target: 'haa',
+    find: 'topByScore(offense, offenseCount)',
+    replace: 'offense.slice(0, offenseCount)',
+  },
+  {
+    name: 'HAA keeps a top ticker that scores exactly 0',
+    expect: 'H5',
+    target: 'haa',
+    find: '(ticker) => ticker.momentumScore > 0,',
+    replace: '(ticker) => ticker.momentumScore >= 0,',
+  },
+  {
+    name: 'HAA gives cash only one quarter however many tickers were replaced',
+    expect: 'H5',
+    target: 'haa',
+    find: 'offenseRatio * replacedCount',
+    replace: 'offenseRatio',
+  },
+  {
+    name: 'HAA drops the quarter when IEF is both offense and cash',
+    expect: 'H5',
+    target: 'haa',
+    find: 'found.ratio += ratio;',
+    replace: 'found.ratio = ratio;',
+  },
+  {
+    name: 'HAA message prints a different canary score',
+    expect: 'H6',
+    target: 'message',
+    find: '모멘텀 스코어는 ${haa.canary.momentumScore}로',
+    replace: '모멘텀 스코어는 ${haa.canary.momentumScore + 1}로',
+  },
+  {
+    name: 'GTAA keeps an asset exactly on its average',
+    expect: 'G1',
+    target: 'gtaa',
+    find: 'ticker.momentumScore > 0',
+    replace: 'ticker.momentumScore >= 0',
+  },
+  {
+    name: 'GTAA gives cash only one fifth however many assets were replaced',
+    expect: 'G2',
+    target: 'gtaa',
+    find: 'offenseRatio * replacedCount',
+    replace: 'offenseRatio * Math.min(1, replacedCount)',
+  },
+  {
+    name: 'GTAA lists cash even at 0%',
+    expect: 'G3',
+    target: 'gtaa',
+    find: 'cashRatio > 0',
+    replace: 'cashRatio >= 0',
+  },
+  {
+    name: 'GTAA message leaves cash out of the weights',
+    expect: 'G4',
+    target: 'message',
+    find: '${gtaa.allocations\n      .map(',
+    replace:
+      '${gtaa.allocations\n      .slice(0, gtaa.keptTickers.length)\n      .map(',
   },
 ];
 
@@ -130,7 +227,7 @@ const run = (env: Record<string, string> = {}) => {
     },
   });
   const output = proc.stdout.toString() + proc.stderr.toString();
-  const caught = [...new Set(output.match(/\b[VD]\d(?=:)/g) ?? [])].sort();
+  const caught = [...new Set(output.match(/\b[VDHG]\d(?=:)/g) ?? [])].sort();
   return { ok: proc.exitCode === 0, caught, output };
 };
 

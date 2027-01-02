@@ -1,35 +1,28 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from '#database/contract/contract.d';
+import contractJson from './contract/contract.json' with { type: 'json' };
 
-@Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
-  constructor() {
-    // Prisma 7 connects through a driver adapter
-    super({
-      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-    });
+const createClient = () => {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('Missing DATABASE_URL in env');
   }
 
+  return postgres({ contract: contractFromJson<Contract>(contractJson), url });
+};
+
+@Injectable()
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  readonly client = createClient();
+
+  // Connect at startup, so a wrong DATABASE_URL stops the server there
   async onModuleInit() {
-    await this.$connect();
+    await this.client.connect();
   }
 
   async onModuleDestroy() {
-    await this.$disconnect();
-  }
-
-  getClient() {
-    return this;
-  }
-
-  exclude<T, Key extends keyof T>(table: T, ...keys: Key[]): Omit<T, Key> {
-    for (const key of keys) {
-      delete table[key];
-    }
-    return table;
+    await this.client.close();
   }
 }

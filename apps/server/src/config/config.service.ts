@@ -11,4 +11,8 @@ export class ConfigService<K = Config> extends NestConfig<K> {
     }
     return value;
   }
+  // For a key the server can do without
+  find<P extends Path<K>>(path: P): PathValue<K, P> | undefined {
+    return super.get(path, { infer: true });
+  }
 }
