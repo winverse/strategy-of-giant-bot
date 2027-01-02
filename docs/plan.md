@@ -34,7 +34,7 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 | Reader | Question | Screen |
 | --- | --- | --- |
 | Someone choosing a strategy | Which one did better, and how far did it fall? | Home |
-| Someone about to buy | Is this a time to buy or to step aside? | Canary |
+| Someone about to buy | Is this a time to be careful? | Canary |
 | Someone following one | What do I hold now? | Holdings, Strategy |
 | Someone doubting one | Was it like that every year? When did it switch? | Strategy |
 | Someone looking at an ETF | How did it move, and who holds it? | ETF |
@@ -47,14 +47,14 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 | `/` | Home: price strip, chart and ranking of the top 3 | Home, live chart |
 | `/screener` | Strategies: the whole ranking, by period, order and kind | `/screener` |
 | `/holdings` | Holdings: the previous ones beside the current ones, the 1-month return, and the asset mix of the last 12 months | My investments |
-| `/canary` | Canary: when stepping aside and buying crossed, day by day, and why | none |
+| `/canary` | Canary: whether now is a time to be careful, how such days went before, and why | none |
 | `/strategies/{name}`, `/history`, `/rules` | Strategy: chart, holdings, monthly holdings, rules | `/stocks/{code}/order` and its tabs |
 | `/stocks` | ETFs: all 25, by kind | Stock screener |
 | `/stocks/{ticker}` | ETF: candles, indicators, which strategies hold it | `/stocks/{code}/order` |
 | `/watchlist` | The signed-in reader's own watchlist (mobile tab) | Watchlist |
 | over any screen | Search, settings (language, colours of up and down) | Search, settings |
 
-**Strategies.** Eleven trade on a signal and follow the rebalancing plan below. Four hold fixed weights, reset on the last trading day of each year. 60/40 is the reference and has no rank.
+**Strategies.** Eleven trade on a signal and follow the rebalancing plan below. Four hold fixed weights, reset on the last trading day of each year. Only S&P 500 holds SPY and never trades: the plainest thing to hold any strategy against. 60/40 is the reference and has no rank.
 
 | Name | What it does | Made by |
 | --- | --- | --- |
@@ -72,6 +72,8 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 | Permanent Portfolio | VTI, TLT, BIL, GLD, 25 each | Harry Browne |
 | Golden Butterfly | VTI, IWN, TLT, SHY, GLD, 20 each | Portfolio Charts |
 | Buffett 90/10 | SPY 90, SHY 10 | Warren Buffett |
+| Only S&P 500 | SPY 100, never traded | John C. Bogle, 1976 |
+| AI-Glide | SPY, QQQ and GLD by trend, less when losses grow, the rest in BIL | our own, designed by AI models |
 
 - The server has all of them (`apps/server/src/plan/`), with the same results as the prototype's `scripts/design/build-plans.ts` on every day and plan (2026-12-30). A second program written apart gave the same holdings on all 1,545 days (10,815 of 10,815, 2026-12-30).
 - Rules were read from descriptions of the papers (CXO Advisory, Allocate Smartly, Index Swing Trader), not from the papers. EEM, IYR, EFA and AGG in some of them are VWO, VNQ, VEA and BND here.
@@ -84,7 +86,7 @@ Toss Securities, with strategies in the place of stocks. Fifteen ETF strategies 
 
 - A day that is not a trading day moves to the trading day before. The signal and the trade both use that day's close, as the server does now at month-ends. Scores look back to the same day 1, 3, 6 and 12 months earlier (GTAA: 10 months in a row); the last trading day of a month looks back to month-ends, so "last day" gives exactly the server's results today.
 - Best day: the highest final value over the whole data (six years), picked with hindsight. The screens say so. Checked on 2026-12-30: the best day of 2021-2023 ranked 14th to 20th of 31 days in 2024-2026, so the default flatters the past and promises nothing. The published rules of all four strategies rebalance at month-end.
-- The strategy screen shows one bar a day; pressing a bar changes every chart. It also shows how often the holdings change in a year, because costs are left out and daily plans trade most.
+- The strategy screen shows one bar a day; pressing a bar changes every chart. It also shows how often the holdings change in a year, and about what the fees come to at 0.1% of each purchase and sale, because costs are left out of the returns and daily plans trade most.
 - The Discord report still follows month-ends. Changing it is a separate decision.
 - The server works it out: `GET /api/v1/plans?every=month|week|day&on=best|<day>`.
 
@@ -109,26 +111,30 @@ Addresses carry no language, as on Toss Securities: each page answers in the bro
 
 ### Strategies
 
-- The whole ranking, 16 rows, with the same period and order as home, and a filter: all, signal-based, fixed mix. 60/40 stands at its place without a rank, so one sees who beat it.
+- The whole ranking, 18 rows, with the same period and order as home, and a filter: all, signal-based, fixed mix. 60/40 stands at its place without a rank, so one sees who beat it.
 - On a phone the tabs are home, strategies, holdings, canary and watchlist; the ETF list opens from the end of the price strip on home.
 
 ### Canary
 
-- **Decided**: a tab that says what percent of all strategies says step aside, and what percent says buy, with the canaries each strategy uses.
-- **Proposed**: the percent is the mean of each strategy's defense share at its latest rebalance (`defenseRatio` of its holdings), each of the eleven signal-based strategies counting the same. LAA moves a quarter at most. A half switch in DAA counts as half. The two percents add up to 100.
+- **Decided**: a tab that says whether now is a time to be careful, from the percent of all strategies in defense, with the canaries each strategy uses.
+- **Proposed**: the percent is the mean of each strategy's defense share at its latest rebalance (`defenseRatio` of its holdings), each of the eleven signal-based strategies counting the same. LAA moves a quarter at most. A half switch in DAA counts as half.
 - HAA watches TIP; DAA watches BND and VWO; VAA's four offensive ETFs are its canaries. GTAA, PAA and ADM have none, so the ETFs they choose from are shown. LAA also watches US unemployment.
 - **Decided**: chart the figures the strategies decide by, and only those. Six small charts over 24 months, each with its threshold and the risky side filled: US unemployment against its 12-month average (LAA), SPY against its 200-day average (LAA, 200-day), the 1-year return of SPY less BIL (GEM), and the scores of TIP (HAA), BND (DAA, BAA) and VWO (DAA, VAA, BAA). VIX, rates and inflation stay out until a strategy uses them.
 - These charts show the latest close; the list of strategies under them shows the values on each one's rebalancing day, so the two can differ. A line on the panel says so.
-- **Decided**: how the percent changed matters most, so the screen opens with two lines by day, stepping aside and buying, over SPY in the same days. They cross at 50%. Each crossover has a dot, its date and what SPY did until the next one; days where stepping aside leads are shaded. A day at exactly 50% keeps the side before it. What was held after each close counts, so the line moves on the rebalancing days picked.
-- Yellow is stepping aside and ink is buying: the gain and loss colours change with the language, so they are not used. The screen says it is not investment advice.
+- **Decided**: the screen says how careful to be, not when to trade. Trading at each 50% crossing earned less than holding SPY, and the crossings often turned back within days, so the two lines and the list of crossings are gone.
+- From 40% in defense it is a time to be careful. Past 40%, more defense did not mean more risk, so there is one line and not a scale. The 40% was picked on 2021–2026; careful days were also followed by falls about twice as often in 2008–2020, and on each of the seven rebalancing days tried.
+- It opens with the verdict beside two bars: the share of days after which SPY closed over 7% lower within three months, on careful days and on the others. They are worked out from the closes each time, for the rebalancing day picked. They are records, not odds for today, so neither bar is marked as now.
+- Under it, SPY with the careful days shaded, over the one line of the share in defense; then the reader's own strategies with their next signal day, or the nearest three when none is on the watchlist. Home's canary card shows the same verdict.
+- Careful wears the colour of a fall, which changes with the language. The screen says it is not investment advice.
 
-### Canary 55/45 (our own strategy)
+### AI-Glide (our own strategy)
 
-- **Decided**: a strategy from the canary's own percent. Above 55% in defense it keeps 10% in SPY and puts the rest in BIL; below 45% it goes back to 100% SPY; between the two it stays as it was.
-- It is checked at every close, whatever rebalancing day is picked, and trades at the next close: the eleven signals are known only after a close. Its percent is worked out daily, so it differs from the canary screen's, which follows the days picked.
-- It is not one of the signal strategies, so it never counts in the average it reads.
-- Tested from 2008 before it was added, with a cost for each trade and against SPY, a 200-day rule and a fixed mix with the same average in stocks. It fell far less than any of them but earned less than SPY, and since 2018 about the same as the fixed mix. Reading once a month instead depended too much on the day.
-- 55 and 45 were picked after seeing those results. So the page opens with SPY and the fixed mix beside it, marks every day before it was made, says what it is bad at, and home's top 3 leaves it out.
+- **Decided**: strategies designed by AI models carry the prefix `AI-`. The first one replaces our canary strategy, which read the signals of eleven others, needed a memory of its last state and traded a day later than the rest.
+- Budgets: SPY 50, QQQ 25, GLD 25. Half of each always stays. The other half follows how many of the last 1 to 12 months the ETF beat T-bills over. When the basket's downside volatility over 60 trading days is above 12% a year, all three shrink by the same ratio. The rest is in BIL, and weights are whole percents.
+- It is a plain function of one day's closes, so it rebalances on any day like the others. It is not one of the published signal strategies, so it stays out of the canary's average and of home's top 3.
+- How it was made: Claude, GPT, Grok and Gemini each sent two rules without seeing the others', then one more each after all results were shared. The tests were fixed first, on 2001-2007 and 2008-2026 over all 31 monthly days: median drawdown within 25% and the worst day within 30%, more than a SPY/BIL mix as volatile in each of three periods, the same drawdown limit when a parameter moves by about a fifth, and, added before the second round, the same rule on ETFs of other countries. None of the first eight passed; of the last four only this one did.
+- What it does not do: it earned no more than its own average mix held still, and less than SPY; it cut the deepest fall by about a third. After Korean tax it trailed SPY. In the final vote GPT was for it, Grok and Gemini against publishing it for that reason. The page says all of this but the vote, and opens with Only S&P 500 and the average mix beside it.
+- Gold before November 2004 was stood in for by T-bills, and other ETFs not yet listed by Treasury yields and country funds.
 
 ### Strategy
 

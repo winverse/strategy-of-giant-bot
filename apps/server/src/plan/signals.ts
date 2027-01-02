@@ -1,6 +1,6 @@
-import { groupsOf } from '#plan/catalog';
+import { glideBudgets, groupsOf } from '#plan/catalog';
 import { lookBack } from '#plan/calendar';
-import type { Holding, Signal, SignalName } from '#plan/plan.types';
+import type { Holding, OwnName, Signal, SignalName } from '#plan/plan.types';
 import type { Readings } from '#plan/readings';
 import { toAllocationView } from '#strategy/allocation/view';
 import { averageMonths, momentumMonths } from '#strategy/momentum/month-end';
@@ -194,7 +194,35 @@ const movingAverage: Rule = (read, date) => {
   };
 };
 
-export const rules: Record<SignalName, Rule> = {
+// Ours. Half of each budget stays; the other half follows how many of the last
+// 1 to 12 months the ETF beat T-bills over. All of it shrinks once the basket's
+// downside volatility is over the limit. Whole percents, to be easy to follow
+const glideLimit = 12;
+const glide: Rule = (read, date) => {
+  const wins = (name: string) =>
+    Array.from({ length: 12 }, (_, i) => i + 1).filter(
+      (months) =>
+        read.change(name, date, months) > read.change('BIL', date, months),
+    ).length;
+  const downside = read.downside(glideBudgets, date, 60);
+  const scale = downside > glideLimit ? glideLimit / downside : 1;
+  const bought = Object.entries(glideBudgets).map(([name, budget]) => {
+    const won = wins(name);
+    return {
+      won,
+      ...risk(name, Math.round(budget * scale * (0.5 + won / 24))),
+    };
+  });
+  const rest = 100 - bought.reduce((sum, { ratio }) => sum + ratio, 0);
+
+  return {
+    mode: rest > 0 ? 'mixed' : 'offense',
+    holdings: merge([...bought, ...(rest > 0 ? [safe('BIL', rest)] : [])]),
+    scores: [downside, ...bought.map(({ won }) => won), null],
+  };
+};
+
+export const rules: Record<SignalName | OwnName, Rule> = {
   HAA: reported('HAA'),
   DAA: reported('DAA'),
   VAA: reported('VAA'),
@@ -206,4 +234,5 @@ export const rules: Record<SignalName, Rule> = {
   'BAA-G12': bold('BAA-G12', 6),
   LAA: lethargic,
   MA200: movingAverage,
+  'AI-GLIDE': glide,
 };

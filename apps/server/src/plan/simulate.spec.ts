@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createSimulator } from '#plan/simulate';
+import { averageHeld, createSimulator } from '#plan/simulate';
 
 const days = [
   '2026-11-30',
@@ -9,6 +9,18 @@ const days = [
   '2026-12-04',
 ];
 const hold = (name: string) => [{ name, ratio: 100, defenseRatio: 0 }];
+
+it('평균 비중은 들고 있던 날 수로 재고, 아직 수익이 없는 마지막 신호는 뺀다', () => {
+  const names = ['SPY', 'GLD', 'BIL'];
+  const held = averageHeld([0, 5, 12], { start: 2, end: 12 }, (day) => [
+    { name: names[[0, 5, 12].indexOf(day)], ratio: 100, defenseRatio: 0 },
+  ]);
+  // 시작 전에 고른 것은 사흘, 다음 것은 이레
+  expect(held.map(({ name, ratio }) => [name, ratio])).toEqual([
+    ['SPY', 30],
+    ['GLD', 70],
+  ]);
+});
 
 describe('createSimulator', () => {
   const simulator = createSimulator(
@@ -22,12 +34,14 @@ describe('createSimulator', () => {
   );
 
   it('바꾸는 날의 종가까지는 앞 종목, 그다음 날부터 새 종목의 수익률이다', () => {
-    const { line, moves, last } = simulator.run('x', 'm2');
+    const { line, moves, traded, last } = simulator.run('x', 'm2');
 
     expect(line.map((value) => Math.round(value))).toEqual([
       100, 110, 220, 220,
     ]);
     expect(moves).toBe(1);
+    // 모두 팔고 모두 산다
+    expect(traded).toBeCloseTo(2, 6);
     expect(days[last]).toBe('2026-12-02');
   });
 

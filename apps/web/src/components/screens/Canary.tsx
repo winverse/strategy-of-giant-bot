@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Bird, Warning } from '@/components/icons';
-import { Names, Pct, PeriodChoice, Tile, When } from '@/components/parts';
-import { useUi } from '@/components/Settings';
+import { Names, PeriodChoice, Stack, Tile, When } from '@/components/parts';
+import { useSettings, useUi } from '@/components/Settings';
 import { Spoken } from '@/components/Spoken';
 import type { Gauge } from '@/lib/api';
-import { crossesOf, leadsOf, markedOf, soften } from '@/lib/crosses';
-import { type Period, returnOf, startOf } from '@/lib/series';
+import { CAUTION, FALL, soften, spellsOf } from '@/lib/caution';
+import { type Period, startOf } from '@/lib/series';
 import { UNEMPLOYMENT } from '@/lib/strategies';
 import { signed, usd } from '@/lib/ui';
 import type { CanaryView } from '@/lib/views';
@@ -72,8 +72,9 @@ const useReading = (
   };
 };
 
-const HIGH = 200;
-const LOW = 110;
+// Heights of the price above and the share in defense under it
+const HIGH = 180;
+const LOW = 96;
 const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
 // A year or month where it starts, no more than fit
 const ticksOf = (dates: string[]) => {
@@ -86,19 +87,16 @@ const ticksOf = (dates: string[]) => {
   return { long, unit, at: starts.filter((_, k) => k % each === 0) };
 };
 
-// Stepping aside against buying, day by day, over the S&P 500 in the same days
-function Crossing({
+// The S&P 500 with the careful days behind it, over the share in defense that
+// makes them careful
+function CarefulChart({
   dates,
   flee,
-  leads,
   spy,
-  crosses,
 }: {
   dates: string[];
   flee: number[];
-  leads: boolean[];
   spy: number[];
-  crosses: number[];
 }) {
   const ui = useUi();
   const { t } = ui;
@@ -108,119 +106,84 @@ function Crossing({
   );
   const part = (i: number) => i / (count - 1);
   const tip = useTip(at === null ? null : part(at));
-  const x = (i: number) => (part(i) * 1000).toFixed(1);
   const high = Math.max(...spy);
   const low = Math.min(...spy);
   const ySpy = (value: number) =>
-    8 + ((high - value) / (high - low || 1)) * (LOW - 16);
-  const y = (share: number) => HIGH - (share / 100) * HIGH;
+    8 + ((high - value) / (high - low || 1)) * (HIGH - 16);
+  const yShare = (share: number) => 2 + (1 - share / 100) * (LOW - 4);
   const line = (values: number[], place: (value: number) => number) =>
     values
-      .map((value, i) => `${i ? 'L' : 'M'}${x(i)} ${place(value).toFixed(1)}`)
+      .map(
+        (value, i) =>
+          `${i ? 'L' : 'M'}${(part(i) * 1000).toFixed(1)} ${place(value).toFixed(1)}`,
+      )
       .join('');
-  // Corners rounded by under a hundredth of the width; the tip has the figures
-  const soft = soften(flee, Math.min(10, Math.round(count / 120)));
-  const softLeads = leadsOf(soft);
-  const softCrosses = crossesOf(softLeads);
-  // Between the two lines, in the colour of the one on top
-  const areas = [0, ...softCrosses].map((from, k) => {
-    const to = softCrosses[k] ?? count - 1;
-    const days = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-    const side = (value: (i: number) => number, all: number[]) =>
-      all.map((i) => `${x(i)} ${y(value(i)).toFixed(1)}`).join('L');
-    return {
-      from,
-      flee: softLeads[from],
-      d: `M${side((i) => soft[i], days)}L${side((i) => 100 - soft[i], days.toReversed())}z`,
-    };
-  });
-  // A dot sits where the drawn lines meet. A lead of a few days is rounded off
-  // the lines; the bands and the list below still have it
-  const dots = markedOf(crosses, count).flatMap((cross) => {
-    const near = softCrosses.filter((i) => Math.abs(i - cross) <= 12);
-    return near.length
-      ? [
-          {
-            cross,
-            at: near.reduce((a, b) =>
-              Math.abs(b - cross) < Math.abs(a - cross) ? b : a,
-            ),
-          },
-        ]
-      : [];
-  });
-
-  // Stretches where stepping aside leads
-  const edges = [0, ...crosses, count - 1];
-  const zones = edges.slice(1).flatMap((to, k) => {
-    const from = edges[k];
-    return to > from && leads[from] ? [{ from, to }] : [];
-  });
+  // The latest day has no next one to reach to, so it takes the step before it
+  const spells = spellsOf(flee).map(({ from, to }) => ({
+    from: Math.min(from, count - 2),
+    to: Math.min(to, count - 1),
+  }));
   const ticks = ticksOf(dates);
-  const last = flee[count - 1];
+  const last = Math.round(flee[count - 1]);
 
   return (
     <>
       <div
-        className="crossing"
+        className="careful"
         role="img"
-        aria-label={`${t('fleeLine')} ${Math.round(last)}%, ${t('stayLine')} ${100 - Math.round(last)}%`}
+        aria-label={`S&P 500 ${usd(spy[count - 1])}, ${t('inDefense')} ${last}%`}
       >
         <div className="field" {...props}>
+          {spells.map(({ from, to }) => (
+            <i
+              key={from}
+              className="zoned"
+              style={{
+                left: percent(part(from)),
+                width: percent(part(to) - part(from)),
+              }}
+            />
+          ))}
           <svg
             viewBox={`0 0 1000 ${HIGH}`}
             preserveAspectRatio="none"
             style={{ height: HIGH }}
             aria-hidden="true"
           >
-            {areas.map(({ from, flee: leading, d }) => (
-              <path
-                key={from}
-                d={d}
-                fill={`var(--${leading ? 'flee' : 'stay'})`}
-                opacity=".13"
-              />
-            ))}
-            <path
-              d={`M0 ${HIGH / 2}H1000`}
-              stroke="var(--axis)"
-              strokeDasharray="4 4"
-              vectorEffect="non-scaling-stroke"
-            />
-            <path
-              className="draw"
-              d={line(soft, (v) => y(100 - v))}
-              stroke="var(--stay)"
-            />
-            <path className="draw" d={line(soft, y)} stroke="var(--flee)" />
+            <path className="draw" d={line(spy, ySpy)} stroke="var(--text)" />
           </svg>
-          {dots.map(({ cross, at: place }) => (
-            <i
-              key={cross}
-              className={`dotted ${leads[cross] ? 'flee' : 'stay'}`}
-              style={{ left: percent(part(place)), top: HIGH / 2 }}
-            />
-          ))}
-          <p className="sub name">S&P 500 (SPY)</p>
+          <p className="name">
+            <span className="sub">{t('inDefense')}</span>{' '}
+            <b className="is-sell">{last}%</b>
+          </p>
           <div className="under">
-            {zones.map(({ from, to }) => (
-              <i
-                key={from}
-                className="zoned"
-                style={{
-                  left: percent(part(from)),
-                  width: percent(part(to) - part(from)),
-                }}
-              />
-            ))}
             <svg
               viewBox={`0 0 1000 ${LOW}`}
               preserveAspectRatio="none"
               style={{ height: LOW }}
               aria-hidden="true"
             >
-              <path className="draw" d={line(spy, ySpy)} stroke="var(--text)" />
+              <path
+                d={`M0 ${yShare(CAUTION)}H1000`}
+                stroke="var(--sub)"
+                strokeDasharray="4 4"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                className="draw"
+                // Corners rounded by a few days over years; the tip has the
+                // figures
+                d={line(soften(flee, Math.round(count / 300)), yShare)}
+                stroke="var(--flee)"
+              />
             </svg>
+            <div className="side-axis" aria-hidden="true">
+              {[100, CAUTION, 0].map((v) => (
+                <span key={v} style={{ top: yShare(v) }}>
+                  {v}%
+                </span>
+              ))}
+            </div>
           </div>
           {at !== null && (
             <>
@@ -231,27 +194,16 @@ function Crossing({
               <div className="tip" ref={tip}>
                 <b>{ui.day(dates[at], true)}</b>
                 <div>
-                  <span>{t('fleeLine')}</span>
-                  <b>{Math.round(flee[at])}%</b>
-                </div>
-                <div>
-                  <span>{t('stayLine')}</span>
-                  <b>{100 - Math.round(flee[at])}%</b>
-                </div>
-                <div>
-                  <span>SPY</span>
+                  <span>S&P 500 (SPY)</span>
                   <b>{usd(spy[at])}</b>
+                </div>
+                <div>
+                  <span>{t('inDefense')}</span>
+                  <b>{Math.round(flee[at])}%</b>
                 </div>
               </div>
             </>
           )}
-        </div>
-        <div className="side-axis" aria-hidden="true">
-          {[100, 50, 0].map((v) => (
-            <span key={v} style={{ top: y(v) }}>
-              {v}%
-            </span>
-          ))}
         </div>
         <div className="when-axis" aria-hidden="true">
           {ticks.at
@@ -269,117 +221,120 @@ function Crossing({
       </div>
       <Spoken>
         {at !== null &&
-          `${ui.day(dates[at], true)}, ${t('fleeLine')} ${Math.round(flee[at])}%, SPY ${usd(spy[at])}`}
+          `${ui.day(dates[at], true)}, S&P 500 ${usd(spy[at])}, ${t('inDefense')} ${Math.round(flee[at])}%`}
       </Spoken>
     </>
   );
 }
 
-const shownCrosses = 6;
-function History({ view }: { view: CanaryView }) {
+// What to do now, and how often the days like this went wrong
+function Verdict({ view }: { view: CanaryView }) {
   const ui = useUi();
   const { t } = ui;
-  const [period, setPeriod] = useState<Period>('p5y');
+  const { careful, falls, dates, asOf } = view;
+  const rates = (
+    [
+      ['usual', falls.usual, !careful],
+      ['careful', falls.careful, careful],
+    ] as const
+  ).flatMap(([side, rate, now]) =>
+    rate === null ? [] : [{ side, rate, now }],
+  );
+
+  return (
+    <section className="panel">
+      <When asOf={asOf} />
+      <div className="verdict">
+        <div>
+          <h1>
+            {t('nowIs')}{' '}
+            <span className={careful ? 'is-sell' : undefined}>
+              {t(careful ? 'careful' : 'usual')}
+            </span>
+          </h1>
+          <p>{t(careful ? 'carefulDo' : 'usualDo', { v: FALL })}</p>
+        </div>
+        <div>
+          <h2>{t('fellOften', { v: FALL })}</h2>
+          <dl className="odds">
+            {rates.map(({ side, rate, now }) => (
+              <div key={side} className={now ? 'on' : undefined}>
+                <dt>{t(`${side}Days`)}</dt>
+                <dd>
+                  <span aria-hidden="true">
+                    <i style={{ width: `${rate}%` }} />
+                  </span>
+                  <b>{rate}%</b>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="sub">
+            {t('fellNote', {
+              // The first is the last close of the year before
+              a: dates[1].slice(0, 4),
+              b: asOf.slice(0, 4),
+            })}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function History({ view }: { view: CanaryView }) {
+  const { t } = useUi();
+  const [period, setPeriod] = useState<Period>('p1y');
   const { dates, flee, spy } = view;
-  const end = dates.length - 1;
   const from = startOf(dates, period);
-  const leads = leadsOf(flee);
-  const all = crossesOf(leads);
-  const inside = all.filter((i) => i > from);
-  const now = Math.round(flee[end]);
-  const latest = all[all.length - 1];
-  const total = view.rows.length;
-  const out = view.rows.filter(({ defense }) => defense === 100).length;
-  const stay = view.rows.filter(({ defense }) => defense === 0).length;
 
   return (
     <section className="panel">
       <div className="headbar">
-        <div>
-          <h1 className="h2">{t('canary')}</h1>
-          <When asOf={view.asOf} />
-        </div>
+        <h2 className="h2">{t('carefulChart')}</h2>
         <PeriodChoice value={period} onChange={setPeriod} />
       </div>
-      <div className="versus">
-        {(
-          [
-            ['flee', now],
-            ['stay', 100 - now],
-          ] as const
-        ).map(([side, share]) => (
-          <p key={side}>
-            <span>
-              <i style={{ background: `var(--${side})` }} />
-              {t(side)}
-            </span>
-            <b
-              className={share >= 50 ? 'most' : undefined}
-              style={{ color: `var(--${side}-on)` }}
-            >
-              {share}%
-            </b>
-          </p>
-        ))}
-        {latest !== undefined && (
-          <p className="b last">
-            {t(flee[latest] > 50 ? 'fleeSince' : 'staySince', {
-              d: ui.day(dates[latest], true),
-            })}
-          </p>
-        )}
-      </div>
-      <Crossing
+      <CarefulChart
         dates={dates.slice(from)}
         flee={flee.slice(from)}
-        leads={leads.slice(from)}
         spy={spy.slice(from)}
-        crosses={inside.map((i) => i - from)}
       />
       <p className="row sub key">
         <span className="row">
           <i className="zone" />
-          {t('fleeZone')}
+          {t('carefulFrom', { v: CAUTION })}
         </span>
       </p>
-      <h2 className="h3 turns-head">{t('crosses', { n: inside.length })}</h2>
-      {inside.length ? (
-        <ul className="turns">
-          {inside
-            .slice(-shownCrosses)
-            .reverse()
-            .map((i) => {
-              const next = all[all.indexOf(i) + 1];
-              const toFlee = flee[i] > 50;
-              return (
-                <li key={i}>
-                  <span className="sub">{ui.day(dates[i], true)}</span>
-                  <b>
-                    <i
-                      style={{
-                        background: `var(--${toFlee ? 'flee' : 'stay'})`,
-                      }}
-                    />
-                    {t(toFlee ? 'toFlee' : 'toStay')}
-                  </b>
-                  <span>
-                    <span className="sub">
-                      {t(next === undefined ? 'spySince' : 'spyUntil')}
-                    </span>{' '}
-                    <Pct value={returnOf(spy, i, next ?? end)} />
-                  </span>
-                </li>
-              );
-            })}
-        </ul>
-      ) : (
-        <p className="sub">{t('noCross')}</p>
-      )}
-      <p className="sub counted">
-        {t('fleeCount', { n: total, a: out, b: total - out - stay, c: stay })}
-        <br />
-        {t('gaugeNote', { n: total })}
-      </p>
+      <p className="sub hint0">{t('gaugeNote', { n: view.rows.length })}</p>
+    </section>
+  );
+}
+
+// A strategy trades on its own day whatever the canary says
+const nearest = 3;
+function NextDays({ days }: { days: CanaryView['days'] }) {
+  const ui = useUi();
+  const { t } = ui;
+  const { watched } = useSettings();
+  const byDay = days.toSorted((a, b) => a.next.localeCompare(b.next));
+  const mine = byDay.filter(({ name }) => watched.includes(name));
+  const shown = mine.length ? mine : byDay.slice(0, nearest);
+
+  return (
+    <section className="panel">
+      <h2 className="h2">{t(mine.length ? 'myDays' : 'nextDays')}</h2>
+      <ul className="soon">
+        {shown.map(({ name, holdings, next }) => (
+          <li key={name}>
+            <Link className="row" href={ui.path(name)}>
+              <Tile name={name} />
+              <Names name={name} />
+            </Link>
+            <Stack holdings={holdings} />
+            <b>{ui.day(next)}</b>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -564,7 +519,7 @@ function Coal({ row }: { row: CanaryView['rows'][number] }) {
               <b>{jobs ? t('ue') : bird.name}</b>
               <span>
                 <em>{t(`b_${bird.measure}` as Word)}</em>{' '}
-                {signed(bird.score, ui.unit(bird.measure))}
+                {ui.score(bird.score, bird.measure)}
               </span>
               <span className="sr">{t(bird.fine ? 'birdOn' : 'birdOff')}</span>
             </>
@@ -601,7 +556,9 @@ export function CanaryScreen({ view }: { view: CanaryView }) {
   const { t } = useUi();
   return (
     <>
+      <Verdict view={view} />
       <History view={view} />
+      <NextDays days={view.days} />
       <section className="panel">
         <h2 className="h2">{t('market')}</h2>
         <p className="sub hint0">{t('marketNote')}</p>

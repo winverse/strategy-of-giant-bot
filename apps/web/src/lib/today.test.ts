@@ -64,25 +64,15 @@ it('마지막 종가에 신호가 나온 전략만 할 일이 되고, 같은 일
   expect(next).toEqual({ date: '2027-01-08', names: ['PAA'] });
 });
 
-it('매일 확인하는 전략은 바뀐 날만 할 일이 되고, 다음 신호 날짜에는 넣지 않는다', () => {
-  const daily = (before: string, now: string) =>
-    view(
-      strategy('HAA', ['SPY', 'SPY', 'SPY'], '2026-12-23', '2027-01-08'),
-      strategy('CANARY', [before, before, now], asOf, '2027-01-04', 'daily'),
-    );
-
-  expect(daily('SPY', 'SPY').tasks).toEqual([]);
-  expect(daily('SPY', 'BIL').tasks).toEqual([
+it('사고팔지 않는 전략은 할 일에도 다음 신호에도 넣지 않는다', () => {
+  const { tasks, next } = view(
     {
-      kind: 'swap',
-      from: 'stock',
-      to: 'short',
-      on: '2027-01-04',
-      names: ['CANARY'],
+      ...strategy('SP500', ['SPY', 'SPY', 'SPY'], asOf, '2027-01-01', 'fixed'),
+      plan: 'never',
     },
-  ]);
-  expect(daily('SPY', 'BIL').next).toEqual({
-    date: '2027-01-08',
-    names: ['HAA'],
-  });
+    strategy('HAA', ['SPY', 'SPY', 'BIL']),
+  );
+
+  expect(tasks.flatMap(({ names }) => names)).toEqual(['HAA']);
+  expect(next).toEqual({ date: '2027-01-29', names: ['HAA'] });
 });

@@ -1,20 +1,19 @@
 import { addDay, keysOf, nextRebalance, toTime } from '#plan/calendar';
 import {
-  crossingName,
   fixedNames,
   isFixed,
+  ownNames,
   planTickers,
   signalNames,
   watchedOf,
   weightsOf,
 } from '#plan/catalog';
-import { crossingOf } from '#plan/crossing';
 import type {
-  CrossingName,
   Every,
   Gauge,
   Holding,
   KoreaPlans,
+  OwnName,
   PlanName,
   PlanRecord,
   Plans,
@@ -25,7 +24,7 @@ import type {
 import { alignTo, joinAll, joinsOf, koreaNames, toKorea } from '#plan/korea';
 import type { Readings } from '#plan/readings';
 import { rules } from '#plan/signals';
-import { createSimulator, nextCloses } from '#plan/simulate';
+import { averageHeld, createSimulator } from '#plan/simulate';
 import type { KoreaClose } from '#price/korea.client';
 
 // What the strategies are bought with
@@ -75,46 +74,14 @@ export const createBook = (read: Readings) => {
   const dates = days.slice(start);
   const asOf = days[days.length - 1];
 
-  const own = Object.fromEntries(
-    signalNames.map((name) => [
+  const signals = Object.fromEntries(
+    [...signalNames, ...ownNames].map((name) => [
       name,
       days.map((date) => rules[name](read, date)),
     ]),
-  ) as Record<SignalName, Signal[]>;
-  const crossing = crossingOf(
-    days.map((_, day) =>
-      round(
-        signalNames
-          .flatMap((name) => own[name][day].holdings)
-          .reduce((sum, { defenseRatio }) => sum + defenseRatio, 0) /
-          signalNames.length,
-      ),
-    ),
-  );
-  const signals: Record<SignalName | CrossingName, Signal[]> = {
-    ...own,
-    [crossingName]: crossing,
-  };
-  // What the crossing had in stocks on average, for a fixed mix beside it. A
-  // day's return belongs to the signal of two closes before
-  const inStocks = Math.round(
-    dates
-      .slice(1)
-      .map((_, i) => crossing[Math.max(0, start + i - 1)])
-      .flatMap(({ holdings }) => holdings)
-      .reduce((sum, { ratio, defenseRatio }) => sum + ratio - defenseRatio, 0) /
-      (dates.length - 1),
-  );
-  const still = `SPY ${inStocks}/BIL ${100 - inStocks}`;
+  ) as Record<SignalName | OwnName, Signal[]>;
   const weights = Object.fromEntries(
-    Object.entries({
-      ...weightsOf,
-      SPY: [['SPY', 100]] as [string, number][],
-      [still]: [
-        ['SPY', inStocks],
-        ['BIL', 100 - inStocks],
-      ] as [string, number][],
-    }).map(([name, rows]) => [
+    Object.entries(weightsOf).map(([name, rows]) => [
       name,
       rows.map(
         ([ticker, ratio]): Holding => ({
@@ -134,25 +101,21 @@ export const createBook = (read: Readings) => {
   const heldOn = (name: string, day: number) =>
     name in weights
       ? weights[name]
-      : signals[name as SignalName | CrossingName][day].holdings;
+      : signals[name as SignalName | OwnName][day].holdings;
   const home: Market = {
     simulator: createSimulator({ days, start, closes }, heldOn),
     toOwn: (holdings) => holdings,
   };
 
-  // The eleven signals are known only after a close, so this one trades at the
-  // next. The others trade at the close they read, as they were published
-  const nextClose: Market = {
-    ...home,
-    simulator: createSimulator(
-      {
-        days,
-        start,
-        closes,
-        fills: nextCloses(closes),
-      },
-      heldOn,
-    ),
+  // What a strategy of ours held on average, kept fixed: what its timing adds
+  const stillOf = (name: OwnName, plan: string) => {
+    const still = `${name} ${plan}`;
+    weights[still] ??= averageHeld(
+      home.simulator.run(name, plan).days,
+      { start, end: days.length - 1 },
+      (day) => heldOn(name, day),
+    );
+    return still;
   };
 
   const record = (name: PlanName, day: number): PlanRecord => {
@@ -196,6 +159,8 @@ export const createBook = (read: Readings) => {
       return { ...own, holdings: toOwn(own.holdings) };
     };
     const fixed = isFixed(name);
+    // A single holding has nothing to put back
+    const still = fixed && weights[name].length === 1;
     const picked = `${every[0]}${on}`;
     const plan = fixed
       ? 'y'
@@ -230,12 +195,17 @@ export const createBook = (read: Readings) => {
 
     return {
       name,
-      kind: fixed ? 'fixed' : name === crossingName ? 'daily' : 'signal',
-      plan,
-      rankPlan,
+      kind: fixed
+        ? 'fixed'
+        : (ownNames as string[]).includes(name)
+          ? 'own'
+          : 'signal',
+      plan: still ? 'never' : plan,
+      rankPlan: still ? 'never' : rankPlan,
       line: run.line.map((value) => round(value, 4)),
       rankLine: ranked.line.map((value) => round(value, 4)),
       movesPerYear: round(run.moves / years, 1),
+      tradedPerYear: round((run.traded / years) * 100, 1),
       next: nextRebalance(plan, asOf),
       now,
       previous: before === undefined ? null : recordOf(before),
@@ -291,15 +261,20 @@ export const createBook = (read: Readings) => {
       ...[...signalNames, ...fixedNames].map((name) =>
         view(home, name, every, on),
       ),
-      {
-        ...view(nextClose, crossingName, 'day', 'best'),
-        peers: ['SPY', still].map((name) => ({
-          name,
-          line: home.simulator
-            .run(name, 'y')
-            .line.map((value) => round(value, 4)),
-        })),
-      },
+      ...ownNames.map((name) => {
+        const own = view(home, name, every, on);
+        return {
+          ...own,
+          peers: [
+            {
+              name: 'STILL',
+              line: home.simulator
+                .run(stillOf(name, own.plan), 'y')
+                .line.map((value) => round(value, 4)),
+            },
+          ],
+        };
+      }),
     ];
     const aside = strategies
       .filter(({ kind }) => kind === 'signal')

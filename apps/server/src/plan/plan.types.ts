@@ -14,10 +14,10 @@ export type SignalName =
   | 'BAA-G12'
   | 'LAA'
   | 'MA200';
-export type FixedName = 'AW' | 'PP' | 'GB' | 'BUF';
-// Reads the signal strategies themselves, so it is not one of them
-export type CrossingName = 'CANARY';
-export type PlanName = SignalName | FixedName | CrossingName;
+export type FixedName = 'AW' | 'PP' | 'GB' | 'BUF' | 'SP500';
+// Made here, so it does not count among the published ones
+export type OwnName = 'AI-GLIDE';
+export type PlanName = SignalName | FixedName | OwnName;
 // The same rules, bought with ETFs listed in Korea
 export type KoreaName =
   'K-HAA' | 'K-GTAA' | 'K-MA200' | 'K-AW' | 'K-PP' | 'K-BUF';
@@ -63,9 +63,9 @@ export type PlanMonth = PlanRecord & {
 
 export type PlanView = {
   name: PlanName;
-  // 'daily' is checked at every close, whatever day was asked for
-  kind: 'signal' | 'fixed' | 'daily';
-  // Rebalancing day in force, and the one ranks use
+  // 'own' is ours, left out of what the 'signal' ones say together
+  kind: 'signal' | 'fixed' | 'own';
+  // Rebalancing day in force, and the one ranks use; 'never' for one holding
   plan: string;
   rankPlan: string;
   // Value by day, 100 at the first of `dates`
@@ -73,6 +73,8 @@ export type PlanView = {
   rankLine: number[];
   // Times a year the holdings change
   movesPerYear: number;
+  // Bought and sold in a year, in percent of the portfolio
+  tradedPerYear: number;
   next: string;
   now: PlanRecord;
   // The last different holdings before `now`
@@ -87,8 +89,7 @@ export type PlanView = {
   months: PlanMonth[];
   // Final value for every day of the month (or week) one could pick
   finals: Record<string, number>;
-  // Lines to hold it against: stocks alone, and a fixed mix with as much in
-  // stocks as it had on average
+  // A line to hold our own against: a fixed mix of what it held on average
   peers?: { name: string; line: number[] }[];
 };
 

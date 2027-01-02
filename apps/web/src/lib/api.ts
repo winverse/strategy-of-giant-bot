@@ -29,12 +29,14 @@ export type PlanMonth = PlanRecord & {
 };
 export type PlanView = {
   name: string;
-  kind: 'signal' | 'fixed' | 'daily';
+  kind: 'signal' | 'fixed' | 'own';
   plan: string;
   rankPlan: string;
   line: number[];
   rankLine: number[];
   movesPerYear: number;
+  // Percent of the portfolio bought and sold in a year
+  tradedPerYear: number;
   next: string;
   now: PlanRecord;
   previous: PlanRecord | null;

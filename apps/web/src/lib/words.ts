@@ -101,6 +101,10 @@ export const words = {
   ],
   benchmark: ['비교 기준', 'Benchmark'],
   noChange: ['변경 없음', 'No change'],
+  onlyRule: [
+    '신호도 리밸런싱도 없이 S&P 500 하나만 계속 들고 있어요',
+    'No signals, no rebalancing. Just hold the S&P 500.',
+  ],
   holdRule: [
     '신호 없이 매년 마지막 거래일에 이 비중으로 맞춰요',
     'No signals. Reset to these weights on the last trading day of each year.',
@@ -119,6 +123,7 @@ export const words = {
   onLast: ['매달 말일', 'Monthly at month-end'],
   onWeek: ['매주 {d}요일', 'Every {d}'],
   lastDay: ['말일', 'Last'],
+  neverTrades: ['매매 없음', 'No trades'],
   yearEnd: ['매년 말', 'Year-end'],
   dayReturns: ['리밸런싱 날짜별 수익률', 'Returns by rebalancing day'],
   day_chosen: ['선택한 날', 'Selected'],
@@ -133,26 +138,33 @@ export const words = {
     '과거에 가장 유리했던 날은 결과를 보고 고른 것이라 수익률이 높아 보일 수 있어요. 앞으로도 유리하다는 뜻은 아니에요',
     'The best past day is chosen in hindsight, which can make returns look better. It may not be the best day in the future.',
   ],
-  checkedDaily: ['매일 종가로 확인', 'Checked at every close'],
-  dailyAim: [
-    'S&P 500보다 많이 버는 전략이 아니라, 크게 떨어지는 일을 줄이려는 전략이에요',
-    'It aims for smaller falls, not for beating the S&P 500.',
+  ownAi: [
+    'AI가 만든 규칙대로 계산해요. AI가 매일 판단하지는 않아요',
+    'AI designed the rule. Daily figures just follow it; no AI decides them.',
   ],
-  dailyMiss: [
-    '팔았을 때보다 비싸게 다시 살 때가 많고, 빠른 반등은 놓쳐요',
-    'It often buys back at a higher price than it sold for, and misses quick rebounds.',
+  ownAim: [
+    '큰 하락을 줄이는 게 목표예요. 평균 비중을 그대로 유지했을 때와 수익률은 비슷했어요',
+    'It aims to limit large falls. Returns were similar with its average weights held fixed.',
   ],
-  dailyFit: [
-    '55%와 45%는 과거 결과를 보고 고른 숫자예요. 수수료와 세금을 내면 수익률은 더 낮아져요',
-    'The 55% and 45% lines were picked with past results in view. Costs and taxes lower the returns.',
+  ownMiss: [
+    '갑작스러운 급락은 피하기 어렵고, 반등 때는 덜 올라요',
+    'Sudden drops still hurt, and rebounds are smaller.',
   ],
-  dailyOther: [
-    '신호 전략을 매일 다시 계산해서, 카나리아 화면의 숫자와 달라요',
-    'It recalculates every signal strategy daily, so its figure differs from the Canary page.',
+  ownTax: [
+    '과거에는 해외주식 세금을 빼면 S&P 500을 계속 들고 있을 때보다 수익률이 낮았어요',
+    'After Korean tax on overseas stocks, past returns trailed holding the S&P 500.',
+  ],
+  ownFit: [
+    'AI 모델 4개가 만든 규칙 12개 중 하나예요. 정해 둔 시험을 모두 통과했지만 앞으로도 통할지는 몰라요',
+    'One of 12 rules from four AI models. It passed every set test, but may not keep working.',
   ],
   dailyNote: [
     '매일 종가로 신호를 다시 계산해요. 거래가 잦아 비용이 크게 늘 수 있어요',
     'Signals are recalculated at each close. Frequent trading can significantly raise costs.',
+  ],
+  fees: [
+    '수수료가 거래마다 {r}%면 연 약 {v}% (수익률에 미반영)',
+    'At {r}% per trade, fees are about {v}% a year (not in the returns)',
   ],
   moves: ['종목 교체 연 {v}회', '{v} holdings changes per year'],
   strategy: ['전략', 'Strategy'],
@@ -187,17 +199,12 @@ export const words = {
   insteadOf: ['{n} 대신', 'Instead of {n}'],
   picks: ['배분 규칙', 'Allocation rules'],
   buys: ['현재 비중', 'Target weights'],
-  flee: ['도망칠 때', 'Time to step aside'],
-  stay: ['살 때', 'Time to buy'],
   gaugeNote: [
     '시장에 따라 비중을 바꾸는 전략 {n}개가 방어로 옮긴 비중을 평균했어요. 투자 권유는 아니에요',
     'The average share {n} adaptive strategies have moved to defense. Not investment advice.',
   ],
-  fleeCount: [
-    '{n}개 전략 중 전부 방어 {a}개, 일부 방어 {b}개, 공격 {c}개',
-    'Of {n} strategies: {a} fully in defense, {b} partly, {c} on offense',
-  ],
   ue: ['실업률', 'Unemployment'],
+  downside: ['하락 변동성', 'Downside volatility'],
   b_score: ['점수', 'Score'],
   b_avg10: ['평균 대비', 'vs. avg.'],
   b_avg13: ['평균 대비', 'vs. avg.'],
@@ -206,6 +213,7 @@ export const words = {
   b_bill: ['BIL 대비', 'vs. BIL'],
   b_ret136: ['평균 수익률', 'Avg. return'],
   u_score: ['점수', 'Score'],
+  u_wins: ['단기채를 앞선 기간', 'Periods ahead of T-bills'],
   u_avg10: ['10개월 평균 대비', 'vs. 10-month avg.'],
   u_avg13: ['13개월 평균 대비', 'vs. 13-month avg.'],
   u_avg200: ['200일 평균 대비', 'vs. 200-day avg.'],
@@ -240,7 +248,6 @@ export const words = {
   today: ['지금', 'Now'],
   moved: ['변화', 'Change'],
   todo: ['오늘 할 일', 'To do today'],
-  do_on: ['{d} 종가에 {a}', '{a} at the {d} close'],
   do_swap: ['{a} 팔고 {b} 사기', '{a} → {b}'],
   do_inside: ['같은 자산 안에서 종목 바꾸기', 'Swap ETFs in the same asset'],
   do_even: ['정해진 비중으로 맞추기', 'Rebalance to fixed weights'],
@@ -270,21 +277,39 @@ export const words = {
   birds: ['전략별 카나리아', 'Canaries by strategy'],
   birdOn: ['이상 없음', 'All clear'],
   birdOff: ['위험 신호', 'Warning'],
-  fleeAt: ['도망칠 때 {v}%', 'Step aside {v}%'],
-  fleeSince: [
-    '{d}부터 도망칠 때가 더 많아요',
-    'Step aside has been ahead since {d}',
+  fleeAt: ['방어 {v}%', 'Defense {v}%'],
+  nowIs: ['지금은', 'Right now:'],
+  careful: ['조심할 때', 'be careful'],
+  usual: ['평소 수준', 'usual risk'],
+  carefulDo: [
+    '주식이 {v}% 넘게 빠져도 괜찮은 비중인지 살펴보세요',
+    'Ask whether you could live with your stocks falling over {v}%.',
   ],
-  staySince: ['{d}부터 살 때가 더 많아요', 'Buy has been ahead since {d}'],
-  fleeLine: ['도망칠 때', 'Step aside'],
-  stayLine: ['살 때', 'Buy'],
-  fleeZone: ['도망칠 때가 더 많은 기간', 'Step aside is ahead'],
-  crosses: ['교차 {n}번', 'Crossovers: {n}'],
-  toFlee: ['도망칠 때로 바뀜', 'Shifted to Step aside'],
-  toStay: ['살 때로 바뀜', 'Shifted to Buy'],
-  noCross: ['이 기간에는 교차한 날이 없어요', 'No crossovers in this period'],
-  spyUntil: ['다음 교차까지 S&P 500', 'S&P 500 until next crossover'],
-  spySince: ['지금까지 S&P 500', 'S&P 500 so far'],
+  usualDo: [
+    '다음 신호는 아래 날짜에 확인할 수 있어요',
+    'See the next signal days below.',
+  ],
+  fellOften: [
+    '3개월 안에 S&P 500이 {v}% 넘게 빠졌던 날의 비율',
+    'Days followed by an S&P 500 fall of over {v}% within 3 months',
+  ],
+  fellNote: [
+    '{a}~{b}년 기록. 조심할 때라고 꼭 떨어지는 건 아니에요',
+    'From {a}–{b}. Being careful does not mean a fall is certain.',
+  ],
+  usualDays: ['평소', 'Usual'],
+  carefulDays: ['조심할 때', 'Careful'],
+  carefulChart: ['조심할 때와 S&P 500', 'Times to be careful and the S&P 500'],
+  carefulFrom: [
+    '조심할 때 (방어 비중 {v}%부터)',
+    'Time to be careful ({v}% or more in defense)',
+  ],
+  inDefense: ['전략들의 방어 비중', 'Strategies’ share in defense'],
+  myDays: [
+    '내 전략은 이날만 보면 돼요',
+    'Your strategies: check on these days',
+  ],
+  nextDays: ['다음 신호 날', 'Next signal days'],
   since: ['{d}부터', 'Since {d}'],
   c_HAA: [
     'TIP이 0 이하면 전부 방어로. 아니면 상위 4개 중 0 이하인 종목마다 25%씩',
@@ -371,7 +396,7 @@ export const words = {
   's_BAA-G4': ['과감한 자산배분 공격형', 'Bold Asset Allocation, aggressive'],
   's_BAA-G12': ['과감한 자산배분 균형형', 'Bold Asset Allocation, balanced'],
   s_LAA: ['느긋한 자산배분', 'Lethargic Asset Allocation'],
-  s_CANARY: ['주식과 단기채를 오가는 전략', 'Stocks, or mostly T-bills'],
+  's_AI-GLIDE': ['추세를 따라 조금씩 옮기는 전략', 'Gradual trend following'],
   s_MA200: ['S&P 500 추세 추종', 'S&P 500 trend following'],
   s_AW: [
     '주식 30% · 국채 55% · 금·원자재 15%',
@@ -397,15 +422,18 @@ export const words = {
     '주식 2종·국채 2종·금 20%씩',
     '20% each in two stock funds, two Treasury funds and gold',
   ],
+  s_SP500: ['S&P 500만 사서 그대로 보유', 'Buy the S&P 500 and hold it'],
   s_BUF: [
     'S&P 500 90% · 단기 국채 10%',
     '90% S&P 500 · 10% short-term Treasuries',
   ],
-  n_CANARY: ['카나리아 55/45', 'Canary 55/45'],
+  'n_AI-GLIDE': ['AI-Glide', 'AI-Glide'],
+  n_STILL: ['평균 비중 고정', 'Fixed average mix'],
   n_MA200: ['200일선', '200-day average'],
   n_AW: ['올웨더', 'All Weather'],
   n_PP: ['영구 포트폴리오', 'Permanent Portfolio'],
   n_GB: ['골든 버터플라이', 'Golden Butterfly'],
+  n_SP500: ['Only S&P 500', 'Only S&P 500'],
   n_BUF: ['버핏 90/10', 'Buffett 90/10'],
   r_GEM1: [
     'SPY의 12개월 수익률을 BIL과 비교해요',
@@ -488,16 +516,19 @@ export const words = {
     'Unemployment above and SPY below their averages',
   ],
   r_LAA3: ['QQQ 25%를 SHY로', 'The 25% in QQQ moves to SHY'],
-  r_CANARY1: [
-    '매일 종가에 신호 전략 11개의 방어 비중을 평균 내요',
-    'Average the defensive share of 11 signal strategies at each close',
+  'r_AI-GLIDE1': [
+    '세 ETF를 합쳐 최근 60거래일의 하락 변동성을 구해요',
+    'Measure the combined downside volatility of the three ETFs over the last 60 trading days',
   ],
-  w_CANARY2: ['45%보다 낮아지면', 'Once below 45%'],
-  r_CANARY2: ['다음 거래일 종가에 SPY 100%', '100% in SPY at the next close'],
-  w_CANARY3: ['55%보다 높아지면', 'Once above 55%'],
-  r_CANARY3: [
-    '다음 거래일 종가에 BIL 90%, SPY 10%',
-    '90% in BIL and 10% in SPY at the next close',
+  'w_AI-GLIDE2': ['SPY 50% · QQQ 25% · GLD 25%', '50% SPY · 25% QQQ · 25% GLD'],
+  'r_AI-GLIDE2': [
+    'ETF마다 절반에서 시작해요. 최근 1~12개월 중 단기채를 앞선 기간마다 나머지의 1/12씩 더해요',
+    'Each starts at half. Add 1/12 of the rest for each 1 to 12 month period it beat T-bills',
+  ],
+  'w_AI-GLIDE3': ['나머지는 BIL', 'The rest in BIL'],
+  'r_AI-GLIDE3': [
+    '하락 변동성이 12%를 넘으면 세 ETF를 같은 비율로 줄여 BIL로 옮겨요',
+    'Above 12% downside volatility, cut all three by the same ratio and move it to BIL',
   ],
   r_MA2001: [
     'SPY를 200일 평균과 비교해요',

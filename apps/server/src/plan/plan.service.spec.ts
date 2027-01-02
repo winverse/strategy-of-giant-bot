@@ -101,7 +101,7 @@ describe('PlanService', () => {
     expect(prices.getPrices).toHaveBeenCalledTimes(planTickers.length);
     expect(plans.asOf).toBe('2026-12-28');
     expect(plans.dates[0]).toBe('2020-12-31');
-    expect(plans.strategies).toHaveLength(16);
+    expect(plans.strategies).toHaveLength(17);
     expect(plans.strategies[0].months).toHaveLength(24);
   });
 
@@ -130,10 +130,36 @@ describe('PlanService', () => {
     }
   });
 
-  it('카나리아 전략은 신호 전략의 평균에 들지 않도록 따로 표시한다', async () => {
+  it('직접 만든 전략은 평균에서 빼고, 리밸런싱 날짜는 다른 전략처럼 따른다', async () => {
+    const { service } = createService();
+    const ownOn = async (every: string, on?: string) => {
+      const { strategies } = await service.getPlans(every, on);
+      return strategies.at(-1);
+    };
+
+    const monthly = await ownOn('month', '15');
+    expect(monthly).toMatchObject({
+      name: 'AI-GLIDE',
+      kind: 'own',
+      plan: 'm15',
+      next: '2027-01-15',
+    });
+    expect(Object.keys(monthly?.finals ?? {})).toHaveLength(31);
+    expect(monthly?.peers?.map(({ name }) => name)).toEqual(['STILL']);
+    expect(await ownOn('week', '3')).toMatchObject({ plan: 'w3' });
+    expect(await ownOn('day')).toMatchObject({ plan: 'd' });
+  });
+
+  it('S&P 500만 드는 전략은 사고팔지 않는다', async () => {
     const { service } = createService();
     const { strategies } = await service.getPlans();
-    expect(strategies.at(-1)).toMatchObject({ name: 'CANARY', kind: 'daily' });
+
+    expect(strategies.find(({ name }) => name === 'SP500')).toMatchObject({
+      kind: 'fixed',
+      plan: 'never',
+      movesPerYear: 0,
+      now: { holdings: [{ name: 'SPY', ratio: 100 }] },
+    });
   });
 
   it('한 달 전에 들고 있던 것은 그날까지의 마지막 신호다', async () => {

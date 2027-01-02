@@ -26,14 +26,15 @@ const makers: Record<string, string> = {
   PP: 'Harry Browne',
   GB: 'Portfolio Charts',
   BUF: 'Warren Buffett',
-  CANARY: 'Stratitan · 2027',
+  SP500: 'John C. Bogle · 1976',
+  'AI-GLIDE': 'Stratitan · 2027',
 };
 export const makerOf = (name: string): string | undefined =>
   makers[baseOf(name)];
 
 export const strategyNames = [
   ...['HAA', 'DAA', 'VAA', 'GTAA', 'GEM', 'ADM', 'PAA', 'BAA-G4', 'BAA-G12'],
-  ...['LAA', 'MA200', 'AW', 'PP', 'GB', 'BUF', 'CANARY'],
+  ...['LAA', 'MA200', 'AW', 'PP', 'GB', 'BUF', 'SP500', 'AI-GLIDE'],
 ];
 export const isStrategy = (name: string) =>
   strategyNames.includes(baseOf(name));
@@ -43,7 +44,7 @@ const published: Record<string, string> = {
   HAA: '2023-03-01',
   'BAA-G4': '2022-08-01',
   'BAA-G12': '2022-08-01',
-  CANARY: '2027-01-02',
+  'AI-GLIDE': '2027-01-02',
 };
 export const daysBeforePublished = (name: string, dates: string[]) => {
   const day = published[baseOf(name)];
@@ -57,13 +58,14 @@ const tiles: Record<string, string> = {
   'BAA-G12': 'G12',
   MA200: '200',
   BUF: '9:1',
-  CANARY: '55',
+  SP500: '500',
+  'AI-GLIDE': 'AI',
   [MIX]: '6:4',
 };
 export const tileOf = (name: string) => tiles[baseOf(name)] ?? baseOf(name);
 
 export const UNEMPLOYMENT = 'UE';
-export const FLEE = 'FLEE';
+export const RISK = 'RISK';
 
 // What a strategy decides by: its canaries, or without any its offensive ETFs
 export const birdsOf = (strategy: string, watched: Watched[]) => {
@@ -77,16 +79,19 @@ export const birdsOf = (strategy: string, watched: Watched[]) => {
       const fine =
         x.name === UNEMPLOYMENT
           ? score <= 0
-          : strategy === 'VAA'
-            ? score >= 0
-            : score > 0;
+          : x.name === RISK
+            ? score <= 12
+            : strategy === 'VAA'
+              ? score >= 0
+              : score > 0;
       return { ...x, score, fine };
     });
 };
 
 export type Measure =
   | 'jobs'
-  | 'flee'
+  | 'risk'
+  | 'wins'
   | 'avg10'
   | 'avg13'
   | 'avg200'
@@ -102,7 +107,8 @@ export const measureOf = (
   { name, group }: Pick<Watched, 'name' | 'group'>,
 ): Measure => {
   if (name === UNEMPLOYMENT) return 'jobs';
-  if (name === FLEE) return 'flee';
+  if (name === RISK) return 'risk';
+  if (strategy === 'AI-GLIDE') return 'wins';
   if (strategy === 'GTAA') return 'avg10';
   if (strategy === 'PAA') return 'avg13';
   if (strategy === 'GEM') return group === 'canary' ? 'bill' : 'ret12';

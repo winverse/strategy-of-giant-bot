@@ -1,6 +1,6 @@
 import type {
-  CrossingName,
   FixedName,
+  OwnName,
   PlanName,
   SignalName,
   Watched,
@@ -20,8 +20,8 @@ export const signalNames: SignalName[] = [
   'LAA',
   'MA200',
 ];
-export const fixedNames: FixedName[] = ['AW', 'PP', 'GB', 'BUF'];
-export const crossingName: CrossingName = 'CANARY';
+export const fixedNames: FixedName[] = ['AW', 'PP', 'GB', 'BUF', 'SP500'];
+export const ownNames: OwnName[] = ['AI-GLIDE'];
 
 type Groups = Partial<Record<'canary' | 'offense' | 'defense', string[]>>;
 
@@ -44,10 +44,17 @@ const boldDefense: Ticker[] = ['TIP', 'DBC', 'BIL', 'IEF', 'TLT', 'LQD', 'BND'];
 
 // Unemployment is watched like a ticker but never bought
 export const UNEMPLOYMENT = 'UE';
-// So is the share of the signal strategies' money in defense
-export const FLEE = 'FLEE';
+// So is the downside volatility of a strategy's own basket
+export const RISK = 'RISK';
 
-export const groupsOf: Record<SignalName | CrossingName, Groups> = {
+// Percent of AI-Glide's money each one may have
+export const glideBudgets: Partial<Record<Ticker, number>> = {
+  SPY: 50,
+  QQQ: 25,
+  GLD: 25,
+};
+
+export const groupsOf: Record<SignalName | OwnName, Groups> = {
   HAA: tickersByStrategy.HAA,
   DAA: tickersByStrategy.DAA,
   VAA: tickersByStrategy.VAA,
@@ -70,7 +77,11 @@ export const groupsOf: Record<SignalName | CrossingName, Groups> = {
     defense: ['SHY'],
   },
   MA200: { canary: ['SPY'], offense: ['SPY'], defense: ['BIL'] },
-  CANARY: { canary: [FLEE], offense: ['SPY'], defense: ['BIL'] },
+  'AI-GLIDE': {
+    canary: [RISK],
+    offense: Object.keys(glideBudgets),
+    defense: ['BIL'],
+  },
 };
 
 // Percent, put back on the last trading day of each year
@@ -99,6 +110,7 @@ export const weightsOf: Record<FixedName | '60/40', [Ticker, number][]> = {
     ['SPY', 90],
     ['SHY', 10],
   ],
+  SP500: [['SPY', 100]],
   '60/40': [
     ['SPY', 60],
     ['AGG', 40],
@@ -109,7 +121,7 @@ export const isFixed = (name: PlanName): name is FixedName =>
   (fixedNames as string[]).includes(name);
 
 export const watchedOf = (
-  name: SignalName | CrossingName,
+  name: SignalName | OwnName,
 ): Omit<Watched, 'score'>[] =>
   (['canary', 'offense', 'defense'] as const).flatMap((group) =>
     (groupsOf[name][group] ?? []).map((ticker) => ({ name: ticker, group })),

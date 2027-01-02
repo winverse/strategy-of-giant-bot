@@ -12,7 +12,7 @@ import type { Quote } from '@/lib/api';
 import { kindOf, kinds } from '@/lib/etfs';
 import type { Unit } from '@/lib/indicators';
 import { type Period, startOf } from '@/lib/series';
-import { share, signed, toneOf, usd } from '@/lib/ui';
+import { share, toneOf, usd } from '@/lib/ui';
 import type { EtfView } from '@/lib/views';
 import type { Word } from '@/lib/words';
 
@@ -66,7 +66,7 @@ export function Side({ view }: { view: EtfView }) {
             <Tile name={holder.name} />
             <Names name={holder.name}>
               {holder.measure && holder.score !== null
-                ? `${t(`u_${holder.measure}` as Word)} ${signed(holder.score, ui.unit(holder.measure))}`
+                ? `${t(`u_${holder.measure}` as Word)} ${ui.score(holder.score, holder.measure)}`
                 : ui.planDay(holder.plan)}
             </Names>
             <span className="num">
