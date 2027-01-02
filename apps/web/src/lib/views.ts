@@ -10,6 +10,7 @@ import type {
   Takes,
   Watched,
 } from '@/lib/api';
+import { fallsAfter, isCareful } from '@/lib/caution';
 import { returnOf, startOf } from '@/lib/series';
 import {
   baseOf,
@@ -100,7 +101,7 @@ export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
       const quote = quoteOf(name);
       return { ...quote, recent: quote.recent.slice(-60) };
     }),
-    defense: Math.round(plans.stepAside[plans.stepAside.length - 1]),
+    careful: isCareful(plans.stepAside[plans.stepAside.length - 1]),
     leaving: Object.fromEntries(
       signalsOf(plans).map((s) => [s.name, defenseOf(s.now.holdings)]),
     ),
@@ -125,8 +126,9 @@ export const toStrategy = (plans: AnyPlans, name: string) => {
     every: plans.every,
     name,
     fixed: own.kind === 'fixed',
-    daily: own.kind === 'daily',
-    peers: (own.peers ?? []).map(({ name }) => name),
+    own: own.kind === 'own',
+    // Our own opens beside just holding stocks, and beside its average mix
+    peers: own.peers ? ['SP500', ...own.peers.map(({ name }) => name)] : [],
     // Korea only
     joins: own.joins ?? [],
     plan: own.plan,
@@ -154,6 +156,7 @@ export const toStrategy = (plans: AnyPlans, name: string) => {
       })),
     finals: own.finals,
     movesPerYear: own.movesPerYear,
+    tradedPerYear: own.tradedPerYear,
     others: [
       ...(own.peers ?? []).map((peer) => ({
         name: peer.name,
@@ -202,20 +205,25 @@ const closesOn = (dates: string[], candles: Candle[]) => {
 
 export const toCanary = (plans: Plans, gauges: Gauge[], spy: Candle[]) => {
   const signals = signalsOf(plans);
-  const rows = signals.map(({ name, now }) => ({
+  const rows = signals.map(({ name, now, next }) => ({
     name,
     date: now.date,
+    next,
+    holdings: now.holdings.map(({ name, ratio }) => ({ name, ratio })),
     defense: defenseOf(now.holdings),
     birds: birdsOf(name, now.watched).map((bird) => ({
       ...bird,
       measure: measureOf(name, bird),
     })),
   }));
+  const closes = closesOn(plans.dates, spy);
   return {
     asOf: plans.asOf,
     dates: plans.dates,
     flee: plans.stepAside,
-    spy: closesOn(plans.dates, spy),
+    spy: closes,
+    careful: isCareful(plans.stepAside[plans.stepAside.length - 1]),
+    falls: fallsAfter(plans.stepAside, closes),
     rows,
     gauges,
   };

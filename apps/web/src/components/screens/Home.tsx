@@ -26,7 +26,7 @@ const stripNames: Record<string, Word> = { VEA: 'dev', TLT: 'longBond' };
 export function HomeScreen({
   ranking,
   strip,
-  defense,
+  careful,
   leaving,
   mostHeld,
   today,
@@ -40,7 +40,7 @@ export function HomeScreen({
   const from = startOf(dates, period);
   // Not our own: its lines were picked with these returns in view
   const ranked = rank(
-    rows.filter(({ kind }) => kind !== 'daily'),
+    rows.filter(({ kind }) => kind !== 'own'),
     from,
     order,
   );
@@ -101,7 +101,9 @@ export function HomeScreen({
               style={{ minHeight: 'var(--tap)' }}
             >
               <h2 className="h2">{t('canary')}</h2>
-              <b className="gone">{t('fleeAt', { v: defense })}</b>
+              <b className={`gone ${careful ? 'is-sell' : ''}`}>
+                {t(careful ? 'careful' : 'usual')}
+              </b>
             </Link>
             <div className="mini">
               {ranked

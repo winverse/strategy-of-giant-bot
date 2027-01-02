@@ -57,6 +57,8 @@ The web app also shows these. Their rules are in `apps/server/src/plan/signals.t
 | LAA, Keller 2019 | IWD, GLD, IEF and QQQ, 25% each; QQQ becomes SHY when unemployment is above its 12-month average and SPY below its 200-day average |
 | 200-day average | SPY above its 200-day average, else BIL |
 | All Weather, Permanent Portfolio, Golden Butterfly, Buffett 90/10 | fixed weights, put back at the end of every year |
+| Only S&P 500 | SPY, never traded; what the others are held against |
+| AI-Glide | our own, designed by AI models: SPY, QQQ and GLD by trend, less when losses grow, the rest in T-bills |
 
 On the site any strategy with a signal can be rebalanced monthly on any day, weekly on any weekday, or daily. The report stays on month-ends.
 
@@ -123,7 +125,7 @@ With `NODE_ENV=production` the server reads environment variables only (`apps/se
 `apps/server/src` is grouped by domain.
 
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
-- `plan/`: the 16 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
+- `plan/`: the 17 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
 - `take/`: the AI line on home, why the strategies stand where they do; Claude writes it once a day and Gemini checks it (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
 - `user/`: sign-in with Google, sessions and each reader's watchlist (`/sign-in/google/*`, `/session`, `/me`). Needs `googleClientId` and `googleClientSecret`; without them only the watchlist is closed
 - `plan/korea.ts`: six of those strategies bought with ETFs listed in Korea, in won (`/plans/korea`; `null` without `PUBLIC_DATA_KEY`). The site shows them in Korean only

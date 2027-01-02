@@ -22,12 +22,14 @@ describe('createSimulator', () => {
   );
 
   it('바꾸는 날의 종가까지는 앞 종목, 그다음 날부터 새 종목의 수익률이다', () => {
-    const { line, moves, last } = simulator.run('x', 'm2');
+    const { line, moves, traded, last } = simulator.run('x', 'm2');
 
     expect(line.map((value) => Math.round(value))).toEqual([
       100, 110, 220, 220,
     ]);
     expect(moves).toBe(1);
+    // 모두 팔고 모두 산다
+    expect(traded).toBeCloseTo(2, 6);
     expect(days[last]).toBe('2026-12-02');
   });
 

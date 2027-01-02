@@ -33,14 +33,14 @@ import {
 import {
   baseOf,
   daysBeforePublished,
-  FLEE,
   isKorea,
   type Measure,
   MIX,
   makerOf,
+  RISK,
   UNEMPLOYMENT,
 } from '@/lib/strategies';
-import { pct, share, signed, toneOf } from '@/lib/ui';
+import { pct, share, toneOf } from '@/lib/ui';
 import type { StrategyView } from '@/lib/views';
 import type { Word } from '@/lib/words';
 
@@ -213,6 +213,9 @@ function Ring({ view }: { view: StrategyView }) {
   );
 }
 
+// What a broker in Korea takes of each purchase and sale of US ETFs
+const fee = 0.1 / 100;
+
 // One bar for each day one could rebalance on: press one, every chart follows
 function DayPanel({ view }: { view: StrategyView }) {
   const ui = useUi();
@@ -345,6 +348,7 @@ function DayPanel({ view }: { view: StrategyView }) {
                 : Math.round(view.movesPerYear),
           })}
         </span>
+        <span>{t('fees', { v: (view.tradedPerYear * fee).toFixed(1) })}</span>
       </p>
     </section>
   );
@@ -438,7 +442,15 @@ function Rules({ view }: { view: StrategyView }) {
   if (view.fixed)
     return (
       <>
-        <p className="b">{t(isKorea(name) ? 'krHold' : 'holdRule')}</p>
+        <p className="b">
+          {t(
+            isKorea(name)
+              ? 'krHold'
+              : view.plan === 'never'
+                ? 'onlyRule'
+                : 'holdRule',
+          )}
+        </p>
         <div className="fit">
           <HoldingRows holdings={now.holdings} />
         </div>
@@ -448,9 +460,9 @@ function Rules({ view }: { view: StrategyView }) {
   return (
     <>
       <RuleFlow view={view} />
-      {view.daily && (
+      {view.own && (
         <ul className="sub limits">
-          {(['dailyAim', 'dailyMiss', 'dailyFit', 'dailyOther'] as const).map(
+          {(['ownAi', 'ownAim', 'ownMiss', 'ownTax', 'ownFit'] as const).map(
             (note) => (
               <li key={note}>{t(note)}</li>
             ),
@@ -472,10 +484,7 @@ function RuleFlow({ view }: { view: StrategyView }) {
   const rule = (key: string) => t(key as Word);
   const stateOf = (at: number, taken = true) =>
     !taken || at > step ? '' : at === step ? 'on' : 'done';
-  // The crossing keeps some stocks when out, but went one way only
-  const lit = view.branches.map(({ group, share }) =>
-    view.daily ? group === now.mode : share > 0.01,
-  );
+  const lit = view.branches.map(({ share }) => share > 0.01);
   const stepName = (at: number, word: Word, note?: string) => (
     <h3>
       <button
@@ -494,15 +503,15 @@ function RuleFlow({ view }: { view: StrategyView }) {
     picked = false,
   ) => {
     const jobs = option.name === UNEMPLOYMENT;
-    const flee = option.name === FLEE;
+    const risk = option.name === RISK;
+    const plain =
+      jobs || option.measure === 'risk' || option.measure === 'wins';
     return (
       <span key={option.name} className={picked ? 'picked' : undefined}>
-        <b>{jobs ? t('ue') : flee ? t('flee') : option.name}</b>
+        <b>{jobs ? t('ue') : risk ? t('downside') : option.name}</b>
         {option.score !== null && (
-          <span className={jobs || flee ? '' : toneOf(option.score)}>
-            {flee
-              ? share(option.score)
-              : signed(option.score, ui.unit(option.measure))}
+          <span className={plain ? '' : toneOf(option.score)}>
+            {ui.score(option.score, option.measure)}
           </span>
         )}
       </span>
@@ -626,7 +635,7 @@ export function StrategyScreen({
 }) {
   const ui = useUi();
   const { t } = ui;
-  const { name, fixed, daily } = view;
+  const { name, fixed } = view;
   const maker = makerOf(name);
   // Fixed weights have no months to tell apart
   const tabs = (['byYear', 'history', 'rules'] as const).filter(
@@ -648,17 +657,17 @@ export function StrategyScreen({
         <HeartButton name={name} />
         <div className="when">
           <span className="sub">
-            {daily
-              ? t('checkedDaily')
+            {view.plan === 'never'
+              ? t('neverTrades')
               : t(isKorea(name) ? 'nextBasis' : 'next', {
                   d: ui.day(view.next),
                 })}
           </span>
-          {!fixed && !daily && <PlanButton />}
+          {!fixed && <PlanButton />}
         </div>
       </header>
       <Chart view={view} />
-      {!fixed && !daily && <DayPanel view={view} />}
+      {!fixed && <DayPanel view={view} />}
       <section className="panel">
         <Tabs.Root
           defaultValue={tabs.includes(detail) ? detail : 'byYear'}

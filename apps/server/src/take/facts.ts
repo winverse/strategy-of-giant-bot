@@ -12,6 +12,7 @@ const names: Partial<Record<PlanName, string>> = {
   PP: 'Permanent Portfolio',
   GB: 'Golden Butterfly',
   BUF: 'Buffett 90/10',
+  SP500: 'Only S&P 500',
 };
 const nameOf = (name: PlanName) => names[name] ?? name;
 

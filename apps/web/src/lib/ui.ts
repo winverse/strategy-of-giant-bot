@@ -74,6 +74,7 @@ const createUi = (lang: Lang) => {
   const planDay = (key: string) => {
     const n = Number(key.slice(1));
     if (key === 'y') return t('yearEnd');
+    if (key === 'never') return t('neverTrades');
     if (key === 'd') return t('everyDay');
     if (key[0] === 'w') return t('onWeek', { d: weekday(n) });
     if (n === 31) return t('onLast');
@@ -99,6 +100,13 @@ const createUi = (lang: Lang) => {
   };
   const unit = (measure: Measure) =>
     measure === 'jobs' ? t('points') : measure === 'score' ? '' : '%';
+  // Most scores are a distance from a line, so they carry a sign
+  const score = (value: number, measure: Measure) =>
+    measure === 'wins'
+      ? `${value}/12`
+      : measure === 'risk'
+        ? `${value.toFixed(1)}%`
+        : signed(value, unit(measure));
   const path = (name: string) =>
     `/${isStrategy(name) ? 'strategies' : 'stocks'}/${name}`;
 
@@ -114,7 +122,7 @@ const createUi = (lang: Lang) => {
     etfName,
     label,
     about,
-    unit,
+    score,
     path,
   };
 };

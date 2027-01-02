@@ -91,6 +91,27 @@ export class Readings {
     return (closes[0] / mean(closes) - 1) * 100;
   }
 
+  // Yearly size, in percent, of a fixed mix's losing days over the last `count`
+  downside(budgets: Record<string, number>, date: string, count: number) {
+    const end = this.calendar.findLastIndex((day) => day <= date) + 1;
+    const days = this.calendar.slice(end - count - 1, end);
+    if (days.length <= count)
+      throw new Error(`no ${count} days of returns on ${date}`);
+    const total = Object.values(budgets).reduce((a, b) => a + b, 0);
+    const lines = Object.entries(budgets).map(([ticker, budget]) => ({
+      part: budget / total,
+      closes: days.map((day) => this.close(ticker, day)),
+    }));
+    const squares = days.slice(1).map((_, i) => {
+      const change = lines.reduce(
+        (sum, { part, closes }) => sum + part * (closes[i + 1] / closes[i] - 1),
+        0,
+      );
+      return Math.min(0, change) ** 2;
+    });
+    return Math.sqrt(252 * mean(squares)) * 100;
+  }
+
   // Close as traded and its 200-day average
   average200(ticker: string, date: string): [number, number] {
     const rows = this.rowsOf(ticker);

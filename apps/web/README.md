@@ -7,7 +7,7 @@ and Base UI, in Korean (`/ko`) and English (`/en`). Light theme only.
 | Path | Screen |
 | --- | --- |
 | `/` | home: prices, the top 3 strategies, canary, ranking |
-| `/screener` | all 16 strategies and 60/40, ranked |
+| `/screener` | all 17 strategies and 60/40, ranked |
 | `/strategies/[name]` | one strategy like a stock: chart, holdings, returns by rebalancing day, years, rules |
 | `/holdings` | what every strategy holds now and held before |
 | `/canary` | how much of the money the strategies moved to safety, and the figures they decide by |

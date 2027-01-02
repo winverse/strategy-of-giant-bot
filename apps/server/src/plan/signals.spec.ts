@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { addDay, isTradingDay } from '#plan/calendar';
 import { planTickers } from '#plan/catalog';
-import type { SignalName } from '#plan/plan.types';
+import type { OwnName, SignalName } from '#plan/plan.types';
 import { Readings } from '#plan/readings';
 import { rules } from '#plan/signals';
 
@@ -40,7 +40,7 @@ const readings = (
     })),
   );
 
-const buys = (name: SignalName, read: Readings) => {
+const buys = (name: SignalName | OwnName, read: Readings) => {
   const { mode, holdings } = rules[name](read, last);
   return [
     mode,
@@ -158,6 +158,41 @@ describe('200일선', () => {
     expect(buys('MA200', readings({ SPY: -0.01 }))[1]).toEqual({
       BIL: [100, 100],
     });
+  });
+});
+
+describe('AI-GLIDE', () => {
+  it('모두 단기 국채를 이기고 손실이 없으면 정한 비중을 다 산다', () => {
+    const read = readings({ SPY: 0.1, QQQ: 0.1, GLD: 0.1 });
+
+    expect(buys('AI-GLIDE', read)).toEqual([
+      'offense',
+      { SPY: [50, 0], QQQ: [25, 0], GLD: [25, 0] },
+    ]);
+    expect(rules['AI-GLIDE'](read, last).scores).toEqual([0, 12, 12, 12, null]);
+  });
+
+  it('단기 국채에 진 ETF는 절반만 남기고 나머지는 BIL로 옮긴다', () => {
+    const read = readings({ SPY: 0.1, QQQ: 0.1, GLD: 0 });
+
+    expect(buys('AI-GLIDE', read)).toEqual([
+      'mixed',
+      { SPY: [50, 0], QQQ: [25, 0], GLD: [13, 0], BIL: [12, 12] },
+    ]);
+  });
+
+  it('하락 변동성이 12%를 넘으면 넘은 만큼 모두 줄인다', () => {
+    const read = readings({ SPY: -2, QQQ: -2, GLD: -2 });
+    const { scores, holdings } = rules['AI-GLIDE'](read, last);
+
+    // 날마다 2%씩 내리면 2% × √252
+    expect(scores[0]).toBeCloseTo(2 * Math.sqrt(252), 6);
+    expect(holdings.map(({ name, ratio }) => [name, ratio])).toEqual([
+      ['SPY', 9],
+      ['QQQ', 5],
+      ['GLD', 5],
+      ['BIL', 81],
+    ]);
   });
 });
 

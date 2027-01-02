@@ -32,8 +32,7 @@ export const callOf = (before: number, now: number): Call => {
   return 'keep';
 };
 
-// `on` is set when the trade waits for a later close
-export type Task = { names: string[]; on?: string } & (
+export type Task = { names: string[] } & (
   | { kind: 'swap'; from: Group; to: Group }
   // Within a group, back to fixed weights, or no change at a signal
   | { kind: 'inside' | 'even' | 'same' }
@@ -68,19 +67,16 @@ export const toToday = ({ asOf, strategies }: Plans) => {
 
   // Strategies that do the same today share a line
   const tasks = new Map<string, Task>();
-  for (const s of strategies) {
+  const trading = strategies.filter(({ plan }) => plan !== 'never');
+  for (const s of trading) {
     if (s.now.date !== asOf) continue;
     const task = taskOf(s);
-    // Checked at every close, so an unchanged one is no news
-    if (s.kind === 'daily' && task.kind === 'same') continue;
-    if (s.kind === 'daily') task.on = s.next;
     const key = JSON.stringify(task);
     const same = tasks.get(key);
     if (same) same.names.push(s.name);
     else tasks.set(key, { ...task, names: [s.name] } as Task);
   }
-  const dated = strategies.filter(({ kind }) => kind !== 'daily');
-  const next = dated.map((s) => s.next).sort()[0];
+  const next = trading.map((s) => s.next).sort()[0];
 
   return {
     asOf,
@@ -94,7 +90,7 @@ export const toToday = ({ asOf, strategies }: Plans) => {
     tasks: [...tasks.values()],
     next: {
       date: next,
-      names: dated.filter((s) => s.next === next).map(({ name }) => name),
+      names: trading.filter((s) => s.next === next).map(({ name }) => name),
     },
   };
 };

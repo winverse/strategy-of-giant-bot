@@ -8,6 +8,9 @@ export type Run = {
   days: number[];
   // Times the holdings changed after the start
   moves: number;
+  // Bought and sold after the start, each time in portfolios: selling all of it
+  // to buy another is 2
+  traded: number;
   // The day of the latest signal. It may still wait for a close to trade at
   last: number;
 };
@@ -25,21 +28,6 @@ export type Market = {
     prices: Record<string, number[]>;
   };
 };
-
-// Trades at the close after the signal's; the last signal has none yet
-export const nextCloses = (
-  closes: Market['closes'],
-): NonNullable<Market['fills']> => ({
-  by: Object.values(closes)[0].map((_, day, all) =>
-    day + 1 < all.length ? day + 1 : undefined,
-  ),
-  prices: Object.fromEntries(
-    Object.entries(closes).map(([ticker, line]) => [
-      ticker,
-      [...line.slice(1), line[line.length - 1]],
-    ]),
-  ),
-});
 
 export const createSimulator = (
   { days, start, closes, fills }: Market,
@@ -67,6 +55,7 @@ export const createSimulator = (
     const isHeld = (day: number) => (doneBy(day) ?? days.length) <= start;
     const due = plan.filter((day) => !isHeld(day));
     let moves = 0;
+    let traded = 0;
     let held = '';
     let units: [string, number][] = [];
     const worth = (prices: Record<string, number[]>, day: number) =>
@@ -82,10 +71,19 @@ export const createSimulator = (
     ) => {
       const holdings = heldOn(name, signalDay);
       const total = holdings.reduce((sum, { ratio }) => sum + ratio, 0);
+      const before = new Map(units);
       units = holdings.map((holding) => [
         holding.name,
         (value * holding.ratio) / total / prices[holding.name][day],
       ]);
+      if (held) {
+        const after = new Map(units);
+        for (const ticker of new Set([...before.keys(), ...after.keys()]))
+          traded +=
+            (Math.abs((after.get(ticker) ?? 0) - (before.get(ticker) ?? 0)) *
+              prices[ticker][day]) /
+            value;
+      }
       const now = holdings
         .map((holding) => `${holding.name}${holding.ratio}`)
         .sort()
@@ -107,7 +105,7 @@ export const createSimulator = (
     }
 
     const last = plan.at(-1) ?? start;
-    const result = { line, days: plan, moves, last };
+    const result = { line, days: plan, moves, traded, last };
     runs.set(id, result);
     return result;
   };
