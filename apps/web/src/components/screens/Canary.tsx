@@ -7,7 +7,7 @@ import { Names, PeriodChoice, Stack, Tile, When } from '@/components/parts';
 import { useSettings, useUi } from '@/components/Settings';
 import { Spoken } from '@/components/Spoken';
 import type { Gauge } from '@/lib/api';
-import { CAUTION, soften, spellsOf } from '@/lib/caution';
+import { CAUTION, FALL, soften, spellsOf } from '@/lib/caution';
 import { type Period, startOf } from '@/lib/series';
 import { UNEMPLOYMENT } from '@/lib/strategies';
 import { signed, usd } from '@/lib/ui';
@@ -118,8 +118,9 @@ function CarefulChart({
           `${i ? 'L' : 'M'}${(part(i) * 1000).toFixed(1)} ${place(value).toFixed(1)}`,
       )
       .join('');
+  // The latest day has no next one to reach to, so it takes the step before it
   const spells = spellsOf(flee).map(({ from, to }) => ({
-    from,
+    from: Math.min(from, count - 2),
     to: Math.min(to, count - 1),
   }));
   const ticks = ticksOf(dates);
@@ -251,10 +252,10 @@ function Verdict({ view }: { view: CanaryView }) {
               {t(careful ? 'careful' : 'usual')}
             </span>
           </h1>
-          <p>{t(careful ? 'carefulDo' : 'usualDo')}</p>
+          <p>{t(careful ? 'carefulDo' : 'usualDo', { v: FALL })}</p>
         </div>
         <div>
-          <h2>{t('fellOften')}</h2>
+          <h2>{t('fellOften', { v: FALL })}</h2>
           <dl className="odds">
             {rates.map(({ side, rate, now }) => (
               <div key={side} className={now ? 'on' : undefined}>
@@ -311,11 +312,11 @@ function History({ view }: { view: CanaryView }) {
 
 // A strategy trades on its own day whatever the canary says
 const nearest = 3;
-function NextDays({ rows }: { rows: CanaryView['rows'] }) {
+function NextDays({ days }: { days: CanaryView['days'] }) {
   const ui = useUi();
   const { t } = ui;
   const { watched } = useSettings();
-  const byDay = rows.toSorted((a, b) => a.next.localeCompare(b.next));
+  const byDay = days.toSorted((a, b) => a.next.localeCompare(b.next));
   const mine = byDay.filter(({ name }) => watched.includes(name));
   const shown = mine.length ? mine : byDay.slice(0, nearest);
 
@@ -557,7 +558,7 @@ export function CanaryScreen({ view }: { view: CanaryView }) {
     <>
       <Verdict view={view} />
       <History view={view} />
-      <NextDays rows={view.rows} />
+      <NextDays days={view.days} />
       <section className="panel">
         <h2 className="h2">{t('market')}</h2>
         <p className="sub hint0">{t('marketNote')}</p>

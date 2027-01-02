@@ -29,6 +29,27 @@ export type Market = {
   };
 };
 
+// What was held on average from `start` to `end`, by the days each was held. A
+// signal at the last close has earned nothing yet, so it does not count
+export const averageHeld = (
+  signals: number[],
+  { start, end }: { start: number; end: number },
+  heldOn: (day: number) => Holding[],
+): Holding[] => {
+  const sums = new Map<string, number>();
+  signals.forEach((day, i) => {
+    const length = Math.min(signals[i + 1] ?? end, end) - Math.max(day, start);
+    if (length <= 0) return;
+    for (const { name, ratio } of heldOn(day))
+      sums.set(name, (sums.get(name) ?? 0) + ratio * length);
+  });
+  return [...sums].map(([name, sum]) => ({
+    name,
+    ratio: sum / (end - start),
+    defenseRatio: 0,
+  }));
+};
+
 export const createSimulator = (
   { days, start, closes, fills }: Market,
   heldOn: (name: string, day: number) => Holding[],

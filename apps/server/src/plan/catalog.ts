@@ -47,6 +47,13 @@ export const UNEMPLOYMENT = 'UE';
 // So is the downside volatility of a strategy's own basket
 export const RISK = 'RISK';
 
+// Percent of AI-Glide's money each one may have
+export const glideBudgets: Partial<Record<Ticker, number>> = {
+  SPY: 50,
+  QQQ: 25,
+  GLD: 25,
+};
+
 export const groupsOf: Record<SignalName | OwnName, Groups> = {
   HAA: tickersByStrategy.HAA,
   DAA: tickersByStrategy.DAA,
@@ -72,7 +79,7 @@ export const groupsOf: Record<SignalName | OwnName, Groups> = {
   MA200: { canary: ['SPY'], offense: ['SPY'], defense: ['BIL'] },
   'AI-GLIDE': {
     canary: [RISK],
-    offense: ['SPY', 'QQQ', 'GLD'],
+    offense: Object.keys(glideBudgets),
     defense: ['BIL'],
   },
 };

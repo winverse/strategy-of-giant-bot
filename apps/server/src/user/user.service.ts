@@ -78,7 +78,9 @@ export class UserService {
 
   async getMe(authorization: unknown): Promise<Me> {
     const { id, email, name } = await this.userOf(authorization);
-    return { email, name, watched: await this.users.findWatched(id) };
+    const watched = await this.users.findWatched(id);
+    // A strategy taken off the site may still be in someone's list
+    return { email, name, watched: watched.filter((x) => watchable.has(x)) };
   }
 
   async signOut(authorization: unknown) {

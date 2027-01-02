@@ -163,8 +163,8 @@ export const words = {
     'Signals are recalculated at each close. Frequent trading can significantly raise costs.',
   ],
   fees: [
-    '수수료가 거래마다 0.1%면 연 약 {v}% (수익률에 미반영)',
-    'At 0.1% per trade, fees are about {v}% a year (not in the returns)',
+    '수수료가 거래마다 {r}%면 연 약 {v}% (수익률에 미반영)',
+    'At {r}% per trade, fees are about {v}% a year (not in the returns)',
   ],
   moves: ['종목 교체 연 {v}회', '{v} holdings changes per year'],
   strategy: ['전략', 'Strategy'],
@@ -282,16 +282,16 @@ export const words = {
   careful: ['조심할 때', 'be careful'],
   usual: ['평소 수준', 'usual risk'],
   carefulDo: [
-    '주식이 7% 넘게 빠져도 괜찮은 비중인지 살펴보세요',
-    'Ask whether you could live with your stocks falling over 7%.',
+    '주식이 {v}% 넘게 빠져도 괜찮은 비중인지 살펴보세요',
+    'Ask whether you could live with your stocks falling over {v}%.',
   ],
   usualDo: [
     '다음 신호는 아래 날짜에 확인할 수 있어요',
     'See the next signal days below.',
   ],
   fellOften: [
-    '3개월 안에 S&P 500이 7% 넘게 빠졌던 날의 비율',
-    'Days followed by an S&P 500 fall of over 7% within 3 months',
+    '3개월 안에 S&P 500이 {v}% 넘게 빠졌던 날의 비율',
+    'Days followed by an S&P 500 fall of over {v}% within 3 months',
   ],
   fellNote: [
     '{a}~{b}년 기록. 조심할 때라고 꼭 떨어지는 건 아니에요',

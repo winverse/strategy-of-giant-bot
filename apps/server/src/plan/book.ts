@@ -24,7 +24,7 @@ import type {
 import { alignTo, joinAll, joinsOf, koreaNames, toKorea } from '#plan/korea';
 import type { Readings } from '#plan/readings';
 import { rules } from '#plan/signals';
-import { createSimulator } from '#plan/simulate';
+import { averageHeld, createSimulator } from '#plan/simulate';
 import type { KoreaClose } from '#price/korea.client';
 
 // What the strategies are bought with
@@ -110,20 +110,11 @@ export const createBook = (read: Readings) => {
   // What a strategy of ours held on average, kept fixed: what its timing adds
   const stillOf = (name: OwnName, plan: string) => {
     const still = `${name} ${plan}`;
-    if (!(still in weights)) {
-      const read = home.simulator
-        .run(name, plan)
-        .days.filter((day) => day >= start);
-      const sums = new Map<string, number>();
-      for (const day of read)
-        for (const { name: ticker, ratio } of heldOn(name, day))
-          sums.set(ticker, (sums.get(ticker) ?? 0) + ratio);
-      weights[still] = [...sums].map(([ticker, sum]) => ({
-        name: ticker,
-        ratio: sum / read.length,
-        defenseRatio: 0,
-      }));
-    }
+    weights[still] ??= averageHeld(
+      home.simulator.run(name, plan).days,
+      { start, end: days.length - 1 },
+      (day) => heldOn(name, day),
+    );
     return still;
   };
 

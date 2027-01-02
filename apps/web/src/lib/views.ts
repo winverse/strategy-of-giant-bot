@@ -205,11 +205,9 @@ const closesOn = (dates: string[], candles: Candle[]) => {
 
 export const toCanary = (plans: Plans, gauges: Gauge[], spy: Candle[]) => {
   const signals = signalsOf(plans);
-  const rows = signals.map(({ name, now, next }) => ({
+  const rows = signals.map(({ name, now }) => ({
     name,
     date: now.date,
-    next,
-    holdings: now.holdings.map(({ name, ratio }) => ({ name, ratio })),
     defense: defenseOf(now.holdings),
     birds: birdsOf(name, now.watched).map((bird) => ({
       ...bird,
@@ -225,6 +223,14 @@ export const toCanary = (plans: Plans, gauges: Gauge[], spy: Candle[]) => {
     careful: isCareful(plans.stepAside[plans.stepAside.length - 1]),
     falls: fallsAfter(plans.stepAside, closes),
     rows,
+    // Every strategy that trades, our own too
+    days: plans.strategies
+      .filter(({ plan }) => plan !== 'never')
+      .map(({ name, now, next }) => ({
+        name,
+        next,
+        holdings: now.holdings.map(({ name, ratio }) => ({ name, ratio })),
+      })),
     gauges,
   };
 };

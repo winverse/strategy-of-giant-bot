@@ -213,8 +213,8 @@ function Ring({ view }: { view: StrategyView }) {
   );
 }
 
-// What a broker in Korea takes of each purchase and sale of US ETFs
-const fee = 0.1 / 100;
+// Percent a broker in Korea takes of each purchase and sale of US ETFs
+const fee = 0.1;
 
 // One bar for each day one could rebalance on: press one, every chart follows
 function DayPanel({ view }: { view: StrategyView }) {
@@ -348,7 +348,12 @@ function DayPanel({ view }: { view: StrategyView }) {
                 : Math.round(view.movesPerYear),
           })}
         </span>
-        <span>{t('fees', { v: (view.tradedPerYear * fee).toFixed(1) })}</span>
+        <span>
+          {t('fees', {
+            r: fee,
+            v: ((view.tradedPerYear * fee) / 100).toFixed(1),
+          })}
+        </span>
       </p>
     </section>
   );

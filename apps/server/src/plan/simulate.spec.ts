@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createSimulator } from '#plan/simulate';
+import { averageHeld, createSimulator } from '#plan/simulate';
 
 const days = [
   '2026-11-30',
@@ -9,6 +9,18 @@ const days = [
   '2026-12-04',
 ];
 const hold = (name: string) => [{ name, ratio: 100, defenseRatio: 0 }];
+
+it('평균 비중은 들고 있던 날 수로 재고, 아직 수익이 없는 마지막 신호는 뺀다', () => {
+  const names = ['SPY', 'GLD', 'BIL'];
+  const held = averageHeld([0, 5, 12], { start: 2, end: 12 }, (day) => [
+    { name: names[[0, 5, 12].indexOf(day)], ratio: 100, defenseRatio: 0 },
+  ]);
+  // 시작 전에 고른 것은 사흘, 다음 것은 이레
+  expect(held.map(({ name, ratio }) => [name, ratio])).toEqual([
+    ['SPY', 30],
+    ['GLD', 70],
+  ]);
+});
 
 describe('createSimulator', () => {
   const simulator = createSimulator(

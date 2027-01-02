@@ -22,13 +22,15 @@ it('석 달 안에 7% 넘게 빠진 날의 비율을 조심할 때와 평소로 
 });
 
 it('딱 7%는 넘게 빠진 것이 아니다', () => {
-  const closes = [100, ...Array(AHEAD).fill(93)];
-  expect(
-    fallsAfter(
-      closes.map(() => 80),
-      closes,
-    ).careful,
-  ).toBe(0);
+  // 108 * 0.93은 소수점 오차로 100.44보다 크다
+  for (const [from, to] of [
+    [100, 93],
+    [108, 100.44],
+  ]) {
+    const closes = [from, ...Array(AHEAD).fill(to)];
+    const shares = closes.map(() => 80);
+    expect(fallsAfter(shares, closes).careful).toBe(0);
+  }
 });
 
 it('뒤에 석 달이 남지 않은 날은 세지 않는다', () => {

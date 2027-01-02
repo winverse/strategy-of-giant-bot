@@ -30,8 +30,9 @@ export const fallsAfter = (shares: number[], closes: number[]) => {
   for (let i = 0; i + AHEAD < closes.length; i += 1) {
     const side = isCareful(shares[i]) ? 'careful' : 'usual';
     const lowest = Math.min(...closes.slice(i + 1, i + AHEAD + 1));
+    const left = Math.round((lowest / closes[i]) * 1e6) / 1e4;
     days[side] += 1;
-    if (lowest < closes[i] * (1 - FALL / 100)) fell[side] += 1;
+    if (left < 100 - FALL) fell[side] += 1;
   }
   const rate = (side: keyof typeof days) =>
     days[side] ? Math.round((fell[side] / days[side]) * 100) : null;

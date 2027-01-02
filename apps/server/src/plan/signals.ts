@@ -1,4 +1,4 @@
-import { groupsOf } from '#plan/catalog';
+import { glideBudgets, groupsOf } from '#plan/catalog';
 import { lookBack } from '#plan/calendar';
 import type { Holding, OwnName, Signal, SignalName } from '#plan/plan.types';
 import type { Readings } from '#plan/readings';
@@ -197,7 +197,6 @@ const movingAverage: Rule = (read, date) => {
 // Ours. Half of each budget stays; the other half follows how many of the last
 // 1 to 12 months the ETF beat T-bills over. All of it shrinks once the basket's
 // downside volatility is over the limit. Whole percents, to be easy to follow
-const glideBudgets = { SPY: 50, QQQ: 25, GLD: 25 };
 const glideLimit = 12;
 const glide: Rule = (read, date) => {
   const wins = (name: string) =>

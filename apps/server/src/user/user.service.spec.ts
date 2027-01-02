@@ -58,7 +58,7 @@ const createService = () => {
   const signIn = async (who: string) =>
     `Bearer ${(await service.finishSignIn(who, 'verifier')).token}`;
 
-  return { service, signIn, sessions: () => sessions };
+  return { service, signIn, repository, sessions: () => sessions };
 };
 
 describe('UserService', () => {
@@ -87,6 +87,15 @@ describe('UserService', () => {
 
     expect((await service.getMe(ann)).watched).toEqual(['SPY']);
     expect((await service.getMe(ben)).watched).toEqual([]);
+  });
+
+  it('없어진 전략은 관심 목록에서 뺀다', async () => {
+    const { service, signIn, repository } = createService();
+    const ann = await signIn('ann');
+    await repository.watch?.('user-ann', 'CANARY');
+    await service.watch(ann, 'AI-GLIDE');
+
+    expect((await service.getMe(ann)).watched).toEqual(['AI-GLIDE']);
   });
 
   it('없는 이름은 담지 않는다', async () => {
