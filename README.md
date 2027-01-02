@@ -125,7 +125,6 @@ With `NODE_ENV=production` the server reads environment variables only (`apps/se
 - `strategy/`: momentum scores, VAA/DAA/HAA/GTAA allocation, the simulated returns and the 60/40 reference, the text report, HTTP routes and the schedule
 - `plan/`: the 16 strategies of the site on any rebalancing day, their simulated lines, the market gauges and the small quotes (`/plans`, `/gauges`, `/quotes`)
 - `take/`: the AI line on home, why the strategies stand where they do; Claude writes it once a day and Gemini checks it (`/takes`). Needs `geminiApiKey` and `claudeApiKey`; without them the site shows none
-- `investor/`: what six well-known investors bought and sold, from their quarterly 13F filings on SEC EDGAR (`/investors`). Needs `secUserAgent` (`SEC_USER_AGENT`), a name and email address the SEC asks of every program; without it the site leaves them out
 - `user/`: sign-in with Google, sessions and each reader's watchlist (`/sign-in/google/*`, `/session`, `/me`). Needs `googleClientId` and `googleClientSecret`; without them only the watchlist is closed
 - `plan/korea.ts`: six of those strategies bought with ETFs listed in Korea, in won (`/plans/korea`; `null` without `PUBLIC_DATA_KEY`). The site shows them in Korean only
 - `price/`: Equibles prices and their daily cache, and prices in Korea (`korea.client.ts`, kept in memory)

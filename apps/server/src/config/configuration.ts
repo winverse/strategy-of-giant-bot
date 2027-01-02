@@ -22,7 +22,6 @@ function configValidator(config: Config) {
     geminiApiKey: Joi.string(),
     claudeApiKey: Joi.string(),
     publicDataKey: Joi.string().allow(''),
-    secUserAgent: Joi.string().allow(''),
     googleClientId: Joi.string(),
     googleClientSecret: Joi.string(),
     siteUrl: Joi.string().uri({ scheme: ['http', 'https'] }),

@@ -2,24 +2,18 @@
 
 import Link from 'next/link';
 import { useUi } from '@/components/Settings';
-import type { Investor } from '@/lib/api';
 import { leadsOf, type Task, type TodayView } from '@/lib/today';
-import type { Word } from '@/lib/words';
 
 const tones = { buy: 'is-buy', sell: 'is-sell', keep: '' };
 const signed = (points: number) =>
   `${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}%p`;
-// Percent of the holdings; less reads as neither
-const noticeable = 2;
 
 export function Today({
   today: { asOf, count, calls, tasks, next },
   why,
-  investors,
 }: {
   today: TodayView;
   why?: string;
-  investors: Investor[];
 }) {
   const ui = useUi();
   const { t } = ui;
@@ -140,59 +134,6 @@ export function Today({
           </p>
         </div>
       </div>
-      {investors.length > 0 && (
-        <>
-          <h2>{t('investors')}</h2>
-          <ul className="people">
-            {investors.map(({ id, quarterEnd, net, bought, sold }) => (
-              <li key={id}>
-                <span className="person">
-                  <b>{t(`i_${id}` as Word)}</b>
-                  <small>
-                    {t('heldOn', { d: ui.day(quarterEnd) })} ·{' '}
-                    <span
-                      className={
-                        net >= noticeable
-                          ? 'is-buy'
-                          : net <= -noticeable
-                            ? 'is-sell'
-                            : ''
-                      }
-                    >
-                      {t(
-                        net >= noticeable
-                          ? 'netMore'
-                          : net <= -noticeable
-                            ? 'netLess'
-                            : 'netSame',
-                      )}
-                    </span>
-                  </small>
-                </span>
-                <span className="deals">
-                  {bought && (
-                    <span>
-                      <i className="is-buy">
-                        {t(bought.isWhole ? 'newBuy' : 'addBuy')}
-                      </i>
-                      {bought.name}
-                    </span>
-                  )}
-                  {sold && (
-                    <span>
-                      <i className="is-sell">
-                        {t(sold.isWhole ? 'allSell' : 'partSell')}
-                      </i>
-                      {sold.name}
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="sub">{t('investorNote')}</p>
-        </>
-      )}
     </section>
   );
 }

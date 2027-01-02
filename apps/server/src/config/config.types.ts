@@ -21,8 +21,6 @@ export interface Config {
   claudeApiKey?: string;
   // data.go.kr, for the prices of ETFs listed in Korea
   publicDataKey?: string;
-  // Who is asking, as the SEC wants every program to say: a name and an address
-  secUserAgent?: string;
   googleClientId?: string;
   googleClientSecret?: string;
   // Where readers open the site; Google sends them back there

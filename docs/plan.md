@@ -195,5 +195,4 @@ scripts/design/deploy.sh                                        # https://giants
 - One AI line says why. Claude writes it, Gemini checks it, and code drops unknown numbers and advice. Tried twice an hour, at most six rounds a day, stored in the `Takes` table. A line about an older close is not shown.
 - The models get only our own calculated figures. Claude uses `claude-opus-5-6`; Gemini uses Flash, then Flash-Lite when Flash does not answer (Pro has no free quota). Prototype: `scripts/design/ai-note.ts`. Readers see stored lines, so traffic does not add cost.
 - Keys: `geminiApiKey` and `claudeApiKey` in the local config. When deployed, every secret comes from environment variables, never from the image.
-- Well-known investors come from 13F filings (SEC EDGAR, public data): the largest purchase and sale by money, counted from changes in shares so a price move is not a trade. The card shows the quarter's end and says filings are up to 45 days late and leave out cash. Corrections (13F-HR/A) are not read.
 - Before launch: have the wording checked against Korean investment-advice rules, since the card says cut and add.

@@ -3,7 +3,6 @@ import type {
   Candle,
   Gauge,
   Holding,
-  Investor,
   KoreaPlans,
   Plans,
   PlanView,
@@ -80,12 +79,7 @@ export const toRanking = (plans: AnyPlans) => {
 };
 export type Ranking = ReturnType<typeof toRanking>;
 
-export const toHome = (
-  plans: Plans,
-  quotes: Quote[],
-  takes: Takes,
-  investors: Investor[],
-) => {
+export const toHome = (plans: Plans, quotes: Quote[], takes: Takes) => {
   const { strategies } = plans;
   const held = new Map<string, number>();
   for (const { now } of strategies)
@@ -102,7 +96,6 @@ export const toHome = (
     today: toToday(plans),
     // Nothing until a model has written about this close
     why: takes.date === plans.asOf ? takes.takes[0] : undefined,
-    investors,
     strip: ['SPY', 'QQQ', 'VEA', 'TLT', 'GLD'].map((name) => {
       const quote = quoteOf(name);
       return { ...quote, recent: quote.recent.slice(-60) };

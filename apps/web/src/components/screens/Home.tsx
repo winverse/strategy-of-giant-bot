@@ -31,7 +31,6 @@ export function HomeScreen({
   mostHeld,
   today,
   why,
-  investors,
 }: HomeView) {
   const ui = useUi();
   const { t, lang } = ui;
@@ -52,7 +51,7 @@ export function HomeScreen({
 
   return (
     <>
-      <Today today={today} why={why?.[lang]} investors={investors} />
+      <Today today={today} why={why?.[lang]} />
       <section className="panel">
         <When asOf={ranking.asOf} plan={ranking.rankDay} />
         <div className="strip">

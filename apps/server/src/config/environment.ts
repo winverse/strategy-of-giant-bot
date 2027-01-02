@@ -14,7 +14,6 @@ export const configFrom = (env: Env): Config => {
     geminiApiKey: read('GEMINI_API_KEY'),
     claudeApiKey: read('CLAUDE_API_KEY'),
     publicDataKey: read('PUBLIC_DATA_KEY'),
-    secUserAgent: read('SEC_USER_AGENT'),
     googleClientId: read('GOOGLE_CLIENT_ID'),
     googleClientSecret: read('GOOGLE_CLIENT_SECRET'),
     siteUrl: read('SITE_URL'),

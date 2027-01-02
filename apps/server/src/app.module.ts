@@ -5,7 +5,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HttpExceptionFilter } from '#common/filters/http-exception.filter';
 import { ConfigModule } from '#config/config.module';
 import { configuration } from '#config/configuration';
-import { InvestorModule } from '#investor/investor.module';
 import { LoggerModule } from '#logger/logger.module';
 import { PlanModule } from '#plan/plan.module';
 import { StrategyModule } from '#strategy/strategy.module';
@@ -21,7 +20,6 @@ import { UserModule } from '#user/user.module';
     StrategyModule,
     PlanModule,
     TakeModule,
-    InvestorModule,
     UserModule,
   ],
   providers: [

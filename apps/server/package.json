@@ -15,7 +15,6 @@
     "#price/*": "./src/price/*.ts",
     "#strategy/*": "./src/strategy/*.ts",
     "#env/*": "./config/*.ts",
-    "#investor/*": "./src/investor/*.ts",
     "#take/*": "./src/take/*.ts",
     "#user/*": "./src/user/*.ts",
     "#test/*": "./test/*.ts"

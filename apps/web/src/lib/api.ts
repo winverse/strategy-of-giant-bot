@@ -87,16 +87,6 @@ export type Takes = {
   takes: { author: string; ko: string; en: string }[];
 };
 
-export type Trade = { name: string; isWhole: boolean };
-// A well-known investor's last quarterly report
-export type Investor = {
-  id: string;
-  quarterEnd: string;
-  net: number;
-  bought: Trade | null;
-  sold: Trade | null;
-};
-
 // Read at request time on the Next server; the browser never calls the API
 const baseUrl = () =>
   (process.env.GIANTS_API_URL ?? 'http://localhost:5002').replace(/\/+$/, '');
@@ -140,11 +130,6 @@ export const getTakes = () =>
   getJson<Takes>('/takes').catch((error): Takes => {
     console.error('No AI takes', error);
     return { date: '', takes: [] };
-  });
-export const getInvestors = () =>
-  getJson<Investor[]>('/investors').catch((error): Investor[] => {
-    console.error('No investors', error);
-    return [];
   });
 export const getCandles = async (ticker: string) =>
   (
